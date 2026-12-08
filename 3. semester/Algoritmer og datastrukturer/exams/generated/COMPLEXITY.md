@@ -168,6 +168,7 @@
 | strings | Naive (brute force) string search (`naive-string-search`) | worst O((n - m + 1) * m) = O(n m) (e.g. T = aaaa...a, P = aaab); best O(n) / O(m) if first char mismatches or match at front; space O(1) |
 | strings | Rabin-Karp (rolling hash string search) (`rabin-karp`) | expected O(n + m); worst O(n * m) (many hash collisions / spurious hits); space O(1) |
 | complexity | Amortised analysis (dynamic array push_back) (`amortised-analysis`) | push_back: worst O(n) (one resize), amortised O(1); n pushes total O(n) |
+| complexity | Big-O cheat sheet (massive table: growth ranking, code shapes, data structures, sorting, graphs, trees, DP) (`big-o-cheat-sheet`) | - |
 | complexity | Big-O, Omega, Theta definitions (`big-o-definitions`) | n/a |
 | complexity | Common growth rates, ordered (`growth-rates`) | 1 < log n < sqrt n < n < n log n < n^2 < n^3 < 2^n < n! < n^n |
 | complexity | How to write a complexity answer (`how-to-answer-complexity`) | n/a |
