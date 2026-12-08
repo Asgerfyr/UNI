@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagram editor</title>
+<style>
+:root{--bg:#f1f2f4;--bar:#fff;--bd:#c9cdd3;--ac:#1a6dd9;--tx:#16181d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:14px/1.3 system-ui,"Segoe UI",Helvetica,Arial,sans-serif}
+body{display:flex;flex-direction:column}
+#top{background:var(--bar);border-bottom:1px solid var(--bd)}
+#cmdrow{display:flex;gap:10px;padding:6px 8px;align-items:center}
+#cmd{flex:1 1 50%;font:16px ui-monospace,Consolas,monospace;padding:6px 10px;border:1px solid var(--bd);border-radius:6px;min-width:0}
+#cmd:focus{outline:2px solid var(--ac);border-color:var(--ac)}
+#status{flex:1 1 40%;min-height:20px;font-size:13px;color:#333;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#status.err{color:#b00020;font-weight:600}
+#tools{display:flex;flex-wrap:wrap;gap:3px 4px;padding:0 8px 6px;align-items:center}
+.grp{display:flex;gap:2px;align-items:center;padding-right:8px;margin-right:4px;border-right:1px solid var(--bd)}
+.grp:last-child{border:0}
+button{font:inherit;font-size:13px;padding:3px 8px;border:1px solid var(--bd);background:#fff;border-radius:5px;cursor:pointer;color:var(--tx)}
+button:hover{background:#eef3fb}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.sw{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid #555}
+#main{position:relative;flex:1;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;background:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv.t-select{cursor:default}#cv.t-pen,#cv.t-node,#cv.t-box,#cv.t-text,#cv.t-edge,#cv.t-arrow{cursor:crosshair}#cv.t-erase{cursor:not-allowed}#cv.pan{cursor:grab}
+#editor{position:absolute;z-index:5;font:16px Helvetica,Arial,sans-serif;text-align:center;padding:3px 6px;border:2px solid var(--ac);border-radius:4px;background:#fffef0}
+#hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:#8a8f98;text-align:center;pointer-events:none;font-size:15px;line-height:1.7}
+#hint code{background:#eef0f3;padding:1px 6px;border-radius:4px}
+#help{position:absolute;right:0;top:0;bottom:0;width:430px;max-width:92%;background:#fff;border-left:1px solid var(--bd);padding:10px 14px;overflow:auto;z-index:8;box-shadow:-4px 0 14px #0002}
+#help h3{margin:12px 0 4px;font-size:14px}#help table{border-collapse:collapse;width:100%}
+#help td{padding:2px 6px 2px 0;vertical-align:top;border-bottom:1px solid #eee;font-size:13px}#help td:first-child{font-family:ui-monospace,Consolas,monospace;white-space:nowrap;color:#0a4aa0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="cmdrow">
+    <input id="cmd" type="text" spellcheck="false" autocomplete="off" placeholder="Command, e.g.  bst 42 15 68 8 30 20 25   (/ or Ctrl+K to focus, ? for help)">
+    <div id="status"></div>
+  </div>
+  <div id="tools"></div>
+</div>
+<div id="main">
+  <svg id="cv" class="t-select" xmlns="http://www.w3.org/2000/svg"><g id="world"></g><g id="ovl"></g></svg>
+  <div id="hint">Type a command above and press Enter, e.g.<br><code>bst 42 15 68 8 30 20 25</code> <code>heap min 5 3 8 1</code> <code>graph A-B:4 B-C:2 A-C</code><br>Press <code>?</code> for all commands and shortcuts.</div>
+  <input id="editor" hidden>
+  <div id="help" hidden></div>
+</div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg', FONT = 'Helvetica, Arial, sans-serif';
+const $ = s => document.querySelector(s);
+const svg = $('#cv'), world = $('#world'), ovl = $('#ovl'), cmdBox = $('#cmd'), editor = $('#editor');
+
+/* ---------- state ---------- */
+let S = { items: [], nextId: 1, model: null, manual: false, showBf: false, view: { x: 40, y: 40, k: 1 } };
+let map = new Map(), gEls = new Map(), sel = new Set();
+let tool = 'select', drag = null, tmp = null, editing = null, spaceDown = false, genStart = 0;
+let last = { id: null, t: 0 };
+const D = { fill: '#fff', stroke: '#111', dash: false, shape: 'circle', directed: false };
+const undo = [], redo = [], hist = [];
+
+const snap = () => JSON.stringify({ items: S.items, nextId: S.nextId, model: S.model, manual: S.manual, showBf: S.showBf });
+function checkpoint() { undo.push(snap()); if (undo.length > 100) undo.shift(); redo.length = 0; }
+function restore(str) { Object.assign(S, JSON.parse(str)); sel = new Set(); render(); save(); }
+function doUndo() { if (!undo.length) return msg('Nothing to undo'); redo.push(snap()); restore(undo.pop()); }
+function doRedo() { if (!redo.length) return msg('Nothing to redo'); undo.push(snap()); restore(redo.pop()); }
+function changed(manual = true) { if (manual) S.manual = true; render(); save(); }
+function save() { try { localStorage.setItem('draw-editor-v1', JSON.stringify(Object.assign({ view: S.view }, JSON.parse(snap())))); } catch (e) {} }
+function msg(t, err) { const s = $('#status'); s.textContent = t; s.className = err ? 'err' : ''; }
+function ask(text, buttons) {
+  const s = $('#status'); s.className = ''; s.textContent = text + ' ';
+  for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { msg(''); if (fn) fn(); }; s.appendChild(b); }
+}
+
+/* ---------- small helpers ---------- */
+const tw = t => String(t).length * 9.2;
+const isNum = s => s !== '' && s != null && isFinite(+s);
+const cmp = (a, b) => (isNum(a) && isNum(b)) ? (+a) - (+b) : String(a).localeCompare(String(b));
+const isNull = t => /^(null|nil|none|_|#|x|-)$/i.test(t);
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function newItem(type, p) { const it = Object.assign({ id: S.nextId++, type }, p); S.items.push(it); return it; }
+function mkNode(text, x, y, o = {}) {
+  text = String(text); const shape = o.shape || 'circle'; let w, h;
+  if (shape === 'circle') { w = o.w || Math.max(44, tw(text) + 18); h = o.h || w; } else { w = o.w || Math.max(48, tw(text) + 20); h = o.h || 40; }
+  return newItem('node', Object.assign({ x, y, shape, text, fill: '#fff', stroke: '#111' }, o, { w, h }));
+}
+const mkEdge = (a, b, o = {}) => newItem('edge', Object.assign({ from: a.id, to: b.id, directed: false, text: '' }, o));
+const mkText = (x, y, text, o = {}) => newItem('text', Object.assign({ x, y, text: String(text), tc: '#111' }, o));
+function mkLabel(text, lx, ly, target, fx, fy) {
+  mkText(lx, ly, text, { fs: 17 });
+  newItem('edge', { from: null, p1: { x: fx, y: fy }, to: target.id, directed: true, text: '' });
+}
+const genIds = () => new Set(S.items.slice(genStart).map(i => i.id));
+
+/* ---------- geometry ---------- */
+function exitPt(n, a, d) {
+  const L = Math.hypot(d.x, d.y) || 1, dx = d.x / L, dy = d.y / L, hw = n.w / 2, hh = n.h / 2; let s;
+  if (n.shape === 'circle') {
+    const px = (a.x - n.x) / hw, py = (a.y - n.y) / hh, vx = dx / hw, vy = dy / hh;
+    const A = vx * vx + vy * vy, B = 2 * (px * vx + py * vy), C = px * px + py * py - 1;
+    s = (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A);
+  } else {
+    const sx = dx > 0 ? (n.x + hw - a.x) / dx : dx < 0 ? (n.x - hw - a.x) / dx : Infinity;
+    const sy = dy > 0 ? (n.y + hh - a.y) / dy : dy < 0 ? (n.y - hh - a.y) / dy : Infinity;
+    s = Math.min(sx, sy);
+  }
+  s = Math.max(0, s); return { x: a.x + dx * s, y: a.y + dy * s };
+}
+function endInfo(e, k) {
+  const n = e[k] != null ? map.get(e[k]) : null, off = e[k === 'from' ? 'fa' : 'ta'];
+  if (n) return { n, a: { x: n.x + (off ? off.x : 0), y: n.y + (off ? off.y : 0) }, fixed: !!off };
+  return { n: null, a: (k === 'from' ? e.p1 : e.p2) || { x: 0, y: 0 }, fixed: true };
+}
+function edgeGeom(e) {
+  const A = endInfo(e, 'from'), B = endInfo(e, 'to');
+  if (A.n && A.n === B.n) { // self loop
+    const n = A.n, hw = n.w / 2, hh = n.h / 2, y0 = n.y - hh * 0.9, xa = n.x - hw * 0.45, xb = n.x + hw * 0.45;
+    const c2 = { x: n.x + hw * 1.1, y: y0 - 45 };
+    return { d: `M${xa} ${y0}C${n.x - hw * 1.1} ${y0 - 45} ${c2.x} ${c2.y} ${xb} ${y0}`, s: { x: xa, y: y0 }, t: { x: xb, y: y0 }, from: c2, lab: { x: n.x, y: n.y - hh - 36 } };
+  }
+  const dx = B.a.x - A.a.x, dy = B.a.y - A.a.y, len = Math.hypot(dx, dy) || 1;
+  const mid = { x: (A.a.x + B.a.x) / 2, y: (A.a.y + B.a.y) / 2 };
+  const c = e.bend ? { x: mid.x - dy / len * e.bend * len, y: mid.y + dx / len * e.bend * len } : null;
+  let s = A.a, t = B.a;
+  if (A.n && !A.fixed) s = exitPt(A.n, A.a, { x: (c || B.a).x - A.a.x, y: (c || B.a).y - A.a.y });
+  if (B.n) t = exitPt(B.n, B.a, { x: (c || s).x - B.a.x, y: (c || s).y - B.a.y });
+  const lab = c ? { x: .25 * s.x + .5 * c.x + .25 * t.x, y: .25 * s.y + .5 * c.y + .25 * t.y } : { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 };
+  return { d: c ? `M${s.x} ${s.y}Q${c.x} ${c.y} ${t.x} ${t.y}` : `M${s.x} ${s.y}L${t.x} ${t.y}`, s, t, from: c || s, lab };
+}
+
+/* ---------- rendering ---------- */
+function render() {
+  map = new Map(S.items.map(i => [i.id, i])); gEls = new Map(); world.textContent = '';
+  for (const type of ['pen', 'edge', 'node', 'text']) for (const it of S.items) if (it.type === type) drawItem(it);
+  const v = S.view, tr = `translate(${v.x} ${v.y}) scale(${v.k})`;
+  world.setAttribute('transform', tr); ovl.setAttribute('transform', tr);
+  drawOverlay(); $('#hint').hidden = S.items.length > 0;
+}
+function drawItem(it) {
+  const g = el('g', { 'data-id': it.id, 'data-type': it.type }, world); gEls.set(it.id, g);
+  const stroke = it.stroke || '#111', dash = it.dash ? '7 5' : null, tc = it.tc || '#111';
+  const T = { 'font-family': FONT, 'text-anchor': 'middle', dy: '.35em' };
+  if (it.type === 'node') {
+    const c = { fill: it.fill || '#fff', stroke, 'stroke-width': 1.6, 'stroke-dasharray': dash };
+    if (it.shape === 'circle') el('ellipse', Object.assign({ cx: it.x, cy: it.y, rx: it.w / 2, ry: it.h / 2 }, c), g);
+    else el('rect', Object.assign({ x: it.x - it.w / 2, y: it.y - it.h / 2, width: it.w, height: it.h }, c), g);
+    const sp = it.split || {}, l = sp.l || 0, r = sp.r || 0;
+    for (const lx of [l ? it.x - it.w / 2 + l : null, r ? it.x + it.w / 2 - r : null]) if (lx != null) el('line', { x1: lx, x2: lx, y1: it.y - it.h / 2, y2: it.y + it.h / 2, stroke, 'stroke-width': 1.6 }, g);
+    el('text', Object.assign({ x: it.x + (l - r) / 2, y: it.y, 'font-size': 16, fill: tc }, T), g, it.text);
+    if (S.showBf && it.bf != null) el('text', { x: it.x + it.w / 2 + 2, y: it.y - it.h / 2 - 2, 'font-size': 14, 'font-family': FONT, fill: Math.abs(it.bf) > 1 ? '#c00' : '#555' }, g, (it.bf > 0 ? '+' : '') + it.bf);
+  } else if (it.type === 'text') {
+    const t = el('text', Object.assign({ x: it.x, y: it.y, 'font-size': it.fs || 18, fill: tc }, T), g, it.text);
+    const b = t.getBBox();
+    g.insertBefore(el('rect', { x: b.x - 4, y: b.y - 3, width: b.width + 8, height: b.height + 6, fill: '#000', 'fill-opacity': 0, class: 'hit' }), t);
+  } else if (it.type === 'pen') {
+    const d = 'M' + it.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    el('path', { d, fill: 'none', stroke: 'black', 'stroke-opacity': 0, 'stroke-width': 12, 'pointer-events': 'stroke', class: 'hit' }, g);
+    el('path', { d, fill: 'none', stroke, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': dash }, g);
+  } else if (it.type === 'edge') {
+    const q = edgeGeom(it);
+    el('path', { d: q.d, fill: 'none', stroke: 'black', 'stroke-opacity': 0, 'stroke-width': 14, 'pointer-events': 'stroke', class: 'hit' }, g);
+    el('path', { d: q.d, fill: 'none', stroke, 'stroke-width': 1.6, 'stroke-dasharray': dash }, g);
+    if (it.dot) el('circle', { cx: q.s.x, cy: q.s.y, r: 3.2, fill: stroke }, g);
+    if (it.directed) {
+      const dx = q.t.x - q.from.x, dy = q.t.y - q.from.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, bx = q.t.x - ux * 12, by = q.t.y - uy * 12;
+      el('polygon', { points: `${q.t.x},${q.t.y} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`, fill: stroke, stroke, 'stroke-width': 1, 'stroke-linejoin': 'round' }, g);
+    }
+    if (it.text) el('text', { x: q.lab.x, y: q.lab.y, 'font-size': 16, 'font-family': FONT, 'text-anchor': 'middle', dy: '.35em', fill: it.tc || '#111', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g, it.text);
+  }
+}
+function drawOverlay() {
+  ovl.textContent = ''; const k = S.view.k;
+  for (const id of sel) {
+    const g = gEls.get(id); if (!g) continue; const it = map.get(id), b = g.getBBox();
+    el('rect', { x: b.x - 4, y: b.y - 4, width: b.width + 8, height: b.height + 8, fill: 'none', stroke: '#1a6dd9', 'stroke-width': 1.2, 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }, ovl);
+    if (it.type === 'edge') { const q = edgeGeom(it);
+      for (const [end, p] of [['from', q.s], ['to', q.t]]) el('circle', { cx: p.x, cy: p.y, r: 6 / k, fill: '#fff', stroke: '#1a6dd9', 'stroke-width': 2 / k, 'data-handle': end, 'data-eid': id, style: 'cursor:move' }, ovl);
+    }
+  }
+  if (tmp) {
+    if (tmp.type === 'line') el('line', { x1: tmp.a.x, y1: tmp.a.y, x2: tmp.b.x, y2: tmp.b.y, stroke: '#1a6dd9', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }, ovl);
+    else el('rect', { x: Math.min(tmp.a.x, tmp.b.x), y: Math.min(tmp.a.y, tmp.b.y), width: Math.abs(tmp.a.x - tmp.b.x), height: Math.abs(tmp.a.y - tmp.b.y), fill: '#1a6dd91a', stroke: '#1a6dd9', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }, ovl);
+  }
+}
+
+/* ---------- view ---------- */
+const toWorld = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left - S.view.x) / S.view.k, y: (e.clientY - r.top - S.view.y) / S.view.k }; };
+function fitView() {
+  const bb = world.getBBox(), W = svg.clientWidth, H = svg.clientHeight;
+  if (!bb.width && !bb.height) S.view = { x: 40, y: 40, k: 1 };
+  else { const k = Math.min(1.3, (W - 80) / Math.max(bb.width, 1), (H - 80) / Math.max(bb.height, 1));
+    S.view = { k, x: (W - bb.width * k) / 2 - bb.x * k, y: Math.max(30, (H - bb.height * k) / 2) - bb.y * k }; }
+  render();
+}
+svg.addEventListener('wheel', e => {
+  e.preventDefault(); const r = svg.getBoundingClientRect(), v = S.view;
+  const k = Math.min(4, Math.max(.1, v.k * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))));
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  v.x = mx - (mx - v.x) * k / v.k; v.y = my - (my - v.y) * k / v.k; v.k = k; render();
+}, { passive: false });
+
+/* ---------- editing / tools ---------- */
+function nodeAt(e) {
+  for (const x of document.elementsFromPoint(e.clientX, e.clientY)) { const g = x.closest && x.closest('[data-type="node"]'); if (g) return map.get(+g.dataset.id); }
+  return null;
+}
+function itemAt(e) { const x = document.elementFromPoint(e.clientX, e.clientY), g = x && x.closest ? x.closest('#world [data-id]') : null; return g ? +g.dataset.id : null; }
+function removeItems(ids) {
+  const set = new Set(ids);
+  S.items = S.items.filter(i => !set.has(i.id) && !(i.type === 'edge' && ((i.from != null && set.has(i.from)) || (i.to != null && set.has(i.to)))));
+  for (const id of ids) sel.delete(id);
+}
+function addNodeAt(p, shape) {
+  const pre = snap(); const n = mkNode('', p.x, p.y, { shape, fill: D.fill, stroke: D.stroke, tc: D.stroke, dash: D.dash, w: shape === 'rect' ? 56 : 44, h: shape === 'rect' ? 40 : 44 });
+  n.mw = n.w; sel = new Set([n.id]); render(); startEdit(n.id, pre);
+}
+function startEdit(id, pre) {
+  const it = map.get(id), g = gEls.get(id); if (!it || it.type === 'pen' || it.cell) return;
+  let cx, cy; const b = g.getBBox();
+  if (it.type === 'edge') { const q = edgeGeom(it); cx = q.lab.x; cy = q.lab.y; } else { cx = b.x + b.width / 2; cy = b.y + b.height / 2; }
+  const w = Math.max(90, tw(it.text || '') + 40);
+  Object.assign(editor.style, { left: (S.view.x + cx * S.view.k - w / 2) + 'px', top: (S.view.y + cy * S.view.k - 16) + 'px', width: w + 'px' });
+  editor.value = it.text || ''; editor.hidden = false; editor.focus(); editor.select();
+  editing = { id, pre, old: it.text || '' };
+}
+function commitEdit(ok = true) {
+  if (!editing) return; const { id, pre, old } = editing; editing = null; const v = editor.value; editor.hidden = true;
+  const it = map.get(id); svg.focus && 0;
+  if (!it) return;
+  if (!ok) { if (pre) { S.items = S.items.filter(i => i.id !== id); sel.delete(id); render(); } return; }
+  if (pre) { undo.push(pre); redo.length = 0; } else if (v !== old) checkpoint(); else return;
+  it.text = v;
+  if (it.type === 'node') { if (it.shape === 'circle') { it.w = it.h = Math.max(it.mw || 44, tw(v) + 18); } else it.w = Math.max(it.mw || 48, tw(v) + 20); }
+  if (it.type === 'text' && v === '') removeItems([id]);
+  changed();
+}
+editor.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') { e.preventDefault(); commitEdit(false); } e.stopPropagation(); });
+editor.addEventListener('blur', () => commitEdit());
+
+function setTool(t) {
+  tool = t; svg.className.baseVal = 't-' + t + (spaceDown ? ' pan' : '');
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+}
+function applyStyle(fn, defaults) {
+  if (defaults) defaults();
+  if (!sel.size) return;
+  checkpoint(); for (const id of sel) fn(map.get(id)); changed();
+}
+const PRESETS = { white: { fill: '#fff' }, highlight: { fill: '#ffe066' }, visited: { fill: '#cfe3ff' }, path: { fill: '#b6e8b6' }, dim: { fill: '#e6e6e6', tc: '#888', stroke: '#888' } };
+function setFill(name) { const p = PRESETS[name]; applyStyle(it => { if (it.type === 'node') Object.assign(it, p); }, () => { D.fill = p.fill; }); }
+function setColour(c) { applyStyle(it => { it.stroke = c; it.tc = c; }, () => { D.stroke = c; }); }
+function toggleDash() { const v = sel.size ? !map.get([...sel][0]).dash : !D.dash; applyStyle(it => { it.dash = v; }, () => { D.dash = v; }); }
+function toggleShape() {
+  const v = sel.size ? (map.get([...sel][0]).shape === 'circle' ? 'rect' : 'circle') : (D.shape === 'circle' ? 'rect' : 'circle');
+  applyStyle(it => { if (it.type === 'node') { if (v === 'circle') it.h = it.w = Math.max(it.w, it.h); it.shape = v; } }, () => { D.shape = v; });
+}
+function toggleDir() {
+  const v = sel.size ? !([...sel].map(id => map.get(id)).find(i => i.type === 'edge') || {}).directed : !D.directed;
+  applyStyle(it => { if (it.type === 'edge') it.directed = v; }, () => { D.directed = v; msg('New edges: ' + (v ? 'directed' : 'undirected')); });
+}
+function selectAll() { sel = new Set(S.items.map(i => i.id)); render(); }
+function deleteSel() { if (!sel.size) return; checkpoint(); removeItems([...sel]); changed(); }
+function duplicate() {
+  if (!sel.size) return; checkpoint(); const m = new Map(), ns = new Set();
+  const cp = it => { const c = JSON.parse(JSON.stringify(it)); c.id = S.nextId++; return c; };
+  for (const id of sel) { const it = map.get(id); if (it.type === 'edge') continue; const c = cp(it); m.set(id, c.id); ns.add(c.id);
+    if (c.pts) c.pts = c.pts.map(p => [p[0] + 24, p[1] + 24]); else { c.x += 24; c.y += 24; } S.items.push(c); }
+  for (const id of sel) { const it = map.get(id); if (it.type !== 'edge') continue;
+    const a = it.from == null ? null : m.get(it.from), b = it.to == null ? null : m.get(it.to);
+    if ((it.from != null && a == null) || (it.to != null && b == null)) continue;
+    const c = cp(it); c.from = a; c.to = b; if (c.p1) c.p1 = { x: c.p1.x + 24, y: c.p1.y + 24 }; if (c.p2) c.p2 = { x: c.p2.x + 24, y: c.p2.y + 24 }; S.items.push(c); ns.add(c.id); }
+  sel = ns; changed();
+}
+function moveItem(it, o, dx, dy) {
+  if (it.type === 'node' || it.type === 'text') { it.x = o.x + dx; it.y = o.y + dy; }
+  else if (it.type === 'edge') { if (it.from == null && o.p1) it.p1 = { x: o.p1.x + dx, y: o.p1.y + dy }; if (it.to == null && o.p2) it.p2 = { x: o.p2.x + dx, y: o.p2.y + dy }; }
+  else if (it.type === 'pen') it.pts = o.pts.map(p => [p[0] + dx, p[1] + dy]);
+}
+function cycleCell(c) {
+  checkpoint(); c.st = ((c.st || 0) + 1) % 4;
+  if (c.st >= 2) for (const o of S.items) if (o.cell && o !== c && o.st === c.st) { o.st = 0; styleCell(o); }
+  styleCell(c); changed();
+}
+function styleCell(c) { const st = c.st || 0; c.fill = ['#fff', '#444', '#b6e8b6', '#ffb3b3'][st]; c.text = ['', '', 'S', 'G'][st]; }
+
+svg.addEventListener('pointerdown', e => {
+  if (editing) commitEdit();
+  if (document.activeElement === cmdBox) cmdBox.blur();
+  try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toWorld(e), now = performance.now();
+  if (e.button === 1 || e.button === 2 || spaceDown) { drag = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: S.view.x, vy: S.view.y }; return; }
+  if (e.button !== 0) return;
+  const handle = e.target.closest && e.target.closest('[data-handle]');
+  if (handle) { drag = { type: 'handle', id: +handle.dataset.eid, end: handle.dataset.handle, started: false }; return; }
+  const id = itemAt(e);
+  if (tool === 'select') {
+    if (id != null) {
+      if (last.id === id && now - last.t < 400) { last = { id: null, t: 0 }; startEdit(id); return; }
+      last = { id, t: now };
+      if (e.shiftKey) { sel.has(id) ? sel.delete(id) : sel.add(id); } else if (!sel.has(id)) sel = new Set([id]);
+      render();
+      drag = { type: 'move', p0: p, orig: new Map([...sel].map(i => [i, JSON.parse(JSON.stringify(map.get(i)))])), moved: false, hit: id, shift: e.shiftKey, sx: e.clientX, sy: e.clientY };
+    } else {
+      if (last.id === null && now - last.t < 400) { last = { id: null, t: 0 }; addNodeAt(p, D.shape); return; }
+      last = { id: null, t: now };
+      if (!e.shiftKey) sel = new Set();
+      drag = { type: 'marquee', p0: p, base: new Set(sel) }; tmp = { type: 'rect', a: p, b: p }; render();
+    }
+  } else if (tool === 'node') addNodeAt(p, D.shape === 'rect' ? 'rect' : 'circle');
+  else if (tool === 'box') addNodeAt(p, 'rect');
+  else if (tool === 'text') {
+    const pre = snap(); const t = mkText(p.x, p.y, '', { tc: D.stroke }); sel = new Set([t.id]); render(); startEdit(t.id, pre);
+  } else if (tool === 'edge') { const n = nodeAt(e); if (n) { drag = { type: 'edge', from: n }; tmp = { type: 'line', a: { x: n.x, y: n.y }, b: p }; render(); } }
+  else if (tool === 'arrow') { drag = { type: 'arrow', p0: p }; tmp = { type: 'line', a: p, b: p }; }
+  else if (tool === 'pen') { checkpoint(); const it = newItem('pen', { pts: [[p.x, p.y]], stroke: D.stroke, dash: D.dash }); drag = { type: 'pen', it }; changed(); }
+  else if (tool === 'erase') { checkpoint(); drag = { type: 'erase' }; if (id != null) { removeItems([id]); changed(); } }
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return; const p = toWorld(e);
+  if (drag.type === 'pan') { S.view.x = drag.vx + e.clientX - drag.sx; S.view.y = drag.vy + e.clientY - drag.sy; render(); }
+  else if (drag.type === 'move') {
+    if (!drag.moved) { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 3) return; drag.moved = true; checkpoint(); S.manual = true; }
+    for (const [id, o] of drag.orig) moveItem(map.get(id), o, p.x - drag.p0.x, p.y - drag.p0.y); render();
+  } else if (drag.type === 'marquee') {
+    tmp.b = p; const x0 = Math.min(p.x, drag.p0.x), x1 = Math.max(p.x, drag.p0.x), y0 = Math.min(p.y, drag.p0.y), y1 = Math.max(p.y, drag.p0.y);
+    sel = new Set(drag.base);
+    for (const [id, g] of gEls) { const b = g.getBBox(); if (b.x < x1 && b.x + b.width > x0 && b.y < y1 && b.y + b.height > y0) sel.add(id); }
+    drawOverlay();
+  } else if (drag.type === 'edge') { tmp.b = p; drawOverlay(); }
+  else if (drag.type === 'arrow') { tmp.b = p; drawOverlay(); }
+  else if (drag.type === 'handle') {
+    if (!drag.started) { drag.started = true; checkpoint(); S.manual = true; }
+    const ed = map.get(drag.id), n = nodeAt(e), k = drag.end, pk = k === 'from' ? 'p1' : 'p2', ok = k === 'from' ? 'fa' : 'ta';
+    delete ed[ok]; if (n) ed[k] = n.id; else { ed[k] = null; ed[pk] = p; } render();
+  } else if (drag.type === 'pen') { drag.it.pts.push([p.x, p.y]); render(); }
+  else if (drag.type === 'erase') { const id = itemAt(e); if (id != null) { removeItems([id]); changed(); } }
+});
+function endDrag(e) {
+  if (!drag) return; const d = drag; drag = null; const p = toWorld(e); tmp = null;
+  if (d.type === 'move') {
+    if (!d.moved) {
+      const it = map.get(d.hit);
+      if (it && it.cell) cycleCell(it);
+      else if (!d.shift && sel.size > 1) { sel = new Set([d.hit]); render(); }
+    } else save();
+  } else if (d.type === 'edge') {
+    const n = nodeAt(e); if (n) { checkpoint(); const ed = mkEdge(d.from, n, { directed: D.directed, stroke: D.stroke, tc: D.stroke, dash: D.dash }); sel = new Set([ed.id]); changed(); } else render();
+  } else if (d.type === 'arrow') {
+    if (Math.hypot(p.x - d.p0.x, p.y - d.p0.y) > 8) { checkpoint(); const ed = newItem('edge', { from: null, to: null, p1: d.p0, p2: p, directed: true, text: '', stroke: D.stroke, tc: D.stroke, dash: D.dash }); sel = new Set([ed.id]); changed(); } else render();
+  } else if (d.type === 'pen') { if (d.it.pts.length < 2) S.items = S.items.filter(i => i !== d.it); changed(); }
+  else if (d.type === 'handle') { if (d.started) changed(); }
+  else render();
+}
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- generated structures: layout ---------- */
+function layoutTrees(only) {
+  const nodes = S.items.filter(n => n.type === 'node' && n.tn && (!only || only.has(n.id))), ids = new Set(nodes.map(n => n.id));
+  const nm = new Map(S.items.map(i => [i.id, i])), ch = new Map(), hasP = new Set();
+  for (const e of S.items) if (e.type === 'edge' && e.side && ids.has(e.from) && ids.has(e.to)) { if (!ch.has(e.from)) ch.set(e.from, []); ch.get(e.from).push(e); hasP.add(e.to); }
+  const roots = nodes.filter(n => !hasP.has(n.id)).sort((a, b) => a.x - b.x);
+  const GAP = 18, DY = 76;
+  for (const root of roots) {
+    const seen = new Set(), old = [];
+    (function walk(n) { if (seen.has(n.id)) return; seen.add(n.id); old.push(n); for (const e of ch.get(n.id) || []) walk(nm.get(e.to)); })(root);
+    const ox = Math.min(...old.map(n => n.x - n.w / 2)), oy = Math.min(...old.map(n => n.y - n.h / 2));
+    const vis = new Set(), list = []; let cursor = 0;
+    const kid = (n, side) => { const e = (ch.get(n.id) || []).find(e => e.side === side && !vis.has(e.to)); return e ? nm.get(e.to) : null; };
+    const pos = (n, d) => {
+      vis.add(n.id); list.push(n); n.y = d * DY;
+      if ((ch.get(n.id) || []).some(e => e.side === 'c')) { // n-ary: centred over children
+        const placed = [];
+        for (const e of ch.get(n.id)) if (!vis.has(e.to)) { const k = nm.get(e.to); pos(k, d + 1); placed.push(k); }
+        if (placed.length) n.x = (placed[0].x + placed[placed.length - 1].x) / 2; else { n.x = cursor + n.w / 2; cursor += n.w + GAP; }
+      } else { // binary: inorder position
+        const l = kid(n, 'l'); if (l) pos(l, d + 1);
+        n.x = cursor + n.w / 2; cursor += n.w + GAP;
+        const r = kid(n, 'r'); if (r) pos(r, d + 1);
+      }
+    };
+    pos(root, 0);
+    const nx = Math.min(...list.map(n => n.x - n.w / 2)), ny = Math.min(...list.map(n => n.y - n.h / 2));
+    for (const n of list) { n.x += ox - nx; n.y += oy - ny; }
+  }
+}
+function layoutCircle(ns, cx, cy) {
+  const r = ns.length === 1 ? 0 : Math.max(80, ns.length * 28);
+  ns.forEach((n, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / ns.length; n.x = cx + r * Math.cos(a); n.y = cy + r * Math.sin(a); });
+}
+function autoLayout(force) {
+  const tn = S.items.some(i => i.type === 'node' && i.tn), gn = S.items.filter(i => i.type === 'node' && i.gn);
+  if (!tn && !gn.length) return msg('Nothing to re-layout (no generated tree or graph)');
+  if (S.manual && !force) return ask('Manual edits were made; re-layout will move the generated nodes.', [['Re-layout', () => autoLayout(true)], ['Cancel', null]]);
+  checkpoint();
+  if (tn) layoutTrees();
+  if (gn.length) layoutCircle(gn, gn.reduce((s, n) => s + n.x, 0) / gn.length, gn.reduce((s, n) => s + n.y, 0) / gn.length);
+  S.manual = false; changed(false); msg('Re-laid out');
+}
+
+/* ---------- models: BST / AVL / heap ---------- */
+const H = n => n ? n.h : -1;
+const upd = n => { n.h = 1 + Math.max(H(n.l), H(n.r)); };
+function rotR(y) { const x = y.l; y.l = x.r; x.r = y; upd(y); upd(x); return x; }
+function rotL(x) { const y = x.r; x.r = y.l; y.l = x; upd(x); upd(y); return y; }
+function rebal(n) {
+  upd(n); const b = H(n.l) - H(n.r);
+  if (b > 1) { if (H(n.l.l) < H(n.l.r)) n.l = rotL(n.l); return rotR(n); }
+  if (b < -1) { if (H(n.r.r) < H(n.r.l)) n.r = rotR(n.r); return rotL(n); }
+  return n;
+}
+let dup = false, missing = false;
+function ins(n, k, avl) {
+  if (!n) return { k, l: null, r: null, h: 0 };
+  const c = cmp(k, n.k);
+  if (c < 0) n.l = ins(n.l, k, avl); else if (c > 0) n.r = ins(n.r, k, avl); else { dup = true; return n; }
+  if (avl) return rebal(n); upd(n); return n;
+}
+const minN = n => { while (n.l) n = n.l; return n; }, maxN = n => { while (n.r) n = n.r; return n; };
+function del(n, k, pred, avl) {
+  if (!n) { missing = true; return null; }
+  const c = cmp(k, n.k);
+  if (c < 0) n.l = del(n.l, k, pred, avl); else if (c > 0) n.r = del(n.r, k, pred, avl);
+  else {
+    if (!n.l) return n.r; if (!n.r) return n.l;
+    if (pred) { const m = maxN(n.l); n.k = m.k; n.l = del(n.l, m.k, pred, avl); } else { const m = minN(n.r); n.k = m.k; n.r = del(n.r, m.k, pred, avl); }
+  }
+  if (avl) return rebal(n); upd(n); return n;
+}
+const ht = m => m ? 1 + Math.max(ht(m.l), ht(m.r)) : -1;
+const cnt = m => m ? 1 + cnt(m.l) + cnt(m.r) : 0;
+function buildBin(m) {
+  if (!m) return null;
+  const n = mkNode(m.k, 0, 0, { tn: 1, bf: ht(m.l) - ht(m.r) }), l = buildBin(m.l), r = buildBin(m.r);
+  if (l) mkEdge(n, l, { side: 'l' }); if (r) mkEdge(n, r, { side: 'r' });
+  return n;
+}
+const fromLevel = (a, i) => (i >= a.length || isNull(String(a[i]))) ? null : { k: a[i], l: fromLevel(a, 2 * i + 1), r: fromLevel(a, 2 * i + 2) };
+function sift(arr, i, less, up) {
+  if (up) { while (i > 0) { const p = (i - 1) >> 1; if (less(arr[i], arr[p])) { [arr[i], arr[p]] = [arr[p], arr[i]]; i = p; } else break; } return; }
+  for (;;) { let m = i; const l = 2 * i + 1, r = l + 1;
+    if (l < arr.length && less(arr[l], arr[m])) m = l; if (r < arr.length && less(arr[r], arr[m])) m = r;
+    if (m === i) break; [arr[i], arr[m]] = [arr[m], arr[i]]; i = m; }
+}
+const lessFor = mode => mode === 'max' ? (a, b) => cmp(a, b) > 0 : (a, b) => cmp(a, b) < 0;
+
+/* generate(): runs a builder, positions the new items; append puts them below existing content */
+function generate(build, append) {
+  checkpoint(); let ox = 40, oy = 40;
+  if (append && S.items.length) { const bb = world.getBBox(); ox = bb.x; oy = bb.y + bb.height + 70; } else { S.items = []; sel = new Set(); }
+  genStart = S.items.length; S.model = null;
+  const info = build(); if (append) S.model = null;
+  const mine = S.items.slice(genStart); let x0 = 1e9, y0 = 1e9;
+  const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); };
+  for (const i of mine) { if (i.type === 'node') add(i.x - i.w / 2, i.y - i.h / 2); else if (i.type === 'text') add(i.x - tw(i.text) / 2, i.y - 12);
+    else if (i.type === 'edge') { if (i.from == null && i.p1) add(i.p1.x, i.p1.y); if (i.to == null && i.p2) add(i.p2.x, i.p2.y); } }
+  const dx = ox - x0, dy = oy - y0;
+  for (const i of mine) { if (i.type === 'node' || i.type === 'text') { i.x += dx; i.y += dy; } else if (i.type === 'edge') { if (i.p1) i.p1 = { x: i.p1.x + dx, y: i.p1.y + dy }; if (i.p2) i.p2 = { x: i.p2.x + dx, y: i.p2.y + dy }; } }
+  S.manual = false; render(); if (!append) fitView(); save();
+  return info;
+}
+function arrayRow(vals, x, y, o = {}) {
+  const w = Math.max(52, ...vals.map(v => tw(v) + 20)), start = o.start || 0, ns = [];
+  vals.forEach((v, i) => { ns.push(mkNode(v, x + i * w, y, { shape: 'rect', w, h: 44, arr: 1 })); if (!o.noIdx) mkText(x + i * w, y + 38, start + i, { fs: 15, tc: '#444' }); });
+  return ns;
+}
+function drawTree(kind, root, extra, ap) {
+  generate(() => {
+    const r = buildBin(root); layoutTrees(genIds());
+    if (kind === 'heap') { const bb = S.items.slice(genStart).filter(i => i.type === 'node'); const x0 = Math.min(...bb.map(n => n.x - n.w / 2)), y1 = Math.max(...bb.map(n => n.y + n.h / 2));
+      arrayRow(extra.arr, x0 + 26, y1 + 64); mkText(x0 - 12, y1 + 64, 'A', { fs: 17, tc: '#444' }); }
+    S.model = kind === 'heap' ? { kind, arr: extra.arr, mode: extra.mode } : { kind, root };
+    return r;
+  }, ap);
+  if (kind === 'avl') S.showBf = true; render();
+  return `${kind}: ${cnt(root)} nodes, height ${ht(root)}`;
+}
+const drawHeap = (arr, mode, ap) => drawTree('heap', fromLevel(arr, 0), { arr, mode }, ap);
+
+/* ---------- commands ---------- */
+const ALIAS = {
+  tabel: 'array', felt: 'array', arr: 'array', liste: 'list', lkd: 'list', dobbeltliste: 'dlist', dliste: 'dlist', stak: 'stack', 'kø': 'queue', ko: 'queue', 'kø': 'queue',
+  'træ': 'tree', trae: 'tree', 'søgetræ': 'bst', soegetrae: 'bst', bsttree: 'bst', 'indsæt': 'insert', indsaet: 'insert', ins: 'insert', slet: 'delete', del: 'delete',
+  hob: 'heap', byghob: 'heapify', hashtabel: 'hash', hashtable: 'hash', graf: 'graph', rgraf: 'digraph', dgraf: 'digraph', rettet: 'digraph', gitter: 'grid', rekursion: 'rtree',
+  ryd: 'clear', nulstil: 'clear', 'hjælp': 'help', hjaelp: 'help', '?': 'help', 'kæde': 'chain', kaede: 'chain', 'lineær': 'linear', lineaer: 'linear', kvadratisk: 'quad', dobbelt: 'double',
+  forgaenger: 'pred', 'forgænger': 'pred', efterfolger: 'succ', 'efterfølger': 'succ', hoved: 'head', minimum: 'min', maksimum: 'max', fit: 'fit'
+};
+const words = a => a.map(t => t.toLowerCase());
+const needVals = (v, cmdName) => { if (!v.length) throw new Error(cmdName + ': give at least one value'); return v; };
+
+const CMDS = {
+  array(a, ap) {
+    let start = 0; const v = [];
+    for (const t of a) { const m = /^(?:idx|index|start)=(-?\d+)$/i.exec(t); if (m) start = +m[1]; else v.push(t); }
+    needVals(v, 'array'); generate(() => arrayRow(v, 0, 0, { start }), ap); return `array of ${v.length}`;
+  },
+  list(a, ap) { return mkList(needVals(a, 'list'), false, ap); },
+  dlist(a, ap) { return mkList(needVals(a, 'dlist'), true, ap); },
+  stack(a, ap) {
+    const v = needVals(a, 'stack'), w = Math.max(70, ...v.map(x => tw(x) + 24));
+    generate(() => { const ns = v.map((x, i) => mkNode(x, 0, (v.length - 1 - i) * 40, { shape: 'rect', w, h: 40 }));
+      const top = ns[ns.length - 1]; mkLabel('top', -w / 2 - 70, top.y, top, -w / 2 - 46, top.y); }, ap);
+    return `stack of ${v.length}`;
+  },
+  queue(a, ap) {
+    const v = needVals(a, 'queue');
+    generate(() => { const ns = arrayRow(v, 0, 0, { noIdx: true }), f = ns[0], b = ns[ns.length - 1];
+      mkLabel('front', f.x, -62, f, f.x, -44); mkLabel('back', b.x, 62, b, b.x, 44); }, ap);
+    return `queue of ${v.length}`;
+  },
+  tree(a, ap) {
+    needVals(a, 'tree'); const root = fromLevel(a, 0); if (!root) throw new Error('tree: the root cannot be null');
+    generate(() => { buildBin(root); layoutTrees(genIds()); }, ap); return `tree: ${cnt(root)} nodes (no validity checks), height ${ht(root)}`;
+  },
+  bst(a, ap) { return treeFromKeys(a, false, ap); },
+  avl(a, ap) { return treeFromKeys(a, true, ap); },
+  insert(a) {
+    const m = S.model; if (!m || !['bst', 'avl', 'heap'].includes(m.kind)) throw new Error('insert: create a bst/avl/heap first');
+    needVals(a, 'insert'); const skipped = [];
+    if (m.kind === 'heap') { for (const v of a) { m.arr.push(v); sift(m.arr, m.arr.length - 1, lessFor(m.mode), true); } return drawHeap(m.arr, m.mode); }
+    for (const v of a) { dup = false; m.root = ins(m.root, v, m.kind === 'avl'); if (dup) skipped.push(v); }
+    return drawTree(m.kind, m.root) + (skipped.length ? ' (duplicates ignored: ' + skipped.join(',') + ')' : '');
+  },
+  delete(a) {
+    const m = S.model; if (!m || !['bst', 'avl', 'heap'].includes(m.kind)) throw new Error('delete: create a bst/avl first');
+    const w = words(a), pred = w.includes('pred'), v = a.filter(t => !['pred', 'succ'].includes(t.toLowerCase())); needVals(v, 'delete');
+    if (m.kind === 'heap') { for (const x of v) { const i = m.arr.findIndex(y => cmp(y, x) === 0); if (i < 0) throw new Error('delete: ' + x + ' not in heap'); const lastV = m.arr.pop(); if (i < m.arr.length) { m.arr[i] = lastV; sift(m.arr, i, lessFor(m.mode), true); sift(m.arr, i, lessFor(m.mode), false); } }
+      return m.arr.length ? drawHeap(m.arr, m.mode) : (CMDS.clear(), 'heap is empty'); }
+    for (const x of v) { missing = false; m.root = del(m.root, x, pred, m.kind === 'avl'); if (missing) throw new Error('delete: ' + x + ' not found'); }
+    if (!m.root) { CMDS.clear(); return 'tree is empty'; }
+    return drawTree(m.kind, m.root) + (pred ? ' (predecessor rule)' : ' (successor rule)');
+  },
+  heap(a, ap) {
+    const w = words(a); let mode = w.includes('max') ? 'max' : 'min'; const v = a.filter(t => !['min', 'max'].includes(t.toLowerCase()));
+    needVals(v, 'heap'); const arr = []; for (const x of v) { arr.push(x); sift(arr, arr.length - 1, lessFor(mode), true); }
+    return drawHeap(arr, mode, ap);
+  },
+  heapify(a, ap) {
+    const w = words(a); const mode = w.includes('max') ? 'max' : 'min'; const arr = a.filter(t => !['min', 'max'].includes(t.toLowerCase())); needVals(arr, 'heapify');
+    for (let i = (arr.length >> 1) - 1; i >= 0; i--) sift(arr, i, lessFor(mode), false);
+    return 'build-heap: ' + drawHeap(arr, mode, ap);
+  },
+  hash(a, ap) {
+    let m = null, mode = 'chain', head = false; const keys = [];
+    for (const t of a) { const w = (ALIAS[t.toLowerCase()] || t.toLowerCase()), mm = /^m=(\d+)$/i.exec(t);
+      if (['chain', 'linear', 'quad', 'double'].includes(w)) mode = w; else if (w === 'head') head = true;
+      else if (mm) m = +mm[1]; else if (m === null && isNum(t)) m = +t; else if (isNum(t)) keys.push(Math.trunc(+t)); else throw new Error('hash: cannot read "' + t + '"'); }
+    if (!m || m < 1) throw new Error('hash: usage  hash 7 chain 10 22 31   (first number = table size m)');
+    const h = k => ((k % m) + m) % m, notes = [];
+    if (mode === 'chain') {
+      const bk = Array.from({ length: m }, () => []); for (const k of keys) head ? bk[h(k)].unshift(k) : bk[h(k)].push(k);
+      generate(() => { mkText(30, -34, `h(k) = k mod ${m}, chaining`, { fs: 17 });
+        bk.forEach((list, i) => { const b = mkNode('', 0, i * 40, { shape: 'rect', w: 56, h: 40 }); mkText(-46, i * 40, i, { fs: 16, tc: '#444' });
+          let prev = b; list.forEach((k, j) => { const n = mkNode(k, 110 + j * 92, i * 40, { shape: 'rect', w: 52, h: 32 }); mkEdge(prev, n, { directed: true }); prev = n; }); }); }, ap);
+      return `hash table m=${m}, chaining, ${keys.length} keys`;
+    }
+    const tab = Array(m).fill(null), name = { linear: 'linear probing', quad: 'quadratic probing (h+i²)', double: 'double hashing (h2 = 1 + k mod (m-1))' }[mode];
+    for (const k of keys) { let ok = false; const h2 = 1 + (((k % Math.max(m - 1, 1)) + Math.max(m - 1, 1)) % Math.max(m - 1, 1));
+      for (let i = 0; i < m; i++) { const ix = ((h(k) + (mode === 'linear' ? i : mode === 'quad' ? i * i : i * h2)) % m + m) % m; if (tab[ix] === null) { tab[ix] = k; ok = true; break; } }
+      if (!ok) notes.push(k); }
+    generate(() => { mkText(0, -34, `h(k) = k mod ${m}, ${name}`, { fs: 17 }); const ns = arrayRow(tab.map(x => x === null ? '' : x), 28, 0, {}); }, ap);
+    return `hash table m=${m}, ${mode}` + (notes.length ? ' - could not insert: ' + notes.join(',') : '');
+  },
+  graph(a, ap) { return mkGraph(a, false, ap); },
+  digraph(a, ap) { return mkGraph(a, true, ap); },
+  grid(a, ap) {
+    const m = /^(\d+)\s*[x×*\s]\s*(\d+)$/i.exec(a.join(' ').replace(/\s*[x×]\s*/i, 'x')); if (!m) throw new Error('grid: usage  grid 5x7');
+    const R = +m[1], C = +m[2]; if (R < 1 || C < 1 || R * C > 600) throw new Error('grid: size out of range');
+    generate(() => { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) mkNode('', c * 44, r * 44, { shape: 'rect', w: 44, h: 44, cell: 1, st: 0 }); }, ap);
+    return `grid ${R}x${C}: click a cell to cycle empty / wall / start (S) / goal (G)`;
+  },
+  rtree(a, ap) {
+    const w = words(a), kind = w[0], rest = a.slice(1);
+    let root;
+    if (kind === 'fib') { const n = +rest[0]; if (!(n >= 0 && n <= 9)) throw new Error('rtree fib: n must be 0..9'); const f = k => ({ t: `fib(${k})`, c: k >= 2 ? [f(k - 1), f(k - 2)] : [] }); root = f(n); }
+    else if (kind === 'merge') {
+      const vals = rest.length > 1 ? rest : null, n = vals ? vals.length : +rest[0]; if (!(n >= 1 && n <= 32)) throw new Error('rtree merge: n must be 1..32');
+      const f = (lo, hi) => { const t = vals ? vals.slice(lo, hi + 1).join(' ') : (lo === hi ? `[${lo}]` : `[${lo}..${hi}]`), mid = (lo + hi) >> 1; return { t, c: lo < hi ? [f(lo, mid), f(mid + 1, hi)] : [] }; };
+      root = f(0, n - 1);
+    } else throw new Error('rtree: usage  rtree fib 5   or   rtree merge 8   (or rtree merge 5 3 8 1)');
+    let count = 0;
+    generate(() => { const b = m => { count++; const n = mkNode(m.t, 0, 0, { shape: 'rect', tn: 1 }); for (const c of m.c) mkEdge(n, b(c), { side: 'c' }); return n; }; b(root); layoutTrees(genIds()); }, ap);
+    return `recursion tree: ${count} nodes`;
+  },
+  clear() { checkpoint(); S.items = []; S.model = null; sel = new Set(); S.manual = false; render(); fitView(); save(); return 'cleared'; },
+  help() { toggleHelp(true); return 'help'; },
+  bf() { S.showBf = !S.showBf; render(); save(); return 'balance factors ' + (S.showBf ? 'on' : 'off'); },
+  layout() { autoLayout(); return ''; },
+  fit() { fitView(); return ''; }
+};
+
+function treeFromKeys(a, avl, ap) {
+  const v = needVals(a, avl ? 'avl' : 'bst'); let root = null; const skipped = [];
+  for (const x of v) { dup = false; root = ins(root, x, avl); if (dup) skipped.push(x); }
+  const s = drawTree(avl ? 'avl' : 'bst', root, null, ap);
+  return s + (skipped.length ? ' (duplicates ignored: ' + skipped.join(',') + ')' : '');
+}
+function mkList(v, dbl, ap) {
+  const sp = 24, w = Math.max(dbl ? 104 : 72, Math.max(...v.map(tw)) + sp * (dbl ? 2 : 1) + 18), gap = 64, h = 44, step = w + gap;
+  generate(() => {
+    const ns = v.map((x, i) => mkNode(x, i * step, 0, { shape: 'rect', w, h, split: dbl ? { l: sp, r: sp } : { r: sp } }));
+    const nl = (x, y) => mkNode('null', x, y, { shape: 'rect', w: 46, h: 30, stroke: 'none' });
+    const nullR = nl(v.length * step - gap / 2 + 4, 0), n0 = ns[0];
+    mkLabel('head', n0.x, -64, n0, n0.x, -44);
+    const R = { x: w / 2 - sp / 2, y: dbl ? -9 : 0 }, TA = { x: 0, y: dbl ? -9 : 0 };
+    ns.forEach((n, i) => { const nxt = i + 1 < ns.length ? ns[i + 1] : nullR; mkEdge(n, nxt, { directed: true, dot: true, fa: R, ta: i + 1 < ns.length ? TA : { x: 0, y: dbl ? -9 : 0 } }); });
+    if (dbl) {
+      const nullL = nl(-step + w / 2 + gap / 2 - 4, 0), PA = { x: -w / 2 + sp / 2, y: 9 };
+      ns.forEach((n, i) => mkEdge(n, i ? ns[i - 1] : nullL, { directed: true, dot: true, fa: PA, ta: { x: 0, y: 9 } }));
+    }
+  }, ap);
+  return `${dbl ? 'doubly' : 'singly'} linked list of ${v.length}`;
+}
+function mkGraph(a, directed, ap) {
+  const order = [], seen = new Map(), eds = [];
+  for (const t of a) {
+    const m = /^([^<>:\-=]+?)\s*(<->|->|--|-|=|>|<-|<)\s*([^<>:\-=]+?)(?::(.+))?$/.exec(t);
+    if (!m) { if (/^[^<>:\-=]+$/.test(t)) { if (!seen.has(t)) { seen.set(t, 1); order.push(t); } continue; } throw new Error('graph: cannot read edge "' + t + '"  (use A-B:4 or A>B)'); }
+    let [, x, op, y, w] = m; for (const q of [x, y]) if (!seen.has(q)) { seen.set(q, 1); order.push(q); }
+    if (op === '<' || op === '<-') [x, y] = [y, x];
+    eds.push({ x, y, w, dir: directed || op === '>' || op === '->' || op === '<' || op === '<-', both: op === '<->' });
+  }
+  if (!order.length) throw new Error('graph: no vertices');
+  const has = new Set(eds.map(e => e.x + '\u0001' + e.y));
+  generate(() => {
+    const ns = new Map(order.map(n => [n, mkNode(n, 0, 0, { gn: 1 })]));
+    layoutCircle([...ns.values()], 0, 0);
+    for (const e of eds) mkEdge(ns.get(e.x), ns.get(e.y), { directed: e.dir || e.both, text: e.w || '', bend: e.dir && has.has(e.y + '\u0001' + e.x) && e.x !== e.y ? 0.18 : 0 });
+  }, ap);
+  return `${directed ? 'digraph' : 'graph'}: ${order.length} vertices, ${eds.length} edges`;
+}
+
+function exec(raw) {
+  let s = raw.trim(); if (!s) return; let ap = false;
+  if (s[0] === '+') { ap = true; s = s.slice(1).trim(); }
+  const tk = s.split(/[\s,]+/).filter(Boolean), l = tk[0].toLowerCase(), verb = ALIAS[l] || l, f = CMDS[verb];
+  if (!f) throw new Error('Unknown command "' + tk[0] + '" - type help');
+  return f(tk.slice(1), ap);
+}
+function run(line) {
+  try { let r = ''; for (const c of line.split(/[;\n]+/)) { const x = exec(c); if (x) r = x; } msg(r || 'ok'); return true; }
+  catch (err) { msg(err.message, true); render(); return false; }
+}
+
+/* ---------- export / files ---------- */
+function buildSVG() {
+  const bb = world.getBBox(); if (!bb.width && !bb.height) return null;
+  const pad = 24, x = bb.x - pad, y = bb.y - pad, w = Math.ceil(bb.width + 2 * pad), h = Math.ceil(bb.height + 2 * pad);
+  const s = document.createElementNS(NS, 'svg');
+  for (const [k, v] of [['xmlns', NS], ['width', w], ['height', h], ['viewBox', `${x} ${y} ${w} ${h}`], ['font-family', FONT]]) s.setAttribute(k, v);
+  el('rect', { x, y, width: w, height: h, fill: '#fff' }, s);
+  const g = world.cloneNode(true); g.removeAttribute('transform'); g.querySelectorAll('.hit').forEach(n => n.remove()); s.appendChild(g);
+  return { str: new XMLSerializer().serializeToString(s), w, h };
+}
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function toPNG() {
+  return new Promise((res, rej) => {
+    const o = buildSVG(); if (!o) return rej(new Error('nothing to export'));
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = o.w * 2; c.height = o.h * 2; const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('PNG failed')), 'image/png'); };
+    img.onerror = () => rej(new Error('could not rasterise SVG'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o.str);
+  });
+}
+const exportPNG = () => toPNG().then(b => { download(b, 'diagram.png'); msg('PNG downloaded'); }).catch(e => msg('PNG: ' + e.message, true));
+function copyPNG() {
+  if (!navigator.clipboard || !window.ClipboardItem) return fallbackCopy('clipboard not available');
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': toPNG() })]).then(() => msg('PNG copied to clipboard')).catch(e => fallbackCopy(e.message));
+}
+function fallbackCopy(why) { ask('Copy failed (' + why + ').', [['Download PNG instead', exportPNG], ['Dismiss', null]]); }
+function exportSVG() { const o = buildSVG(); if (!o) return msg('Nothing to export', true); download(new Blob([o.str], { type: 'image/svg+xml' }), 'diagram.svg'); msg('SVG downloaded'); }
+function saveJSON() { download(new Blob([JSON.stringify(Object.assign({ format: 'draw-v1' }, JSON.parse(snap())), null, 1)], { type: 'application/json' }), 'diagram.json'); msg('Project saved'); }
+function loadJSON(file) {
+  const r = new FileReader();
+  r.onload = () => { try { const o = JSON.parse(r.result); if (!Array.isArray(o.items)) throw new Error('not a project file'); checkpoint();
+      S.items = o.items; S.nextId = Math.max(o.nextId || 1, ...o.items.map(i => i.id + 1), 1); S.model = o.model || null; S.manual = !!o.manual; S.showBf = !!o.showBf; sel = new Set(); fitView(); save(); msg('Project loaded'); }
+    catch (e) { msg('Load failed: ' + e.message, true); } };
+  r.readAsText(file);
+}
+
+/* ---------- UI: toolbar, help, keys ---------- */
+function buildToolbar() {
+  const bar = $('#tools'); const grp = () => { const g = document.createElement('div'); g.className = 'grp'; bar.appendChild(g); return g; };
+  const btn = (g, label, title, fn, extra) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = () => { fn(); }; if (extra) Object.assign(b, extra); g.appendChild(b); return b; };
+  let g = grp();
+  for (const [t, lab, key] of [['select', 'Select', 'V'], ['node', 'Node', 'N'], ['box', 'Box', 'B'], ['edge', 'Edge', 'E'], ['arrow', 'Arrow', 'A'], ['text', 'Text', 'T'], ['pen', 'Pen', 'P'], ['erase', 'Erase', 'X']])
+    btn(g, lab, lab + ' tool (' + key + ')', () => setTool(t)).dataset.tool = t;
+  g = grp();
+  const sw = (name, bg, fn, title) => { const b = btn(g, '', title, fn); b.className = 'sw'; b.style.background = bg; };
+  for (const [n, p] of Object.entries(PRESETS)) sw(n, p.fill, () => setFill(n), 'Fill: ' + n);
+  g = grp();
+  for (const [n, c] of [['black', '#111'], ['red', '#d11'], ['green', '#1a8a2e'], ['blue', '#1a5fd9'], ['grey', '#888']]) sw(n, c, () => setColour(c), 'Colour: ' + n);
+  g = grp();
+  btn(g, 'Dashed', 'Toggle dashed line', toggleDash); btn(g, 'Shape', 'Toggle circle / square', toggleShape); btn(g, 'Directed', 'Toggle arrowhead on edges (and default for new edges)', toggleDir);
+  btn(g, 'Label', 'Edit text / weight of selection (F2 or Enter)', () => { const id = [...sel][0]; if (id != null) startEdit(id); });
+  g = grp();
+  btn(g, 'Undo', 'Undo (Ctrl+Z)', doUndo); btn(g, 'Redo', 'Redo (Ctrl+Y)', doRedo); btn(g, 'All', 'Select all (Ctrl+A)', selectAll); btn(g, 'Dup', 'Duplicate (Ctrl+D)', duplicate); btn(g, 'Del', 'Delete selection (Delete)', deleteSel);
+  g = grp();
+  btn(g, 'Fit', 'Fit to window (0)', fitView); btn(g, 'Auto layout', 'Re-lay out generated tree / graph', () => autoLayout()); btn(g, 'BF', 'Toggle balance factors', () => { S.showBf = !S.showBf; render(); save(); });
+  g = grp();
+  btn(g, 'PNG', 'Download PNG (2x, white background)', exportPNG); btn(g, 'Copy', 'Copy PNG to clipboard', copyPNG); btn(g, 'SVG', 'Download SVG', exportSVG);
+  btn(g, 'Save', 'Save project as JSON (Ctrl+S)', saveJSON); btn(g, 'Load', 'Load project JSON', () => $('#fileIn').click());
+  g = grp(); btn(g, '?', 'Help (?)', () => toggleHelp());
+}
+const HELP = {
+  Commands: [
+    ['array 5 3 8 1 [idx=1]', 'array with indices'], ['list 4 7 9 / dlist ...', 'singly / doubly linked list'], ['stack 1 2 3 / queue 1 2 3', 'last = top / front..back'],
+    ['tree 8 3 10 1 6 null 14', 'level-order with null gaps, no validity checks'], ['bst 42 15 68 8 30 20 25', 'insert in sequence'],
+    ['insert N.. / delete N.. [pred]', 'on current bst/avl/heap (successor rule; pred = predecessor)'], ['avl 10 20 30 40', 'with rotations; bf toggles balance factors'],
+    ['heap min|max 5 3 8 1', 'successive insertion (tree + array)'], ['heapify [min|max] 5 3 8 1', 'build-heap (Floyd)'],
+    ['hash 7 chain [head] 10 22 31', 'm=7, k mod m, chaining (append; head = insert first)'], ['hash 7 linear|quad|double 10 22', 'open addressing'],
+    ['graph A-B:4 B-C:2 A-C', 'undirected, optional weights, isolated: D'], ['digraph A>B:3 B>C B>A', 'directed (A-B also directed)'], ['grid 5x7', 'click cells: wall / start / goal'],
+    ['rtree fib 5 / rtree merge 8', 'recursion tree / merge-sort splits (or merge 5 3 8 1)'], ['+cmd', 'prefix + appends below the current drawing'], ['a; b', 'several commands'],
+    ['clear, help, bf, layout, fit', 'misc. Danish aliases: tabel, liste, stak, kø, træ, søgetræ, indsæt, slet, hob, graf, gitter, ryd, hjælp'] ],
+  Shortcuts: [
+    ['/  or  Ctrl+K', 'focus command box (Esc leaves it)'], ['V N B E A T P X', 'tools: select node box edge arrow text pen erase'], ['dbl-click', 'edit text / weight (empty canvas: new node)'],
+    ['drag edge end', 'reconnect an edge (drop on empty = free end)'], ['Delete', 'delete selection'], ['Ctrl+Z / Ctrl+Y', 'undo / redo (100 steps)'], ['Ctrl+A / Ctrl+D', 'select all / duplicate'],
+    ['Arrows (+Shift)', 'nudge selection'], ['wheel / Space+drag', 'zoom / pan (also middle mouse)'], ['0', 'fit view'], ['F2 / Enter', 'edit selected label'], ['Ctrl+S', 'save JSON'], ['Esc', 'deselect / select tool'] ]
+};
+function toggleHelp(show) {
+  const h = $('#help'); if (show === undefined) show = h.hidden; h.hidden = !show; if (!show) return;
+  h.textContent = ''; const t = document.createElement('div'); t.textContent = 'Help (? or Esc to close)'; t.style.fontWeight = '700'; h.appendChild(t);
+  for (const [name, rows] of Object.entries(HELP)) { const hd = document.createElement('h3'); hd.textContent = name; h.appendChild(hd); const tb = document.createElement('table');
+    for (const [a, b] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = a; tr.insertCell().textContent = b; } h.appendChild(tb); }
+}
+cmdBox.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const v = cmdBox.value; if (v.trim()) { hist.push(v); hist.idx = hist.length; } run(v); cmdBox.blur(); e.preventDefault(); }
+  else if (e.key === 'Escape') cmdBox.blur();
+  else if (e.key === 'ArrowUp' && hist.length) { hist.idx = Math.max(0, (hist.idx ?? hist.length) - 1); cmdBox.value = hist[hist.idx]; e.preventDefault(); }
+  else if (e.key === 'ArrowDown' && hist.length) { hist.idx = Math.min(hist.length, (hist.idx ?? hist.length) + 1); cmdBox.value = hist[hist.idx] || ''; e.preventDefault(); }
+  e.stopPropagation();
+});
+cmdBox.addEventListener('focus', () => cmdBox.select());
+const focusCmd = () => { cmdBox.focus(); cmdBox.select(); };
+document.addEventListener('keydown', e => {
+  if (e.target === cmdBox || e.target === editor) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (ctrl && k === 'k' || (!ctrl && e.key === '/')) { e.preventDefault(); return focusCmd(); }
+  if (ctrl) {
+    if (k === 'z' && !e.shiftKey) doUndo(); else if (k === 'y' || (k === 'z' && e.shiftKey)) doRedo(); else if (k === 'a') selectAll();
+    else if (k === 'd') duplicate(); else if (k === 's') saveJSON(); else return; e.preventDefault(); return;
+  }
+  if (e.key === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; svg.classList.add('pan'); } return; }
+  if (e.key === '?') return toggleHelp();
+  if (e.key === 'Escape') { if (!$('#help').hidden) return toggleHelp(false); sel = new Set(); setTool('select'); msg(''); return render(); }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return deleteSel(); }
+  if (e.key === 'F2' || e.key === 'Enter') { const id = [...sel][0]; if (id != null) { e.preventDefault(); startEdit(id); } return; }
+  if (e.key.startsWith('Arrow') && sel.size) {
+    e.preventDefault(); const st = e.shiftKey ? 20 : 4, dx = e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, dy = e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0;
+    checkpoint(); for (const id of sel) { const it = map.get(id); moveItem(it, JSON.parse(JSON.stringify(it)), dx, dy); } return changed();
+  }
+  if (k === '0') return fitView();
+  const t = { v: 'select', n: 'node', b: 'box', e: 'edge', a: 'arrow', t: 'text', p: 'pen', x: 'erase' }[k]; if (t) setTool(t);
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; svg.classList.remove('pan'); } });
+$('#fileIn').addEventListener('change', e => { if (e.target.files[0]) loadJSON(e.target.files[0]); e.target.value = ''; });
+window.addEventListener('resize', render);
+function fromHash() { let h = location.hash.slice(1); if (!h) return false; try { h = decodeURIComponent(h); } catch (e) {} cmdBox.value = h; return run(h); }
+window.addEventListener('hashchange', fromHash);
+
+/* ---------- init ---------- */
+buildToolbar(); setTool('select');
+if (!location.hash.slice(1)) {
+  try { const o = JSON.parse(localStorage.getItem('draw-editor-v1')); if (o && Array.isArray(o.items)) { Object.assign(S, { items: o.items, nextId: o.nextId, model: o.model || null, manual: !!o.manual, showBf: !!o.showBf, view: o.view || S.view }); } } catch (e) {}
+}
+render();
+if (location.hash.slice(1)) fromHash(); else focusCmd();
+window.DRAW = { S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, toPNG, buildSVG };
+})();
+</script>
+</body>
+</html>
