@@ -1,0 +1,44 @@
+\subsection{Python Test: Can the Waves Be Detected?}
+
+Before implementing the analyzer in C++, we made a fast and light test in Python of whether P- and S-waves can be detected with the approach from the theory section. The test uses the same simple, unoptimised loops as the planned C++ code, and the 22 earthquake recordings from the DSB project (vertical component, 20~Hz, first 300~s of each record, P-wave at about 60~s).
+
+The processing chain follows the theory: two consecutive blocks of 57 samples (2.85~s) are joined to a 5.7~s window (50\% overlap), multiplied by a Hann window, and transformed with a manual DFT, calculated only for the integer bins in the band 0.01--10~Hz. The result is converted to a one-sided PSD, normalised with $F_s\sum w^2$, and integrated with the trapezoidal rule to a single score per window.
+
+\begin{minted}[fontsize=\footnotesize, frame=lines, breaklines]{python}
+def manual_dft(x, bins, L):
+    spectrum = []
+    for k in bins:                                   # only the bins in the band
+        X = 0j
+        for n in range(len(x)):
+            angle = -2.0 * math.pi * k * n / L
+            X += x[n] * complex(math.cos(angle), math.sin(angle))
+        spectrum.append(X)
+    return spectrum
+
+def psd_from_dft(spectrum, bins, L, window):
+    norm = FS * sum(w * w for w in window)
+    psd = []
+    for X, k in zip(spectrum, bins):
+        p = abs(X) ** 2 / norm
+        if 0 < k < L / 2: p *= 2.0                   # one-sided
+        psd.append(p)
+    return psd
+
+def band_score(values, bin_size):                    # trapezoid integration -> one number
+    return sum(bin_size * (values[i] + values[i - 1]) / 2.0 for i in range(1, len(values)))
+\end{minted}
+
+Detection uses one static threshold. This is justified by our setup: all sensors in the system are identical, so we assume that their static (idle) noise is the same, and a single fixed value can therefore separate the idle noise from an earthquake on every sensor. In the test, a single guessed value ($10^{8}$ in the units of the recordings) is used for all recordings, and an event is detected when the score exceeds it. \autoref{fig:exp_timeline} shows the score for three earthquakes. Before the P-arrival the score stays below the threshold, and when the wave arrives it increases by three to five orders of magnitude.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{Graphics//Exp/detection_timeline.png}
+    \caption{PSD band power (score) for three earthquakes. Green: theoretical P-arrival, dotted: static threshold}
+    \label{fig:exp_timeline}
+\end{figure}
+
+Over all 22 recordings, 18 were detected with this single value, with a median delay of 8.4~s after the theoretical P-arrival, which is less than two window lengths. Four were not detected (Samoa, L'Aquila, Christchurch and Nabro), and two recordings (Fiji and Noto) gave a false alarm before the P-wave. Four more events were detected only 65--94~s after the P-arrival, because the P-wave is weak (as in the DSB assignment) and the detection occurs when the stronger later arrivals reach the station. The misses and false alarms do not contradict the static threshold, but come from the test data: the recordings are from different stations and instruments, whose idle noise and units differ by several orders of magnitude, so one value cannot fit all of them. The four missed events have low scores at their stations, and the two false alarms come from stations with a high idle noise. With identical sensors the idle noise is the same, so a single value can be placed between the idle noise and the earthquake level. The score separates the two by three to five orders of magnitude, so the exact value is not critical, but it must be found by testing on our sensors.
+
+\subsubsection{Conclusion and transition to C++}
+
+The test shows that the approach is viable: the manually calculated DFT and PSD give one score per window that rises clearly above a static threshold when seismic waves arrive. We therefore proceed with the C++ implementation of the same chain. The threshold value, the frequency band and the comparison of the axes (to separate P- and S-waves) cannot be determined from these single-component recordings and are found by testing on our own sensors.

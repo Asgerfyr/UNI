@@ -1,4 +1,7 @@
 {
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
-  "cmake.sourceDirectory": "C:/Users/Asger/Uni/Github/UNI/2. semester/OOP/L1"
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "C_Cpp.autocomplete": "disabled",
+  "C_Cpp.errorSquiggles": "disabled",
+  "clangd.arguments": ["--query-driver=C:/Windows/c/bin/*", "--background-index", "--header-insertion=iwyu", "--completion-style=detailed"]
 }

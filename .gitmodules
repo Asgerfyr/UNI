@@ -9,3 +9,29 @@
 [submodule "3. semester/knp/handins/knp-git"]
 	path = 3. semester/knp/handins/knp-git
 	url = https://gitlab.au.dk/au791434/knp-git
+
+[submodule "3. semester/Algoritmer og datastrukturer/#handin/3-s-aod-hand-ins"]
+	path = 3. semester/Algoritmer og datastrukturer/#handin/3-s-aod-hand-ins
+	url = https://gitlab.au.dk/au798909/3-s-aod-hand-ins
+	
+[submodule "3. semester/Digital signalbehandling/del 2/git"]
+	path = 3. semester/Digital signalbehandling/del 2/git
+	url = https://gitlab.au.dk/au802700/dsb2handin
+
+[submodule "3. semester/Systemprogrammering/handins/3-sem-sys-1"]
+	path = 3. semester/Systemprogrammering/handins/3-sem-sys-1
+	url = https://gitlab.au.dk/au798909/3-sem-sys-1
+
+[submodule "3. semester/Systemprogrammering/handins/3-sem-sys-2"]
+	path = 3. semester/Systemprogrammering/handins/3-sem-sys-2
+	url = https://gitlab.au.dk/au798909/3-sem-sys-2
+
+[submodule "3. semester/Systemprogrammering/handins/3-sem-sys-3"]
+	path = 3. semester/Systemprogrammering/handins/3-sem-sys-3
+	url = https://gitlab.au.dk/au764527/balance-ball-handin-sw-20.git
+
+[submodule "C:/Users/Asger/Uni/Github/UNI/3. semester/projekt/git/dsams"]
+	path = C:/Users/Asger/Uni/Github/UNI/3. semester/projekt/git/dsams
+	url = https://gitlab.au.dk/sw3prj-02-group-10/dsams
+
+
