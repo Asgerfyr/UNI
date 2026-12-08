@@ -30,7 +30,7 @@ button.sw{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid 
 #hint code{background:#eef0f3;padding:1px 6px;border-radius:4px}
 #help{position:absolute;right:0;top:0;bottom:0;width:430px;max-width:92%;background:#fff;border-left:1px solid var(--bd);padding:10px 14px;overflow:auto;z-index:8;box-shadow:-4px 0 14px #0002}
 #help h3{margin:12px 0 4px;font-size:14px}#help table{border-collapse:collapse;width:100%}
-#help td{padding:2px 6px 2px 0;vertical-align:top;border-bottom:1px solid #eee;font-size:13px}#help td:first-child{font-family:ui-monospace,Consolas,monospace;white-space:nowrap;color:#0a4aa0}
+#help td{padding:2px 6px 2px 0;vertical-align:top;border-bottom:1px solid #eee;font-size:13px}#help td:first-child{font-family:ui-monospace,Consolas,monospace;width:46%;word-break:break-word;color:#0a4aa0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,7 +58,7 @@ const svg = $('#cv'), world = $('#world'), ovl = $('#ovl'), cmdBox = $('#cmd'), 
 
 /* ---------- state ---------- */
 let S = { items: [], nextId: 1, model: null, manual: false, showBf: false, view: { x: 40, y: 40, k: 1 } };
-let map = new Map(), gEls = new Map(), sel = new Set();
+let leftKid = new Set(), map = new Map(), gEls = new Map(), sel = new Set();
 let tool = 'select', drag = null, tmp = null, editing = null, spaceDown = false, genStart = 0;
 let last = { id: null, t: 0 };
 const D = { fill: '#fff', stroke: '#111', dash: false, shape: 'circle', directed: false };
@@ -141,7 +141,7 @@ function edgeGeom(e) {
 
 /* ---------- rendering ---------- */
 function render() {
-  map = new Map(S.items.map(i => [i.id, i])); gEls = new Map(); world.textContent = '';
+  map = new Map(S.items.map(i => [i.id, i])); gEls = new Map(); leftKid = new Set(S.items.filter(e => e.type === 'edge' && e.side === 'l').map(e => e.to)); world.textContent = '';
   for (const type of ['pen', 'edge', 'node', 'text']) for (const it of S.items) if (it.type === type) drawItem(it);
   const v = S.view, tr = `translate(${v.x} ${v.y}) scale(${v.k})`;
   world.setAttribute('transform', tr); ovl.setAttribute('transform', tr);
@@ -152,15 +152,15 @@ function drawItem(it) {
   const stroke = it.stroke || '#111', dash = it.dash ? '7 5' : null, tc = it.tc || '#111';
   const T = { 'font-family': FONT, 'text-anchor': 'middle', dy: '.35em' };
   if (it.type === 'node') {
-    const c = { fill: it.fill || '#fff', stroke, 'stroke-width': 1.6, 'stroke-dasharray': dash };
+    const c = { fill: it.fill || '#fff', stroke, 'stroke-width': it.sw || 1.6, 'stroke-dasharray': dash };
     if (it.shape === 'circle') el('ellipse', Object.assign({ cx: it.x, cy: it.y, rx: it.w / 2, ry: it.h / 2 }, c), g);
     else el('rect', Object.assign({ x: it.x - it.w / 2, y: it.y - it.h / 2, width: it.w, height: it.h }, c), g);
     const sp = it.split || {}, l = sp.l || 0, r = sp.r || 0;
     for (const lx of [l ? it.x - it.w / 2 + l : null, r ? it.x + it.w / 2 - r : null]) if (lx != null) el('line', { x1: lx, x2: lx, y1: it.y - it.h / 2, y2: it.y + it.h / 2, stroke, 'stroke-width': 1.6 }, g);
     el('text', Object.assign({ x: it.x + (l - r) / 2, y: it.y, 'font-size': 16, fill: tc }, T), g, it.text);
-    if (S.showBf && it.bf != null) el('text', { x: it.x + it.w / 2 + 2, y: it.y - it.h / 2 - 2, 'font-size': 14, 'font-family': FONT, fill: Math.abs(it.bf) > 1 ? '#c00' : '#555' }, g, (it.bf > 0 ? '+' : '') + it.bf);
+    if (S.showBf && it.bf != null) el('text', { x: leftKid.has(it.id) ? it.x - it.w / 2 - 2 : it.x + it.w / 2 + 2, 'text-anchor': leftKid.has(it.id) ? 'end' : 'start', y: it.y - it.h / 2 - 2, 'font-size': 14, 'font-family': FONT, fill: Math.abs(it.bf) > 1 ? '#c00' : '#555' }, g, (it.bf > 0 ? '+' : '') + it.bf);
   } else if (it.type === 'text') {
-    const t = el('text', Object.assign({ x: it.x, y: it.y, 'font-size': it.fs || 18, fill: tc }, T), g, it.text);
+    const t = el('text', Object.assign({}, T, { x: it.x, y: it.y, 'font-size': it.fs || 18, fill: tc, 'text-anchor': it.anchor || 'middle', 'font-weight': it.b ? 700 : null }), g, it.text);
     const b = t.getBBox();
     g.insertBefore(el('rect', { x: b.x - 4, y: b.y - 3, width: b.width + 8, height: b.height + 6, fill: '#000', 'fill-opacity': 0, class: 'hit' }), t);
   } else if (it.type === 'pen') {
@@ -170,13 +170,13 @@ function drawItem(it) {
   } else if (it.type === 'edge') {
     const q = edgeGeom(it);
     el('path', { d: q.d, fill: 'none', stroke: 'black', 'stroke-opacity': 0, 'stroke-width': 14, 'pointer-events': 'stroke', class: 'hit' }, g);
-    el('path', { d: q.d, fill: 'none', stroke, 'stroke-width': 1.6, 'stroke-dasharray': dash }, g);
+    el('path', { d: q.d, fill: 'none', stroke, 'stroke-width': it.sw || 1.6, 'stroke-dasharray': dash }, g);
     if (it.dot) el('circle', { cx: q.s.x, cy: q.s.y, r: 3.2, fill: stroke }, g);
     if (it.directed) {
-      const dx = q.t.x - q.from.x, dy = q.t.y - q.from.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, bx = q.t.x - ux * 12, by = q.t.y - uy * 12;
-      el('polygon', { points: `${q.t.x},${q.t.y} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`, fill: stroke, stroke, 'stroke-width': 1, 'stroke-linejoin': 'round' }, g);
+      const dx = q.t.x - q.from.x, dy = q.t.y - q.from.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, AL = it.sw > 2 ? 20 : 12, bx = q.t.x - ux * AL, by = q.t.y - uy * AL, AW = AL * .42;
+      el('polygon', { points: `${q.t.x},${q.t.y} ${bx - uy * AW},${by + ux * AW} ${bx + uy * AW},${by - ux * AW}`, fill: stroke, stroke, 'stroke-width': 1, 'stroke-linejoin': 'round' }, g);
     }
-    if (it.text) el('text', { x: q.lab.x, y: q.lab.y, 'font-size': 16, 'font-family': FONT, 'text-anchor': 'middle', dy: '.35em', fill: it.tc || '#111', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g, it.text);
+    if (it.text) el('text', { x: q.lab.x + (it.ldx || 0), y: q.lab.y, 'font-size': 16, 'font-family': FONT, 'text-anchor': it.la || 'middle', dy: '.35em', fill: it.tc || '#111', stroke: '#fff', 'stroke-width': 5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g, it.text);
   }
 }
 function drawOverlay() {
@@ -495,16 +495,31 @@ const ALIAS = {
   'træ': 'tree', trae: 'tree', 'søgetræ': 'bst', soegetrae: 'bst', bsttree: 'bst', 'indsæt': 'insert', indsaet: 'insert', ins: 'insert', slet: 'delete', del: 'delete',
   hob: 'heap', byghob: 'heapify', hashtabel: 'hash', hashtable: 'hash', graf: 'graph', rgraf: 'digraph', dgraf: 'digraph', rettet: 'digraph', gitter: 'grid', rekursion: 'rtree',
   ryd: 'clear', nulstil: 'clear', 'hjælp': 'help', hjaelp: 'help', '?': 'help', 'kæde': 'chain', kaede: 'chain', 'lineær': 'linear', lineaer: 'linear', kvadratisk: 'quad', dobbelt: 'double',
-  forgaenger: 'pred', 'forgænger': 'pred', efterfolger: 'succ', 'efterfølger': 'succ', hoved: 'head', minimum: 'min', maksimum: 'max', fit: 'fit'
+  forgaenger: 'pred', 'forgænger': 'pred', efterfolger: 'succ', 'efterfølger': 'succ', hoved: 'head', minimum: 'min', maksimum: 'max', fit: 'fit', trin: 'step', show: 'step', steps: 'step'
 };
 const words = a => a.map(t => t.toLowerCase());
 const needVals = (v, cmdName) => { if (!v.length) throw new Error(cmdName + ': give at least one value'); return v; };
 
 const CMDS = {
   array(a, ap) {
-    let start = 0; const v = [];
-    for (const t of a) { const m = /^(?:idx|index|start)=(-?\d+)$/i.exec(t); if (m) start = +m[1]; else v.push(t); }
-    needVals(v, 'array'); generate(() => arrayRow(v, 0, 0, { start }), ap); return `array of ${v.length}`;
+    let start = 0, last = null; const v = [], mk = [], NAMES = ['idx', 'i', 'j', 'k', 'lo', 'hi', 'mid', 'low', 'high', 'p', 'q'];
+    for (const t of a) {
+      const m = /^([a-z]+)=(-?\d+)$/i.exec(t), nm = m && m[1].toLowerCase();
+      if (m && NAMES.includes(nm)) { last = { name: nm, at: [+m[2]] }; mk.push(last); }
+      else if (m && ['start', 'base', 'from'].includes(nm)) start = +m[2];
+      else if (last && /^-?\d+$/.test(t)) last.at.push(+t);
+      else if (last) throw new Error('array: put the values first, then markers (i=0 j=3 or idx=1,3)');
+      else v.push(t);
+    }
+    needVals(v, 'array'); const by = new Map();
+    for (const m of mk) for (const ix of m.at) { const p = ix - start; if (p < 0 || p >= v.length) throw new Error(`array: marker ${m.name}=${ix} is outside the array (indices ${start}..${start + v.length - 1}; use start=0/1 to change the base)`);
+      if (!by.has(p)) by.set(p, []); by.get(p).push(m.name); }
+    generate(() => {
+      const ns = arrayRow(v, 0, 0, { start });
+      for (const m of mk) if (m.name === 'idx') for (const ix of m.at) ns[ix - start].fill = COL.new;
+      for (const [p, names] of by) mkLabel(names.join(','), ns[p].x, -66, ns[p], ns[p].x, -46);
+    }, ap);
+    return `array of ${v.length}` + (mk.length ? ', markers: ' + mk.map(m => m.name + '=' + m.at.join(',')).join(' ') : '');
   },
   list(a, ap) { return mkList(needVals(a, 'list'), false, ap); },
   dlist(a, ap) { return mkList(needVals(a, 'dlist'), true, ap); },
@@ -642,6 +657,202 @@ function mkGraph(a, directed, ap) {
   return `${directed ? 'digraph' : 'graph'}: ${order.length} vertices, ${eds.length} edges`;
 }
 
+/* ---------- step-by-step pictures (step insert / delete / extract) ---------- */
+const COL = { new: '#ffe066', repl: '#ffe066', red: '#ffb3b3', pivot: '#cfe3ff', root: '#b6e8b6', mid: '#e3d4f7' };
+const cloneT = r => r ? JSON.parse(JSON.stringify(r)) : null;
+const bfOf = n => n ? H(n.l) - H(n.r) : 0;
+const sgn = v => (v > 0 ? '+' : '') + v;
+const outBend = (from, to, o) => -0.4 * o * (to.y > from.y ? 1 : -1);   // bulge away from the tree centre
+function shiftItems(items, dx, dy) {
+  for (const i of items) { if (i.type === 'node' || i.type === 'text') { i.x += dx; i.y += dy; } else if (i.type === 'edge') { if (i.p1) i.p1 = { x: i.p1.x + dx, y: i.p1.y + dy }; if (i.p2) i.p2 = { x: i.p2.x + dx, y: i.p2.y + dy }; } }
+}
+function bboxOf(items) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const i of items) { let a, b, c, d;
+    if (i.type === 'node') { a = i.x - i.w / 2; b = i.y - i.h / 2; c = i.x + i.w / 2; d = i.y + i.h / 2; } else if (i.type === 'text') { a = i.x - tw(i.text) / 2; c = i.x + tw(i.text) / 2; b = i.y - 12; d = i.y + 12; } else continue;
+    x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); }
+  return x0 > x1 ? { x0: 0, y0: 0, x1: 0, y1: 40 } : { x0, y0, x1, y1 };
+}
+function wrap(text, n) {
+  const out = []; let line = '';
+  for (const w of String(text).split(' ')) { if (line && (line + ' ' + w).length > n) { out.push(line); line = w; } else line = line ? line + ' ' + w : w; }
+  if (line) out.push(line); return out;
+}
+function buildStageBin(st) {
+  const start = S.items.length, byKey = new Map();
+  const rec = m => {
+    if (!m) return null;
+    const n = mkNode(m.k, 0, 0, { tn: 1, bf: ht(m.l) - ht(m.r) }); byKey.set(String(m.k), n);
+    const role = st.hl && st.hl[m.k]; if (role) n.fill = COL[role]; else if (st.newKey != null && String(st.newKey) === String(m.k)) n.fill = COL.new;
+    if (st.red != null && String(st.red) === String(m.k)) { n.fill = COL.red; n.stroke = '#d11'; n.sw = 2.6; }
+    if (st.dashed != null && String(st.dashed) === String(m.k)) { n.dash = true; n.stroke = '#d11'; n.sw = 2.4; }
+    const l = rec(m.l), r = rec(m.r); if (l) mkEdge(n, l, { side: 'l' }); if (r) mkEdge(n, r, { side: 'r' }); return n;
+  };
+  if (!st.root) mkText(0, 20, '(empty tree)', { fs: 17, tc: '#555' }); else rec(st.root);
+  layoutTrees(new Set(S.items.slice(start).map(i => i.id)));
+  for (const a of st.arrows || []) {
+    const p = byKey.get(String(a.pivot)), c = byKey.get(String(a.child));
+    mkEdge(p, c, { directed: true, stroke: '#1a5fd9', tc: '#1a5fd9', sw: 3, bend: outBend(p, c, c.x > p.x ? 1 : -1) * 1.5, la: c.x > p.x ? 'start' : 'end', ldx: c.x > p.x ? 6 : -6, text: (a.type === 'R' ? 'right' : 'left') + ' rotate (' + a.pivot + ')' });
+  }
+  return S.items.slice(start);
+}
+function buildStageHeap(st) {
+  const start = S.items.length, nodes = [];
+  const rec = i => {
+    if (i >= st.arr.length) return null;
+    const n = mkNode(st.arr[i], 0, 0, { tn: 1 }); nodes[i] = n; if (st.hl[i]) n.fill = COL[st.hl[i]];
+    if (st.dashed === i) { n.dash = true; n.stroke = '#d11'; n.sw = 2.4; }
+    const l = rec(2 * i + 1), r = rec(2 * i + 2); if (l) mkEdge(n, l, { side: 'l' }); if (r) mkEdge(n, r, { side: 'r' }); return n;
+  };
+  if (!st.arr.length) mkText(0, 20, '(empty heap)', { fs: 17, tc: '#555' }); else rec(0);
+  layoutTrees(new Set(S.items.slice(start).map(i => i.id)));
+  if (st.arr.length) {
+    const bb = bboxOf(nodes), ns = arrayRow(st.arr, bb.x0 + 26, bb.y1 + 64); ns.forEach((b, i) => { if (st.hl[i]) b.fill = COL[st.hl[i]]; if (st.dashed === i) { b.dash = true; b.stroke = '#d11'; } });
+    for (const a of st.arrows || []) { const f = nodes[a.i], t = nodes[a.j], child = f.y > t.y ? f : t, par = child === f ? t : f;
+      mkEdge(f, t, { directed: true, stroke: '#1a5fd9', tc: '#1a5fd9', sw: 3, bend: outBend(f, t, child.x > par.x ? 1 : -1), la: child.x > par.x ? 'start' : 'end', ldx: child.x > par.x ? 6 : -6, text: 'swap' }); }
+  }
+  return S.items.slice(start);
+}
+function placeRow(built, y) {
+  const GAP = 110; let x = 0, rowH = 0, maxLines = 1;
+  for (const b of built) { b.bb = bboxOf(b.items); b.w = Math.max(280, b.bb.x1 - b.bb.x0 + 70); rowH = Math.max(rowH, b.bb.y1 - b.bb.y0); }
+  const top = y + 46, capTop = top + rowH + 40;
+  for (const b of built) {
+    shiftItems(b.items, x + (b.w - (b.bb.x1 - b.bb.x0)) / 2 - b.bb.x0, top - b.bb.y0);
+    mkText(x + b.w / 2, y + 10, b.st.title, { fs: 18, b: 1 });
+    const lines = wrap(b.st.caption || '', Math.floor(b.w / 8.8)); maxLines = Math.max(maxLines, lines.length);
+    lines.forEach((ln, k) => mkText(x + b.w / 2, capTop + k * 22, ln, { fs: 16, tc: '#333' }));
+    b.x = x; x += b.w + GAP;
+  }
+  built.slice(0, -1).forEach(b => newItem('edge', { from: null, to: null, p1: { x: b.x + b.w + 14, y: top + rowH / 2 }, p2: { x: b.x + b.w + GAP - 14, y: top + rowH / 2 }, directed: true, text: '', sw: 4, stroke: '#444' }));
+  return capTop + maxLines * 22;
+}
+function runSteps(rows, model) {
+  generate(() => {
+    let y = 0;
+    for (const row of rows) {
+      mkText(0, y, row.cap, { fs: 22, b: 1, anchor: 'start' }); y += 38;
+      const built = row.stages.map(st => ({ st, items: row.heap ? buildStageHeap(st) : buildStageBin(st) }));
+      y = placeRow(built, y) + 70;
+    }
+    S.model = model; if (model.kind === 'avl') S.showBf = true;
+  }, false);
+}
+/* AVL rebalancing with a recorded trace: cur = the latest stage; rotations are drawn on it, results become new stages */
+function rebalance(T, path, stages, base, avl) {
+  let cur = stages[1], rotated = false;
+  for (let i = path.length - 1; avl && i >= 0; i--) {
+    const n = path[i]; upd(n); const b = bfOf(n); if (Math.abs(b) <= 1) continue;
+    const left = b > 1, c = left ? n.l : n.r, cb = bfOf(c);
+    const kind = left ? (cb >= 0 ? 'LL' : 'LR') : (cb <= 0 ? 'RR' : 'RL');
+    const nm = { LL: 'Left-Left', LR: 'Left-Right', RR: 'Right-Right', RL: 'Right-Left' }[kind];
+    cur.red = n.k; cur.caption = (cur === stages[1] && base ? base + '. ' : '') + `node ${n.k} unbalanced: BF = ${sgn(b)}, child BF = ${sgn(cb)} -> ${nm} case` + (cb === 0 ? ' (single rotation)' : '');
+    const rots = kind === 'LL' ? [['R', n]] : kind === 'RR' ? [['L', n]] : kind === 'LR' ? [['L', c], ['R', n]] : [['R', c], ['L', n]];
+    rots.forEach(([type, node], j) => {
+      if (j > 0) { cur.red = n.k; cur.caption = `node ${n.k} still unbalanced (BF ${sgn(bfOf(n))}) -> ${type === 'R' ? 'right' : 'left'} rotate (${n.k})`; }
+      const ch = type === 'R' ? node.l : node.r, mid = type === 'R' ? ch.r : ch.l;
+      const roles = { [node.k]: 'pivot', [ch.k]: 'root' }; if (mid) roles[mid.k] = 'mid';
+      cur.arrows = [{ type, pivot: node.k, child: ch.k }]; cur.hl = roles;
+      const r = type === 'R' ? rotR(node) : rotL(node);
+      if (node === n) { const par = i ? path[i - 1] : null; if (par) { if (par.l === n) par.l = r; else par.r = r; } else T.root = r; path[i] = r; }
+      else if (n.l === node) n.l = r; else n.r = r;
+      const next = { root: cloneT(T.root), hl: roles, newKey: cur.newKey, title: `${stages.length + 1} After ${type === 'R' ? 'right' : 'left'} rotate (${node.k})`, caption: '' };
+      stages.push(next); cur = next; rotated = true;
+    });
+  }
+  if (!cur.caption) cur.caption = rotated ? 'balanced: all BF within -1..1' : (base ? base + '. ' : '') + (avl ? 'no rotation: all BF within -1..1' : '');
+  if (rotated) cur.title += ' (balanced)';
+}
+function insertSteps(kind, root, key) {
+  const T = { root: cloneT(root) }, path = [], stages = [{ root: cloneT(T.root), title: '1 Before', caption: '' }]; let base;
+  if (!T.root) { T.root = { k: key, l: null, r: null, h: 0 }; path.push(T.root); base = `${key} becomes the root`; }
+  else for (let n = T.root; ;) {
+    path.push(n); const c = cmp(key, n.k); if (c === 0) throw new Error('step insert: ' + key + ' is already in the tree');
+    const nx = c < 0 ? n.l : n.r;
+    if (!nx) { const nn = { k: key, l: null, r: null, h: 0 }; if (c < 0) n.l = nn; else n.r = nn; path.push(nn); base = `${key} inserted as ${c < 0 ? 'left' : 'right'} child of ${n.k}`; break; }
+    n = nx;
+  }
+  for (let i = path.length - 1; i >= 0; i--) upd(path[i]);
+  stages.push({ root: cloneT(T.root), newKey: key, title: `2 After ${kind === 'avl' ? 'plain BST ' : ''}insert of ${key}`, caption: '' });
+  rebalance(T, path, stages, base, kind === 'avl');
+  return { stages, root: T.root };
+}
+function deleteSteps(kind, root, key, pred) {
+  const T = { root: cloneT(root) }, stages = [{ root: cloneT(T.root), dashed: key, title: '1 Before (dashed = to delete)', caption: '' }]; let path = [], n = T.root;
+  while (n) { path.push(n); const c = cmp(key, n.k); if (c === 0) break; n = c < 0 ? n.l : n.r; }
+  if (!n) throw new Error('step delete: ' + key + ' not found');
+  const link = (par, old, nw) => { if (!par) T.root = nw; else if (par.l === old) par.l = nw; else par.r = nw; };
+  const par = path.length > 1 ? path[path.length - 2] : null; let base, repl = null;
+  if (!n.l && !n.r) { link(par, n, null); path.pop(); base = `delete ${key}: leaf, simply removed`; }
+  else if (!n.l || !n.r) { const ch = n.l || n.r; link(par, n, ch); path.pop(); base = `delete ${key}: one child (${ch.k}) takes its place`; }
+  else {
+    const side = pred ? 'l' : 'r', sub = [n[side]]; let q = sub[0];
+    while (pred ? q.r : q.l) { q = pred ? q.r : q.l; sub.push(q); }
+    const qp = sub.length > 1 ? sub[sub.length - 2] : n, rem = pred ? q.l : q.r;
+    if (qp === n) n[side] = rem; else if (pred) qp.r = rem; else qp.l = rem;
+    stages[0].hl = { [q.k]: 'repl' }; repl = q.k; n.k = q.k; path = path.concat(sub.slice(0, -1));
+    base = `delete ${key}: two children -> replaced by inorder ${pred ? 'predecessor' : 'successor'} ${q.k}`;
+  }
+  for (let i = path.length - 1; i >= 0; i--) upd(path[i]);
+  stages.push({ root: cloneT(T.root), newKey: repl, title: `2 After ${kind === 'avl' ? 'plain BST ' : ''}delete of ${key}`, caption: '' });
+  if (!T.root) stages[1].caption = base + '; the tree is now empty';
+  else rebalance(T, path, stages, base, kind === 'avl');
+  return { stages, root: T.root };
+}
+function heapInsertSteps(arr0, mode, v) {
+  const less = lessFor(mode), arr = arr0.slice(), op = mode === 'max' ? '>' : '<';
+  const stages = [{ arr: arr.slice(), hl: {}, title: '1 Before', caption: '' }];
+  arr.push(v); let i = arr.length - 1;
+  stages.push({ arr: arr.slice(), hl: { [i]: 'new' }, title: `2 ${v} added at the end`, caption: '' });
+  for (;;) {
+    const cur = stages[stages.length - 1];
+    if (i === 0) { cur.caption = `${v} is the root: stop`; break; }
+    const p = (i - 1) >> 1;
+    if (!less(arr[i], arr[p])) { cur.caption = `${v} ${mode === 'max' ? '<=' : '>='} parent ${arr[p]}: stop, heap property holds`; break; }
+    cur.caption = `${v} ${op} parent ${arr[p]}: swap`; cur.arrows = [{ i, j: p }]; cur.hl[p] = 'pivot';
+    [arr[i], arr[p]] = [arr[p], arr[i]]; i = p;
+    stages.push({ arr: arr.slice(), hl: { [i]: 'new' }, title: `${stages.length + 1} After swap`, caption: '' });
+  }
+  stages[stages.length - 1].title += ' (done)';
+  return { stages, arr };
+}
+function heapExtractSteps(arr0, mode) {
+  if (!arr0.length) throw new Error('step extract: the heap is empty');
+  const less = lessFor(mode), arr = arr0.slice(), root = arr[0], lastV = arr[arr.length - 1], op = mode === 'max' ? '<' : '>';
+  const stages = [{ arr: arr0.slice(), hl: arr0.length > 1 ? { [arr0.length - 1]: 'new' } : {}, dashed: 0, title: '1 Before (dashed = removed root)', caption: `extract-${mode} removes ${root}; the last element ${lastV} moves to the root` }];
+  arr.pop(); if (!arr.length) { stages.push({ arr: [], hl: {}, title: '2 After', caption: 'the heap is now empty' }); return { stages, arr }; }
+  arr[0] = lastV; stages.push({ arr: arr.slice(), hl: { 0: 'new' }, title: `2 ${lastV} moved to the root`, caption: '' }); let i = 0;
+  for (;;) {
+    const cur = stages[stages.length - 1], l = 2 * i + 1, r = l + 1; let m = -1;
+    if (l < arr.length) m = l; if (r < arr.length && less(arr[r], arr[l])) m = r;
+    if (m < 0 || !less(arr[m], arr[i])) { cur.caption = `${arr[i]} is in place (no ${mode === 'max' ? 'larger' : 'smaller'} child): stop`; break; }
+    cur.caption = `${arr[i]} ${op} ${mode === 'max' ? 'larger' : 'smaller'} child ${arr[m]}: swap`; cur.arrows = [{ i, j: m }]; cur.hl[m] = 'pivot';
+    [arr[i], arr[m]] = [arr[m], arr[i]]; i = m;
+    stages.push({ arr: arr.slice(), hl: { [i]: 'new' }, title: `${stages.length + 1} After swap`, caption: '' });
+  }
+  stages[stages.length - 1].title += ' (done)';
+  return { stages, arr };
+}
+const STEPSUB = { insert: 'insert', 'indsæt': 'insert', indsaet: 'insert', ins: 'insert', delete: 'delete', slet: 'delete', del: 'delete', extract: 'extract', pop: 'extract', 'delete-min': 'extract', 'delete-max': 'extract', 'extract-min': 'extract', 'extract-max': 'extract', deletemin: 'extract', deletemax: 'extract' };
+CMDS.step = function (a) {
+  const m = S.model;
+  if (!m || !['bst', 'avl', 'heap'].includes(m.kind)) throw new Error('step: create a tree first, e.g.  avl 10 20 30   or   bst 5 3 8   or   heap min 5 3 8');
+  const sub = STEPSUB[(a[0] || '').toLowerCase()]; if (!sub) throw new Error('step: usage  step insert 25  |  step delete 15 [pred]  |  step extract (heap)');
+  const rest = a.slice(1), rows = [], model = JSON.parse(JSON.stringify(m));
+  if (m.kind === 'heap') {
+    if (sub === 'delete') throw new Error('step: for a heap use  step extract');
+    if (sub === 'insert') for (const v of needVals(rest, 'step insert')) { const r = heapInsertSteps(model.arr, model.mode, v); rows.push({ cap: 'insert ' + v, heap: true, stages: r.stages }); model.arr = r.arr; }
+    else for (let k = 0; k < (+rest[0] || 1); k++) { const r = heapExtractSteps(model.arr, model.mode); rows.push({ cap: 'extract-' + model.mode, heap: true, stages: r.stages }); model.arr = r.arr; }
+  } else {
+    if (sub === 'extract') throw new Error('step extract works on heaps; use  step delete N');
+    const pred = rest.some(t => t.toLowerCase() === 'pred'), keys = rest.filter(t => !['pred', 'succ'].includes(t.toLowerCase())); needVals(keys, 'step ' + sub);
+    for (const k of keys) { const r = sub === 'insert' ? insertSteps(model.kind, model.root, k) : deleteSteps(model.kind, model.root, k, pred); rows.push({ cap: `${sub} ${k}`, stages: r.stages }); model.root = r.root; }
+  }
+  runSteps(rows, model);
+  return `step ${sub}: ${rows.length} row(s), ${rows.reduce((s, r) => s + r.stages.length, 0)} stages; the last stage is now the current ${model.kind}`;
+};
+CMDS.si = a => CMDS.step(['insert', ...a]);
+
 function exec(raw) {
   let s = raw.trim(); if (!s) return; let ap = false;
   if (s[0] === '+') { ap = true; s = s.slice(1).trim(); }
@@ -717,14 +928,23 @@ function buildToolbar() {
 }
 const HELP = {
   Commands: [
-    ['array 5 3 8 1 [idx=1]', 'array with indices'], ['list 4 7 9 / dlist ...', 'singly / doubly linked list'], ['stack 1 2 3 / queue 1 2 3', 'last = top / front..back'],
+    ['array 5 3 8 1 [i=0 j=3]', 'boxes + index row; optional pointer markers'], ['list 4 7 9 / dlist ...', 'singly / doubly linked list'], ['stack 1 2 3 / queue 1 2 3', 'last = top / front..back'],
     ['tree 8 3 10 1 6 null 14', 'level-order with null gaps, no validity checks'], ['bst 42 15 68 8 30 20 25', 'insert in sequence'],
-    ['insert N.. / delete N.. [pred]', 'on current bst/avl/heap (successor rule; pred = predecessor)'], ['avl 10 20 30 40', 'with rotations; bf toggles balance factors'],
+    ['insert N.. / delete N.. [pred]', 'on current bst/avl/heap (successor rule; pred = predecessor)'], ['avl 10 20 30 40', 'with rotations; bf toggles balance factors'], ['step insert 25 / step delete 15 [pred]', 'ALL stages with rotation arrows (avl / bst / heap)'], ['step extract', 'heap: remove root, sift down'],
     ['heap min|max 5 3 8 1', 'successive insertion (tree + array)'], ['heapify [min|max] 5 3 8 1', 'build-heap (Floyd)'],
     ['hash 7 chain [head] 10 22 31', 'm=7, k mod m, chaining (append; head = insert first)'], ['hash 7 linear|quad|double 10 22', 'open addressing'],
     ['graph A-B:4 B-C:2 A-C', 'undirected, optional weights, isolated: D'], ['digraph A>B:3 B>C B>A', 'directed (A-B also directed)'], ['grid 5x7', 'click cells: wall / start / goal'],
     ['rtree fib 5 / rtree merge 8', 'recursion tree / merge-sort splits (or merge 5 3 8 1)'], ['+cmd', 'prefix + appends below the current drawing'], ['a; b', 'several commands'],
     ['clear, help, bf, layout, fit', 'misc. Danish aliases: tabel, liste, stak, kø, træ, søgetræ, indsæt, slet, hob, graf, gitter, ryd, hjælp'] ],
+  'Insert / delete / index': [
+    ['avl 10 20 30', 'BUILDS a new tree by inserting 10, 20, 30 in that order (rotations included). bst / heap work the same way.'],
+    ['insert 25', 'adds 25 to the CURRENT tree and redraws only the result.'],
+    ['step insert 25', 'same, but draws every stage left to right: before, after plain insert (balance factors, unbalanced node in red), then each rotation with a curved arrow, final tree. After it, the final tree is the current tree, so you can chain step insert 7.'],
+    ['delete 15 / step delete 15', 'removes 15 (two children: replaced by inorder successor; add  pred  for the predecessor). step shows the stages.'],
+    ['step insert 1 (heap)', 'one picture per sift-up swap; step extract = remove the root, move the last element up, one picture per sift-down swap.'],
+    ['array 5 3 8 1 idx=1', 'idx=1 shades box number 1 and puts a pointer labelled idx on it. idx=1,3 marks two boxes.'],
+    ['array 5 3 8 1 i=0 j=3', 'pointer labels above the boxes. Names: i j k lo hi mid p q idx. Same box = one label (i,j). Values come first, markers last.'],
+    ['array 5 3 8 start=1', 'start=N only changes the first index number printed below the boxes (1-based arrays).'] ],
   Shortcuts: [
     ['/  or  Ctrl+K', 'focus command box (Esc leaves it)'], ['V N B E A T P X', 'tools: select node box edge arrow text pen erase'], ['dbl-click', 'edit text / weight (empty canvas: new node)'],
     ['drag edge end', 'reconnect an edge (drop on empty = free end)'], ['Delete', 'delete selection'], ['Ctrl+Z / Ctrl+Y', 'undo / redo (100 steps)'], ['Ctrl+A / Ctrl+D', 'select all / duplicate'],
@@ -773,12 +993,14 @@ window.addEventListener('hashchange', fromHash);
 
 /* ---------- init ---------- */
 buildToolbar(); setTool('select');
+{ const EX = ['avl 10 20 30 40 50', 'step insert 25', 'bst 42 15 68 8 30 20 25', 'step delete 15', 'heap min 5 3 8 4', 'step insert 1', 'array 5 3 8 1 i=0 j=3', 'hash 7 chain 10 22 31 4 17 28', 'graph A-B:4 B-C:2 A-C', 'list 4 7 9', 'grid 5x7', 'rtree fib 5']; let n = 0;
+  const set = () => { cmdBox.placeholder = 'Command, e.g.   ' + EX[n++ % EX.length] + '     (/ focuses, ? = help)'; }; set(); setInterval(() => { if (document.activeElement !== cmdBox) set(); }, 3500); }
 if (!location.hash.slice(1)) {
   try { const o = JSON.parse(localStorage.getItem('draw-editor-v1')); if (o && Array.isArray(o.items)) { Object.assign(S, { items: o.items, nextId: o.nextId, model: o.model || null, manual: !!o.manual, showBf: !!o.showBf, view: o.view || S.view }); } } catch (e) {}
 }
 render();
 if (location.hash.slice(1)) fromHash(); else focusCmd();
-window.DRAW = { S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, toPNG, buildSVG };
+window.DRAW = { S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, hl: () => 0, toPNG, buildSVG };
 })();
 </script>
 </body>
