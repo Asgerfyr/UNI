@@ -10,8 +10,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _sniplib as lib  # noqa: E402
 
-MAX_PREFIXES = 80
-SEPS = (" ", "-", "_", "")
+MAX_PREFIXES = 24
+SEPS = ("-", "")
 
 
 def name_variants(name: str) -> list[str]:
@@ -25,7 +25,7 @@ def name_variants(name: str) -> list[str]:
         out += [sep.join(words) for sep in SEPS]
     if len(ae_words) > 1:  # raw (unfolded) with separators too
         out += [sep.join(raw.replace("-", " ").replace("_", " ").split()) for sep in SEPS]
-    if 1 < len(ae_words) <= 3:
+    if len(ae_words) == 2:
         for words in (ae_words, plain_words):
             for perm in itertools.permutations(words):
                 out += [sep.join(perm) for sep in SEPS]

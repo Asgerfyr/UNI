@@ -142,7 +142,7 @@ class TestVscode(Base):
                 seen[p] = name
         self.assertIn("quicksort", seen)
         self.assertIn("quicksort.cpp" if False else "binary-search-tree.cpp", seen)
-        self.assertIn("sort quick", seen)
+        self.assertIn("sort-quick", seen)
         self.assertIn("hurtigsortering", seen)
         self.assertIn("${1:A}", "\n".join(data["Quicksort (pseudo)"]["body"]))
 
