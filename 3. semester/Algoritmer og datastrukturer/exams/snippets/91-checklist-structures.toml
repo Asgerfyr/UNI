@@ -1,0 +1,618 @@
+# Checklists: linear structures, hashing, sorting, heaps, trees (generated)
+
+[[snippet]]
+id = "check-array-dynamic-array"
+title = "Checklist: Array and dynamic array"
+topic = "checklist"
+aliases = ["checklist array", "tjekliste array", "check array", "checklist dynamic array", "tjekliste dynamisk array", "vector", "std::vector", "tabel", "dynamisk tabel"]
+tags = ["array", "dynamic array", "vector", "arraylist", "array", "tabel", "dynamisk array", "amortized", "amortiseret", "contiguous"]
+notes = "After answering about arrays / std::vector: costs, capacity vs size, amortised push_back."
+checklist = '''
+## Definition
+[ ] array: contiguous block of memory, fixed capacity; elements of the same type; 0-based index
+[ ] dynamic array (std::vector): array + size + capacity; grows when size == capacity
+## Operation costs (state each)
+[ ] access/assign a[i]: O(1) (address = base + i * element size)
+[ ] search unsorted: O(n); search sorted with binary search: O(log n)
+[ ] insert/erase at index i: shift n - i elements: O(n) worst, O(1) at the end
+[ ] insert/erase at the front: O(n) (everything shifts)
+[ ] push_back / pop_back: O(1) amortised, O(n) worst for the single push that triggers a resize
+## Growth (dynamic array)
+[ ] size = used elements, capacity = allocated slots; size <= capacity
+[ ] resize: allocate new array, copy all n elements, free the old one: O(n)
+[ ] doubling capacity => n pushes cost O(n) in total (copies 1+2+4+...+n < 2n) => amortised O(1)
+[ ] growing by a constant (+10) instead of doubling gives O(n) amortised per push: say why doubling is used
+[ ] iterators/pointers into the vector are invalidated by a resize
+## Memory
+[ ] contiguous memory => cache friendly, fast sequential scans
+[ ] space O(n); up to O(n) unused capacity (wasted slots)
+[ ] fixed array: size must be known in advance, overflow if exceeded; check index bounds (0..n-1)
+## Edge cases
+[ ] empty array (size 0), one element, insert into a full array, erase from an empty array
+'''
+
+[[snippet]]
+id = "check-linked-list"
+title = "Checklist: Linked list"
+topic = "checklist"
+aliases = ["checklist linked list", "tjekliste linked list", "check linked list", "tjekliste haegtet liste", "hægtet liste", "enkeltlinket liste", "dobbeltlinket liste", "linked list", "singly linked", "doubly linked"]
+tags = ["linked list", "hægtet liste", "haegtet liste", "singly", "doubly", "pointer", "node", "knude", "head", "tail", "list"]
+notes = "After answering about linked lists: type, head/tail, op costs, pointer order, edge cases, leaks."
+checklist = '''
+## Type and structure
+[ ] state: singly linked (next only) or doubly linked (next and prev)? circular?
+[ ] node = value + next (+ prev); list keeps head, optionally tail and size
+[ ] last node has next == null (and head.prev == null for doubly)
+## Operation costs (singly, head only / with tail / doubly with tail)
+[ ] insert at front: O(1)
+[ ] insert at back: O(n) with head only, O(1) with tail pointer
+[ ] delete at front: O(1)
+[ ] delete at back: O(n) singly (need the predecessor), O(1) doubly with tail
+[ ] find / access element i: O(n); no random access, no O(1) index
+[ ] find last element: O(n) without tail pointer, O(1) with tail
+[ ] insert/delete in the middle: O(1) once the node is located, but locating it is O(n)
+[ ] space O(n): one extra pointer per node (two for doubly), nodes scattered in memory (poor cache use)
+## Pointer updates
+[ ] order matters: set new.next first, then redirect the old pointer, else the rest of the list is lost
+[ ] delete: keep a pointer to the removed node, relink neighbours, then free/delete it
+[ ] update head when inserting/deleting at the front, update tail when inserting/deleting at the back
+[ ] doubly: update BOTH next and prev of both neighbours
+## Edge cases
+[ ] empty list (head == null), one node (head == tail), delete the only node, delete a missing value
+[ ] size bookkeeping: size++ on insert, size-- on delete (or say size is computed in O(n))
+## C++
+[ ] memory: every new needs a delete; destructor frees all nodes; no dangling pointer after delete
+'''
+
+[[snippet]]
+id = "check-stack-queue-deque"
+title = "Checklist: Stack, queue and deque"
+topic = "checklist"
+aliases = ["checklist stack", "checklist queue", "tjekliste stak", "tjekliste koe", "check stack queue", "stak", "kø", "dobbeltkø", "deque", "lifo", "fifo", "circular buffer", "cirkulær buffer"]
+tags = ["stack", "queue", "deque", "stak", "kø", "koe", "lifo", "fifo", "circular buffer", "ring buffer", "cirkulær", "underflow", "overflow"]
+notes = "After answering about stack/queue/deque: ordering, O(1) ops, implementation, wrap-around, errors."
+checklist = '''
+## Definition
+[ ] stack = LIFO: push, pop, top/peek, isEmpty (last in, first out)
+[ ] queue = FIFO: enqueue (at back), dequeue (from front), front/peek, isEmpty (first in, first out)
+[ ] deque = insert/remove at BOTH ends in O(1)
+## Complexity
+[ ] all main operations O(1) (push/pop/top, enqueue/dequeue/front); say worst case or amortised
+[ ] space O(n) for n stored elements
+[ ] dynamic array based: amortised O(1) when it must grow (resize O(n) occasionally)
+## Implementation
+[ ] stack: array with top index, or linked list with push/pop at the head
+[ ] queue with linked list: head = front (dequeue), tail = back (enqueue); both O(1) only with a tail pointer
+[ ] queue with plain array: dequeue by shifting is O(n): avoid, use a circular buffer
+## Circular buffer
+[ ] indices wrap: next = (i + 1) mod capacity
+[ ] full vs empty look the same (front == back): keep a count, or leave one slot unused
+[ ] state which you use; full when count == capacity, empty when count == 0
+## Errors and edge cases
+[ ] underflow: pop/dequeue/top on an empty structure; handle it (error/exception/return false)
+[ ] overflow: push/enqueue into a full fixed-size array
+[ ] one element: front and back are the same element
+## Use
+[ ] mention a use fitting the task: call stack, undo, DFS, parenthesis matching (stack); BFS, scheduling (queue)
+'''
+
+[[snippet]]
+id = "check-adt-list-set-map"
+title = "Checklist: ADT: list, set, map"
+topic = "checklist"
+aliases = ["checklist adt", "tjekliste adt", "check adt", "abstract data type", "abstrakt datatype", "list set map", "checklist list", "tjekliste liste"]
+tags = ["adt", "abstract data type", "abstrakt datatype", "list", "set", "map", "liste", "mængde", "maengde", "ordbog", "interface", "grænseflade"]
+notes = "After answering ADT questions: separate interface from implementation and give a cost table."
+checklist = '''
+## ADT vs implementation
+[ ] ADT = set of operations and their behaviour (interface), not how they are stored
+[ ] implementation = the concrete data structure chosen (array, linked list, hash table, BST) and its costs
+[ ] say which implementation you assume, since the costs depend on it
+## List (sequence, order and duplicates matter)
+[ ] ops: get(i), set(i), insert(i, x), remove(i), size, add at end
+[ ] array-based: get O(1), insert/remove in the middle O(n), add at end amortised O(1)
+[ ] linked-based: get(i) O(n), insert/remove at a known node O(1), front O(1)
+## Set (no duplicates, no index)
+[ ] ops: insert, erase, contains, size; inserting an existing element changes nothing
+[ ] hash table: expected O(1), worst O(n), unordered
+[ ] balanced BST (AVL/red-black): O(log n) worst, keeps sorted order, supports min/max/range
+## Map / dictionary (unique key -> value)
+[ ] ops: put(key, value), get(key), erase(key), contains(key); put on an existing key overwrites the value
+[ ] keys unique, values may repeat; same costs as set (hash: expected O(1); balanced tree: O(log n))
+## Cost table
+[ ] give a table: structure x operation (search, insert, delete, min, iterate sorted) with O(...) per cell
+[ ] space O(n) for all of them
+[ ] justify the choice for the problem in the task (needs order? needs fast lookup only?)
+'''
+
+[[snippet]]
+id = "check-hash-table"
+title = "Checklist: Hash table"
+topic = "checklist"
+aliases = ["checklist hash table", "tjekliste hashtabel", "check hashing", "check hash", "hash tabel", "hashtabel", "hashing", "hashfunktion", "hash function", "load factor", "fyldningsgrad"]
+tags = ["hashing", "hash table", "hashtabel", "hash", "hashfunktion", "hash function", "load factor", "fyldningsgrad", "rehash", "dictionary", "ordbog", "key", "nøgle"]
+notes = "After answering about hash tables: hash function, load factor, rehash, expected vs worst case."
+checklist = '''
+## Structure
+[ ] table of m buckets/slots, hash function h(key) -> 0..m-1 (e.g. h(k) = k mod m)
+[ ] state key type and how it is turned into an integer first (string: polynomial/sum of characters)
+## Hash function properties
+[ ] deterministic: equal keys ALWAYS give the same hash
+[ ] fast to compute, O(1) for small keys (O(length) for strings)
+[ ] spreads keys uniformly over the slots (simple uniform hashing assumption) to avoid collisions
+[ ] table size m: prime (or not a power of 2 with k mod m) to avoid patterns in the keys
+## Keys
+[ ] key equality (==) must be consistent with the hash: a == b implies h(a) == h(b)
+[ ] reverse does not hold: different keys may collide, so always compare the keys after hashing
+[ ] keys must not change while stored in the table
+## Load factor and rehashing
+[ ] load factor alpha = n / m (stored elements / slots)
+[ ] when alpha passes a limit, rehash: allocate bigger table (about 2m), reinsert every element with the new h
+[ ] rehash costs O(n) but is rare, so insert stays O(1) amortised
+[ ] you cannot just copy the old array: the hash depends on m
+## Complexity
+[ ] insert, find, erase: O(1) expected/average, with good hash and constant load factor
+[ ] worst case O(n): all keys collide in one slot (bad hash or adversarial keys)
+[ ] space O(m + n), no useful ordering (no sorted iteration, min/max O(n))
+[ ] collision handling stated (chaining or open addressing) - see check-hash-collisions
+'''
+
+[[snippet]]
+id = "check-hash-collisions"
+title = "Checklist: Hash collisions"
+topic = "checklist"
+aliases = ["checklist collisions", "tjekliste kollisioner", "check collisions", "check hash collisions", "kollision", "kollisionshaandtering", "chaining", "open addressing", "linear probing", "tombstone", "double hashing"]
+tags = ["hashing", "collision", "kollision", "chaining", "open addressing", "probing", "linear probing", "quadratic probing", "double hashing", "tombstone", "clustering", "hashtabel", "separate chaining"]
+notes = "After answering about collisions: chaining vs open addressing, probe sequences, deletion, load limits."
+checklist = '''
+## Collision
+[ ] collision = two different keys with the same h(key); unavoidable when n > m (pigeonhole)
+## Separate chaining
+[ ] each slot holds a list (linked list) of the keys with that hash
+[ ] insert O(1) at the front; find/erase walk the chain: expected O(1 + alpha), worst O(n)
+[ ] alpha = n/m may exceed 1; table never becomes full
+[ ] erase: simply remove the node from the list
+## Open addressing (all elements in the table itself)
+[ ] probe sequence h(k, 0), h(k, 1), ...: until an empty slot (insert) or the key (find) is found
+[ ] linear: (h(k) + i) mod m; primary clustering = long runs of filled slots grow
+[ ] quadratic: (h(k) + c1*i + c2*i^2) mod m; no primary clustering, but secondary clustering (same start = same sequence)
+[ ] double hashing: (h1(k) + i*h2(k)) mod m; h2(k) never 0 and coprime to m (e.g. m prime); least clustering
+[ ] requires n <= m, so alpha < 1; keep alpha below about 0.5-0.7, otherwise probes get long and rehash
+[ ] quadratic may miss slots: it needs m prime and alpha < 0.5 to guarantee an empty slot is found
+## Deletion in open addressing
+[ ] never just empty the slot: it would break the probe sequence of other keys
+[ ] mark it as deleted (tombstone): find continues past it, insert may reuse it
+[ ] many tombstones slow find: rehash to clean up
+## Complexity
+[ ] expected O(1) for insert/find/erase at constant alpha; worst case O(n)
+[ ] compare: chaining = simple deletion, extra pointers; open addressing = cache friendly, needs low alpha
+'''
+
+[[snippet]]
+id = "check-set-dictionary"
+title = "Checklist: Set and dictionary"
+topic = "checklist"
+aliases = ["checklist set", "checklist dictionary", "tjekliste mængde", "tjekliste ordbog", "check set", "check map", "dictionary", "ordbog", "unordered_map", "unordered_set", "std::map"]
+tags = ["set", "dictionary", "map", "mængde", "maengde", "ordbog", "unordered_map", "unordered_set", "std::map", "std::set", "key value", "nøgle", "hashing"]
+notes = "After answering about set/dictionary: uniqueness, operations, hash vs tree implementation."
+checklist = '''
+## Definition
+[ ] set: collection of UNIQUE elements, no order/index; dictionary (map): unique KEY -> value
+[ ] operations: insert/put, find/get, erase, contains/exists, size (and iteration)
+## Behaviour (state it)
+[ ] inserting an existing element/key: set unchanged / map overwrites the value (or rejects: say which)
+[ ] get of a missing key: error, null, or default value (say which)
+[ ] keys must be comparable (tree) or hashable with consistent equality (hash)
+## Implementation choice
+[ ] hash table (unordered_set/unordered_map): expected O(1) insert/find/erase, worst O(n), no order
+[ ] balanced BST (set/map in C++): O(log n) worst case for all operations, sorted iteration, min/max, range queries
+[ ] unsorted array/list: O(n) find; sorted array: O(log n) find but O(n) insert
+[ ] space O(n)
+## Use in answers
+[ ] counting frequencies, removing duplicates, fast membership tests: mention why the structure fits
+[ ] set operations (union, intersection) on hash sets: O(n + m) expected
+'''
+
+[[snippet]]
+id = "check-sorting-general"
+title = "Checklist: Sorting in general"
+topic = "checklist"
+aliases = ["checklist sorting", "tjekliste sortering", "check sorting", "check sort", "sortering", "sorteringsalgoritme", "stable sort", "stabil sortering", "in place", "comparison sort lower bound"]
+tags = ["sorting", "sort", "sortering", "stable", "stabil", "in-place", "adaptive", "lower bound", "nedre grænse", "comparison", "sammenligning", "n log n"]
+notes = "After answering about sorting algorithms: complexities, stability, in-place, lower bound."
+checklist = '''
+## Problem and assumptions
+[ ] input/output: rearrange n elements so that a[0] <= a[1] <= ... <= a[n-1] (state key type, order)
+[ ] state whether duplicates may occur
+## Complexity (give best / average / worst, time AND extra space)
+[ ] time for each case, not just one; justify with comparisons or a recurrence
+[ ] extra space: O(1) in place, O(log n) recursion stack, O(n) auxiliary array
+## Properties
+[ ] stable: equal keys keep their original relative order (needed when sorting by several keys)
+[ ] in place: only O(1) (or O(log n) stack) extra memory besides the input
+[ ] adaptive: faster on nearly sorted input (insertion sort O(n) when sorted)
+[ ] comparison-based: only compares elements with <; does not use key values as indices
+## Lower bound
+[ ] every comparison sort needs Omega(n log n) comparisons in the worst case (decision tree has n! leaves, height >= log2(n!))
+[ ] so merge sort and heap sort are asymptotically optimal; counting/radix escape the bound by not comparing
+## Choice
+[ ] justify the algorithm against the task: size n, nearly sorted?, memory limit, stability needed?
+[ ] check edge cases: empty array, one element, all equal, already sorted, reverse sorted
+'''
+
+[[snippet]]
+id = "check-quicksort"
+title = "Checklist: Quicksort"
+topic = "checklist"
+aliases = ["checklist quicksort", "tjekliste quicksort", "check quicksort", "hurtigsortering", "quick sort", "partition", "pivot", "check quick sort"]
+tags = ["quicksort", "quick sort", "hurtigsortering", "partition", "pivot", "lomuto", "hoare", "sorting", "sortering", "divide and conquer"]
+notes = "After answering about quicksort: pivot, partition scheme, worst case, recursion depth, duplicates."
+checklist = '''
+## Idea
+[ ] divide and conquer: choose pivot, partition so left <= pivot <= right, recurse on both parts
+[ ] after partition the pivot is in its FINAL position; there is no merge step
+[ ] base case: lo >= hi (empty or one element)
+## Partition
+[ ] state the scheme (Lomuto: one scan, pivot last; Hoare: two pointers from the ends) and what it returns
+[ ] partition is O(n) comparisons and in place; invariant: elements before i are <= pivot
+## Pivot choice
+[ ] first/last element: simple, but O(n^2) on sorted/reverse sorted input (one part is empty each time)
+[ ] median-of-three, random pivot, or true median: avoids the sorted-input worst case
+## Complexity
+[ ] best/average O(n log n): balanced split, recurrence T(n) = 2T(n/2) + O(n)
+[ ] worst O(n^2): T(n) = T(n-1) + O(n); occurs with a bad pivot every time (sorted input and first/last pivot)
+[ ] random pivot: expected O(n log n) for every input
+## Space and stability
+[ ] extra space = recursion stack: O(log n) average, O(n) worst; O(log n) guaranteed if recursing on the smaller part first
+[ ] in place (no auxiliary array); NOT stable (partition swaps distant elements)
+## Duplicates
+[ ] many equal keys: Lomuto with <= pivot gives O(n^2) on all-equal input; use 3-way partition (<, ==, >)
+[ ] edge cases: empty, one element, all equal, sorted
+'''
+
+[[snippet]]
+id = "check-mergesort"
+title = "Checklist: Mergesort"
+topic = "checklist"
+aliases = ["checklist mergesort", "tjekliste mergesort", "check mergesort", "flettesortering", "merge sort", "merge", "fletning", "check merge sort"]
+tags = ["mergesort", "merge sort", "flettesortering", "merge", "fletning", "divide and conquer", "sorting", "sortering", "stable", "recurrence"]
+notes = "After answering about merge sort: merge step, extra space, stability, recurrence, depth."
+checklist = '''
+## Idea
+[ ] divide and conquer: split in two halves, sort each recursively, merge the sorted halves
+[ ] base case: size 0 or 1 is already sorted (lo >= hi)
+## Merge step
+[ ] merges two sorted sequences with two indices, always taking the smaller front element: O(n) for n elements in total
+[ ] on ties take the element from the LEFT part first: this makes it stable
+[ ] after one part is exhausted, copy the rest of the other part
+[ ] result is copied back into the original array range
+## Complexity
+[ ] recurrence T(n) = 2T(n/2) + O(n) => O(n log n) (log n levels, O(n) work per level)
+[ ] best, average and worst are all O(n log n): not adaptive (the plain version)
+[ ] extra space O(n) for the temporary array (+ O(log n) recursion stack); NOT in place
+[ ] linked list version: merge needs O(1) extra space, no array copying
+## Properties
+[ ] stable (with left-first on ties)
+[ ] good for external sorting (sequential access) and for linked lists
+[ ] compare with quicksort: guaranteed O(n log n) but uses O(n) memory
+'''
+
+[[snippet]]
+id = "check-heapsort"
+title = "Checklist: Heapsort"
+topic = "checklist"
+aliases = ["checklist heapsort", "tjekliste heapsort", "check heapsort", "heap sort", "bunke sortering", "heapsortering"]
+tags = ["heapsort", "heap sort", "heap", "sorting", "sortering", "build heap", "in place", "max heap"]
+notes = "After answering about heapsort: build-heap O(n), n extractions, in place, not stable."
+checklist = '''
+## Algorithm
+[ ] 1. build a max-heap from the array in place (bottom-up, sift down from n/2 - 1 to 0)
+[ ] 2. repeat n - 1 times: swap root (max) with the last heap element, shrink heap size by 1, sift down the root
+[ ] max-heap gives ascending order: the maximum is placed at the end of the array
+[ ] state the index formulas used (0-based: children 2i+1 and 2i+2, parent (i-1)/2)
+## Complexity
+[ ] build-heap O(n) (not O(n log n)): most nodes are near the leaves
+[ ] n extractions, each sift-down O(log n) => O(n log n)
+[ ] total O(n log n) in best, average AND worst case
+[ ] extra space O(1): in place, no recursion needed (iterative sift-down)
+## Properties
+[ ] NOT stable (swaps with the root move equal elements across each other)
+[ ] not adaptive; cache unfriendly compared to quicksort in practice
+[ ] edge cases: n <= 1, all equal, sorted input
+'''
+
+[[snippet]]
+id = "check-simple-sorts"
+title = "Checklist: Simple sorts"
+topic = "checklist"
+aliases = ["checklist bubble sort", "checklist insertion sort", "checklist selection sort", "tjekliste simple sorteringer", "check simple sorts", "bubblesort", "insertion sort", "selection sort", "cocktail sort", "indsættelsessortering", "udvalgssortering", "boblesortering"]
+tags = ["bubble sort", "insertion sort", "selection sort", "cocktail sort", "shaker", "bubblesort", "boblesortering", "indsættelsessortering", "udvalgssortering", "sorting", "sortering", "quadratic"]
+notes = "After answering about bubble/insertion/selection/cocktail sort: O(n^2), best case, swaps, stability."
+checklist = '''
+## All four
+[ ] worst and average O(n^2) comparisons; extra space O(1) (in place)
+[ ] state number of comparisons AND swaps/moves, not only one
+## Bubble sort
+[ ] repeatedly swaps adjacent out-of-order pairs; after pass k the k largest are in place
+[ ] best case O(n) ONLY with an early exit (flag: no swap in a pass => sorted); otherwise always O(n^2)
+[ ] stable (swap only when strictly greater); up to n(n-1)/2 swaps
+## Cocktail shaker sort
+[ ] bubble sort in both directions alternately (forward pass then backward pass)
+[ ] same O(n^2) worst case, O(n) best with the flag; stable; helps when small elements are at the end
+## Insertion sort
+[ ] insert a[i] into the sorted prefix a[0..i-1] by shifting larger elements right
+[ ] best O(n) (already sorted), worst O(n^2) (reverse sorted); number of shifts = number of inversions
+[ ] stable (stop at element <= key); adaptive; good for small or nearly sorted input
+## Selection sort
+[ ] find the minimum of the unsorted part, swap it to position i
+[ ] always Theta(n^2) comparisons (also on sorted input), but at most n - 1 swaps
+[ ] NOT stable in the swap version; not adaptive
+## Compare
+[ ] all four are too slow for large n; O(n log n) algorithms win from some n on
+'''
+
+[[snippet]]
+id = "check-linear-time-sorts"
+title = "Checklist: Counting, radix and bucket sort"
+topic = "checklist"
+aliases = ["checklist counting sort", "checklist radix sort", "checklist bucket sort", "tjekliste taellesortering", "check linear time sort", "radix sort", "bucket sort", "counting sort", "tællesortering", "ciffersortering", "linear sorting"]
+tags = ["counting sort", "radix sort", "bucket sort", "tællesortering", "taellesortering", "linear time", "sorting", "sortering", "non-comparison", "heltal", "integer keys"]
+notes = "After answering about counting/radix/bucket sort: key assumptions, k and d in the cost, stability."
+checklist = '''
+## Why they beat n log n
+[ ] they do NOT compare elements, so the Omega(n log n) comparison bound does not apply
+[ ] they need assumptions about the keys: say them explicitly
+## Counting sort
+[ ] assumes integer keys in a known range 0..k-1 (k = number of possible key values)
+[ ] steps: count occurrences, prefix sums (cumulative counts = end positions), place elements in an output array
+[ ] place elements from the BACK of the input to make it stable
+[ ] time O(n + k), extra space O(n + k); good only if k is O(n); not in place
+## Radix sort (LSD)
+[ ] sorts digit by digit from the least significant, using a STABLE sort per digit (counting sort)
+[ ] d = number of digits, base/range per digit = k: time O(d * (n + k)), space O(n + k)
+[ ] correctness depends on the stability of the digit sort
+[ ] fixed-length keys (pad shorter ones); for integers up to n^c use base n: O(c * n)
+## Bucket sort
+[ ] assumes keys roughly uniformly distributed over a known interval (e.g. [0, 1))
+[ ] distribute n elements into n buckets, sort each bucket (insertion sort), concatenate in order
+[ ] expected time O(n), worst case O(n^2) (all in one bucket) or O(n log n) with a better bucket sort
+[ ] stable if the bucket sort is stable and insertion order is kept
+## State
+[ ] when these are NOT applicable: arbitrary comparable objects, huge key range, real numbers without bound
+'''
+
+[[snippet]]
+id = "check-heap"
+title = "Checklist: Binary heap"
+topic = "checklist"
+aliases = ["checklist heap", "tjekliste heap", "check heap", "bunke", "binær heap", "binary heap", "min heap", "max heap", "minheap", "maxheap", "sift up", "sift down"]
+tags = ["heap", "binary heap", "bunke", "min heap", "max heap", "sift up", "sift down", "heapify", "build heap", "priority queue", "prioritetskø", "complete tree"]
+notes = "After answering about heaps: shape + order property, index formulas, sift costs, build-heap O(n)."
+checklist = '''
+## Definition (both properties)
+[ ] shape property: complete binary tree, all levels full except the last, which is filled from the LEFT
+[ ] order property: min-heap: parent <= both children; max-heap: parent >= both children
+[ ] state min or max heap; the root is the minimum (min-heap) / maximum (max-heap)
+[ ] NOT a search tree: no order between siblings or left and right subtree
+## Array representation
+[ ] stored in an array without pointers, level by level
+[ ] 0-based: parent (i-1)/2, left 2i+1, right 2i+2; 1-based: parent i/2, left 2i, right 2i+1
+[ ] n elements: height floor(log2 n) edges; leaves are indices n/2 .. n-1
+## Operations
+[ ] peek min/max: O(1) (root)
+[ ] insert: put at the end (index n), sift up while smaller than parent: O(log n)
+[ ] extract: take the root, move the last element to the root, sift down (swap with the SMALLER child in a min-heap): O(log n)
+[ ] sift down stops when no child is smaller or at a leaf; check that the right child exists
+[ ] build-heap: sift down from n/2 - 1 down to 0: O(n), NOT O(n log n) (sum of h / 2^h converges)
+[ ] searching for an arbitrary value: O(n)
+## Details to state
+[ ] duplicates allowed; ties between equal values are fine for the order property
+[ ] space O(n); heap sort = build-heap + n extractions = O(n log n)
+[ ] draw both the tree and the array if asked; show every swap in sift steps
+'''
+
+[[snippet]]
+id = "check-priority-queue"
+title = "Checklist: Priority queue"
+topic = "checklist"
+aliases = ["checklist priority queue", "tjekliste prioritetskø", "check priority queue", "check pq", "prioritetskø", "prioritetskoe", "pq", "decrease key", "extract min"]
+tags = ["priority queue", "prioritetskø", "prioritetskoe", "pq", "heap", "extract min", "decrease key", "insert", "adt", "dijkstra", "prim"]
+notes = "After answering about priority queues: ADT ops, implementation cost table, decrease-key."
+checklist = '''
+## ADT
+[ ] operations: insert(item, priority), peek/find-min, extract-min (remove highest priority), isEmpty, size
+[ ] state min-PQ or max-PQ; what happens on equal priorities (order not guaranteed, not FIFO)
+[ ] optional: decrease-key / change-priority, remove
+## Implementations compared (insert / extract-min / peek)
+[ ] unsorted array/list: insert O(1), extract-min O(n), peek O(n)
+[ ] sorted array: insert O(n), extract-min O(1) if the minimum is at the end (O(n) at the front), peek O(1)
+[ ] sorted linked list: insert O(n), extract-min O(1), peek O(1)
+[ ] binary heap: insert O(log n), extract-min O(log n), peek O(1); build from n items O(n)
+[ ] n inserts + n extractions: unsorted/sorted O(n^2), heap O(n log n)
+## Decrease-key
+[ ] heap: change the priority at a known position, then sift up: O(log n)
+[ ] needs a handle or index map (item -> heap index), otherwise finding the item costs O(n)
+[ ] Fibonacci heap: amortised O(1) decrease-key (mention only if relevant)
+## Use
+[ ] Dijkstra, Prim, scheduling, heap sort, merging sorted lists: name the use and the operations it needs
+[ ] space O(n)
+'''
+
+[[snippet]]
+id = "check-tree-terminology"
+title = "Checklist: Tree terminology"
+topic = "checklist"
+aliases = ["checklist tree", "tjekliste træ", "check tree terms", "tree terminology", "træ terminologi", "height of a tree", "højde", "dybde", "full complete perfect", "balanced tree"]
+tags = ["tree", "træ", "terminology", "root", "rod", "leaf", "blad", "height", "højde", "depth", "dybde", "level", "degree", "full", "complete", "perfect", "balanced"]
+notes = "After answering with tree terms: exact definitions, height convention, node-count bounds."
+checklist = '''
+## Basic terms
+[ ] root = node without parent; leaf = node without children; internal node = has at least one child
+[ ] parent, child, sibling, ancestor, descendant; subtree of v = v and all its descendants
+[ ] degree of a node = number of children; binary tree: every node has at most 2 children (left, right)
+## Measures (state the convention)
+[ ] depth of a node = number of EDGES from the root (root depth 0); level = depth (+1 if levels start at 1)
+[ ] height of a node = edges on the longest path down to a leaf (leaf height 0)
+[ ] height of the tree = height of the root; single node = 0; empty tree = -1 (state it)
+[ ] n nodes have n - 1 edges
+## Shapes of binary trees
+[ ] full (proper): every node has 0 or 2 children; leaves = internal nodes + 1
+[ ] perfect: all internal nodes have 2 children and all leaves have the same depth; n = 2^(h+1) - 1
+[ ] complete: all levels full except possibly the last, which is filled from the left (heap shape)
+[ ] balanced: heights of subtrees differ little (AVL: left/right height difference <= 1 at EVERY node)
+[ ] degenerate: every node has one child (like a linked list), height n - 1
+## Bounds for a binary tree of height h and n nodes
+[ ] at most 2^k nodes on level k; at most 2^(h+1) - 1 nodes in total; at most 2^h leaves
+[ ] at least h + 1 nodes (a path)
+[ ] therefore log2(n+1) - 1 <= h <= n - 1; min height floor(log2 n) is reached by a complete tree
+[ ] give a small drawing of each shape if the answer is about differences
+'''
+
+[[snippet]]
+id = "check-binary-search-tree"
+title = "Checklist: Binary search tree"
+topic = "checklist"
+aliases = ["checklist bst", "checklist binary search tree", "tjekliste binært søgetræ", "check bst", "binært søgetræ", "bst", "binary search tree", "soegetrae", "check search tree"]
+tags = ["bst", "binary search tree", "binært søgetræ", "binaert soegetrae", "søgetræ", "search tree", "tree", "træ", "successor", "inorder", "height", "højde"]
+notes = "After answering about BSTs: invariant for whole subtrees, duplicates, O(h), degenerate case."
+checklist = '''
+## Invariant
+[ ] for EVERY node: all keys in the left subtree < key < all keys in the right subtree (the whole subtree, not just the children)
+[ ] state the duplicate policy: not allowed, or equal keys go to the right (or a count in the node)
+[ ] in-order traversal visits the keys in sorted order
+## Operations (iterative or recursive, say which)
+[ ] search: compare, go left if smaller, right if larger, stop at null (not found) or equal: O(h)
+[ ] insert: search down to a null link and attach the new leaf there: O(h); new nodes are always leaves
+[ ] min = leftmost node, max = rightmost node: O(h)
+[ ] successor: min of the right subtree; if none, the lowest ancestor whose left subtree contains the node; predecessor symmetric
+[ ] delete: three cases, see check-bst-delete
+## Complexity
+[ ] all operations O(h), where h = height of the tree
+[ ] balanced (h = O(log n)): O(log n); degenerate (h = n - 1): O(n)
+[ ] degenerate tree arises from inserting already sorted or reverse sorted keys (also nearly sorted)
+[ ] random insertion order gives expected height O(log n)
+[ ] space O(n) (two pointers per node)
+## Remedy and edge cases
+[ ] self-balancing trees (AVL, red-black) keep h = O(log n) with rotations
+[ ] empty tree (root == null), one node, key not found, insert into empty tree changes the root
+[ ] sorting with a BST (insert all, in-order): O(n log n) if balanced, O(n^2) worst
+'''
+
+[[snippet]]
+id = "check-bst-delete"
+title = "Checklist: BST delete"
+topic = "checklist"
+aliases = ["checklist bst delete", "tjekliste bst slet", "check bst delete", "delete node in bst", "slet knude", "fjern knude binært søgetræ", "bst remove", "tree deletion"]
+tags = ["bst", "delete", "remove", "slet", "fjern", "successor", "predecessor", "binary search tree", "søgetræ", "tree", "træ"]
+notes = "After answering BST deletion: three cases, which replacement you use, parent pointers, redraw."
+checklist = '''
+## First
+[ ] search for the node first; if the key is not found, nothing is deleted (state it)
+## The three cases
+[ ] case 1, leaf: remove it (set the parent link to null)
+[ ] case 2, one child: replace the node by its child (link the parent directly to the child)
+[ ] case 3, two children: copy the in-order successor (min of right subtree) OR predecessor (max of left) into the node
+[ ] then delete that successor/predecessor node from its old place
+[ ] the successor/predecessor has at most one child, so deleting it is case 1 or 2
+[ ] STATE explicitly whether you use successor or predecessor (the drawn result differs)
+## Pointer details
+[ ] update the parent's left/right pointer (or the root) to the replacement
+[ ] deleting the root: the tree root pointer changes
+[ ] successor is a direct child of the node (right child has no left child): relink the right child's subtree correctly
+[ ] C++: delete/free the removed node; do not use it afterwards
+## Result and cost
+[ ] draw the tree AFTER the deletion; check that the BST invariant still holds
+[ ] state the new height (may decrease or stay the same); the tree is not rebalanced (plain BST)
+[ ] complexity O(h): O(log n) balanced, O(n) worst case
+[ ] AVL: after deleting, rebalance on the path back to the root (see check-avl-tree)
+'''
+
+[[snippet]]
+id = "check-tree-traversals"
+title = "Checklist: Tree traversals"
+topic = "checklist"
+aliases = ["checklist traversal", "tjekliste gennemløb", "check traversal", "tree traversal", "inorder", "preorder", "postorder", "level order", "gennemløb af træ", "in-order", "pre-order", "post-order"]
+tags = ["traversal", "gennemløb", "inorder", "preorder", "postorder", "level order", "tree", "træ", "bfs", "dfs", "recursion", "stack", "queue"]
+notes = "After answering about traversals: orders, the result for the drawn tree, structure used, costs."
+checklist = '''
+## Definitions (binary tree)
+[ ] preorder: visit node, then left subtree, then right subtree (root first)
+[ ] inorder: left subtree, node, right subtree (in a BST: sorted order)
+[ ] postorder: left subtree, right subtree, node (root last; children before parent)
+[ ] level order: level by level, left to right (breadth-first), uses a queue
+## Result
+[ ] write the actual sequence for the tree in the task, node by node
+[ ] check that the sequence has exactly n nodes and that no node is repeated or missed
+[ ] preorder starts with the root, postorder ends with the root: sanity check
+## Implementation
+[ ] recursive for pre/in/post: base case node == null, then the three steps in the right order
+[ ] iterative: explicit stack (DFS-like orders), queue for level order
+[ ] say what visit does (print, count, collect into a list)
+## Complexity
+[ ] time O(n): every node visited exactly once, O(1) work per node
+[ ] space O(h) for the recursion stack / explicit stack (O(log n) balanced, O(n) degenerate)
+[ ] level order: queue holds up to one level: O(width), up to O(n)
+## Use
+[ ] inorder = sorted output of a BST; postorder = delete a tree / compute heights; preorder = copy a tree
+'''
+
+[[snippet]]
+id = "check-avl-tree"
+title = "Checklist: AVL tree"
+topic = "checklist"
+aliases = ["checklist avl", "tjekliste avl", "check avl", "avl tree", "avl træ", "rotation", "rotate", "balance factor", "balancefaktor", "self-balancing", "selvbalancerende"]
+tags = ["avl", "avl tree", "avl træ", "rotation", "balance factor", "balancefaktor", "self balancing", "selvbalancerende", "height balanced", "tree", "træ", "left rotation", "right rotation"]
+notes = "After answering about AVL trees: balance factor, 4 cases, rotations, heights, costs."
+checklist = '''
+## Definition
+[ ] AVL tree = BST where at EVERY node the heights of the left and right subtree differ by at most 1
+[ ] balance factor = height(left) - height(right) (state the sign convention); allowed values -1, 0, +1
+[ ] height of an empty subtree = -1 (leaf = 0); state your convention
+## Insertion
+[ ] insert like in a BST, then walk back up and update heights / balance factors
+[ ] first node with balance factor +-2 is fixed; the others on the path are fine afterwards
+[ ] insertion needs at most ONE single or double rotation, then the whole tree is balanced
+## The four cases (z = lowest unbalanced node)
+[ ] left-left (BF +2, left child BF +1 or 0): single RIGHT rotation at z
+[ ] right-right (BF -2, right child BF -1 or 0): single LEFT rotation at z
+[ ] left-right (BF +2, left child BF -1): left rotation at the left child, then right rotation at z
+[ ] right-left (BF -2, right child BF +1): right rotation at the right child, then left rotation at z
+## Rotation
+[ ] right rotation at z: left child y becomes the root, z becomes y's right child, y's old right subtree becomes z's left subtree
+[ ] left rotation is the mirror image; O(1) pointer changes; the in-order sequence stays the same
+[ ] update heights bottom-up after rotating (the lower node first); update the parent's pointer to the new subtree root
+## Deletion
+[ ] delete like in a BST, then rebalance from the deleted position up to the root
+[ ] deletion may need a rotation at every level: up to O(log n) rotations
+## Complexity
+[ ] height is O(log n): minimal nodes N(h) = N(h-1) + N(h-2) + 1 (Fibonacci-like), so h < 1.44 log2(n + 2)
+[ ] search, insert, delete: O(log n) worst case; space O(n) (+ height or balance field per node)
+[ ] draw the tree after EVERY insert/rotation and mark the unbalanced node and its balance factor
+'''
+
+[[snippet]]
+id = "check-draw-tree-step-by-step"
+title = "Checklist: Draw a tree step by step"
+topic = "checklist"
+aliases = ["checklist draw tree", "tjekliste tegn træ", "check draw tree", "draw tree", "tegn træ", "tegn trin for trin", "step by step tree", "draw heap", "draw bst", "draw avl"]
+tags = ["draw", "tegn", "tree", "træ", "diagram", "step by step", "trin for trin", "bst", "avl", "heap", "insert", "drawing"]
+notes = "After answering tasks that ask to draw/show a tree or heap after a series of operations."
+checklist = '''
+## Before drawing
+[ ] state the structure and its rule (BST, AVL, min-heap, max-heap) and the duplicate policy
+[ ] list the operations in the given order and handle them ONE at a time
+## Each step
+[ ] draw one separate tree per operation (or at least per insertion/deletion/rotation), numbered by the key just handled
+[ ] BST insert: show the search path and the new leaf; smaller goes left, larger goes right
+[ ] AVL: write the balance factor (or height) next to every node, circle the unbalanced node, name the case (LL, RR, LR, RL)
+[ ] AVL: draw the tree before and after each rotation
+[ ] heap insert: draw the new leaf at the first free position (left to right), then show each swap in sift up
+[ ] heap extract: move the last leaf to the root, then show each swap in sift down (with the smaller child in a min-heap)
+[ ] delete: say which case (leaf, one child, two children) and which replacement (successor or predecessor)
+## Check the result
+[ ] BST invariant holds at every node (whole subtrees, in-order is sorted)
+[ ] no key lost or duplicated: count the nodes after each step
+[ ] heap: shape is complete (no gap in the last level), order property holds, give the array form too if asked
+[ ] AVL: all balance factors in -1..1 in the final tree
+[ ] label the final answer and state the final height
+'''

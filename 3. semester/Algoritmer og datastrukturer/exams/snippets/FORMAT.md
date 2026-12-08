@@ -53,3 +53,26 @@ The student reads these under time pressure, so the code must explain itself:
 - Pseudocode comments start with `#`, C++ comments with `//`. Plain English, short (aim < 90 chars per line).
 - NEVER use `$` or backticks in comments (VS Code would read `$word` as a variable) and never write three single quotes.
 - Comments must not change the code: strip the comments and the code must be identical.
+
+## Checklists (topic = "checklist", file `snippets/9N-*.toml`)
+Used AFTER writing an answer, to spot what was forgotten. Instead of `pseudo`/`cpp` use a `checklist` field; the tools
+turn it into a `#` (pseudo) and `//` (cpp) comment block so it can be pasted into any answer file:
+```toml
+[[snippet]]
+id = "check-graph"
+title = "Checklist: Graphs"
+topic = "checklist"
+aliases = ["checklist graph", "tjekliste graf", "check graph", "graf tjek"]
+tags = ["graph", "graf", "directed", "sparse", "adjacency"]   # the topic keywords: `snip graph` and `snip checklist graph` find it
+notes = "one line: when to use it"
+checklist = '''
+## Definition and type
+[ ] directed or undirected? weighted? (state it)
+## Representation
+[ ] adjacency list: space O(V+E) ...
+'''
+```
+- Every item starts with `[ ] ` and is a concrete thing to MENTION or CHECK (precise: formulas, complexities, assumptions,
+  edge cases, definitions, what the examiner expects written out). Section headers `## Name`. 8-30 items, short lines.
+- Title always starts with "Checklist: ". Aliases include "checklist <topic>", "tjekliste <emne>", "check <topic>", Danish terms.
+- `tags` holds the topic keywords (English + Danish) so that searching `snip graph`/`snip graf` lists the checklist.

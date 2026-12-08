@@ -4381,3 +4381,1692 @@ largest element right AND the smallest left; stops when a whole pass swaps nothi
       Optimisations: shrink the range after each pass; stop the for loop at n/2; neither changes worst-case O(n^2).
 ```
 
+## checklist
+
+### Checklist: Complexity answer (`check-complexity-answer`)
+
+Aliases: checklist complexity, tjekliste kompleksitet, check complexity, kompleksitetsanalyse tjek, running time answer, tidskompleksitet
+
+Notes: Use after any 'what is the complexity' question. Examiners want the number AND the justification.
+
+```text
+# --- Define before counting ---
+# [ ] name the input size: n = number of elements / |V| and |E| / string length n and pattern length m
+# [ ] say what is counted: comparisons, assignments, node visits, recursive calls (the dominant operation)
+# [ ] state the cost model: each basic operation (compare, assign, array access) is O(1)
+# --- Cases ---
+# [ ] give best case, average case AND worst case separately if they differ
+# [ ] say WHICH input triggers best and worst (e.g. already sorted, reverse sorted, all equal, key missing)
+# [ ] if only worst case is asked, still say "worst case" explicitly in the answer
+# --- Analysis steps ---
+# [ ] single loop: iterations x cost per iteration; write the exact count first (e.g. n-1), then simplify
+# [ ] nested loops: multiply when independent; sum when inner bound depends on outer (1+2+...+n = n(n+1)/2)
+# [ ] loop where the variable is halved/doubled each round: log2(n) iterations, not n
+# [ ] sequential blocks: add the costs, keep the dominant term (O(n) + O(n^2) = O(n^2))
+# [ ] recursion: write the recurrence T(n) = ..., then solve it (master theorem / recursion tree / unrolling)
+# [ ] cost of called library/helper functions counts too (e.g. vector insert at front O(n), string copy O(n))
+# --- Simplify ---
+# [ ] drop constants and lower-order terms: 3n^2 + 5n + 7 = O(n^2); show the exact expression first
+# [ ] logarithm base does not matter in O(), differs only by a constant factor
+# [ ] use Theta when the bound is tight, O only as an upper bound; do not say O(n^2) if you know it is Theta(n)
+# [ ] a proper upper bound is not automatically tight: say whether your bound is tight
+# --- Space ---
+# [ ] state extra space separately from the input: O(1) in place, O(n) for a copy, O(depth) for recursion stack
+# [ ] recursion: stack depth counts as space (e.g. quicksort O(log n) best, O(n) worst; DFS O(|V|))
+# --- Special ---
+# [ ] amortised cost? say it is an average over a sequence of operations, not over random inputs
+# [ ] parameters: with two inputs give both (O(|V|+|E|), O(n*m)), not a single n
+# [ ] final sentence: "Worst case time is Theta(...), extra space is O(...)" plus the one-line reason
+```
+
+### Checklist: Pseudocode answer (`check-pseudocode-answer`)
+
+Aliases: checklist pseudocode, tjekliste pseudokode, check pseudocode, check algorithm answer, pseudokode tjek, algoritme tjek
+
+Notes: Use after writing an algorithm in pseudocode or C++. Strict graders only give points for what is written.
+
+```text
+# --- Specification ---
+# [ ] one-line goal: what the function computes, what it returns, whether it modifies the input in place
+# [ ] signature with parameter types/meaning (A = array of n ints, lo/hi inclusive or exclusive? state which)
+# [ ] preconditions stated (sorted input? non-negative weights? connected graph? n >= 1?)
+# [ ] data structure used and why (array, list, stack, queue, hash table, priority queue) incl. its operation costs
+# --- Code ---
+# [ ] base case(s) written explicitly (empty, one element, null, lo >= hi, target found / not found)
+# [ ] every variable initialised before use; counters and indices start at the right value (0 or 1)
+# [ ] loop bounds checked: off-by-one at both ends (< n vs <= n, n-1 as last index)
+# [ ] return value on EVERY path, including not found (-1, null, false, infinity) and empty input
+# [ ] helper functions used are either written out or named with their purpose and cost
+# [ ] comments on non-obvious lines; names meaningful (visited, parent, dist, not x1, x2)
+# --- Reasoning ---
+# [ ] loop invariant: what is true at the start of each iteration (one sentence)
+# [ ] termination: what shrinks / increases every step, so the loop or recursion ends
+# [ ] edge cases: empty input, one element, duplicates, all equal, negative values, disconnected graph
+# [ ] complexity: time best/avg/worst and extra space, with a one-line reason
+# --- Show it works ---
+# [ ] run a small example by hand (trace table of variables per step) - cheap and often asked for
+# [ ] state if the algorithm is stable / in place / exact or approximate (when relevant)
+# [ ] if asked for C++: includes, std:: types, passing by reference where it must modify, no undefined access
+```
+
+### Checklist: Drawing answer (`check-drawing-answer`)
+
+Aliases: checklist drawing, tjekliste tegning, check drawing, check diagram, tegning tjek, diagram tjek, illustration
+
+Notes: Use after drawing a tree, list, hash table, heap, graph or an algorithm trace. The final picture alone is often not enough.
+
+```text
+# --- Content ---
+# [ ] every node/cell drawn with its key/value; every edge/pointer drawn with direction (arrowheads)
+# [ ] weights written on weighted edges; indices written under array cells (0..n-1)
+# [ ] mark special positions: root, head, tail, null, top of stack, front/back of queue, current node
+# [ ] state the ordering convention: smaller keys left (BST), min-heap vs max-heap, ascending/descending
+# [ ] hash table: show index, hash function (e.g. key mod m), table size m and how collisions are handled
+# [ ] AVL/balance questions: write the balance factor (height left - height right) or the heights at the nodes
+# [ ] heap: draw BOTH the tree and the array form if the question allows; array index i -> children 2i+1, 2i+2
+# --- Process ---
+# [ ] show the order of operations (1., 2., 3. or numbered figures), one picture per insertion/deletion/step
+# [ ] show intermediate steps, not only the final result (each rotation, each swap, each relaxation)
+# [ ] name each rotation (left, right, left-right, right-left) and the node it happens at
+# [ ] algorithms on graphs: show the table (dist, parent, visited, queue/stack contents) after every step
+# [ ] cross out removed elements instead of silently erasing them; keep earlier states visible
+# --- Final check ---
+# [ ] last picture is clearly marked "final result"; count the nodes: same number as inserted minus deleted
+# [ ] structural property re-verified (BST order, heap property, balance factor in -1..1, no duplicate keys)
+# [ ] tie-breaking rule stated when several choices are valid (alphabetical order, smallest index first)
+# [ ] add 1-2 sentences of text next to the drawing explaining what happened and why
+```
+
+### Checklist: Modify / optimise an algorithm (`check-algorithm-modification`)
+
+Aliases: checklist modify algorithm, tjekliste modificer algoritme, check modification, check optimisation, optimize algorithm, forbedre algoritme, ændre algoritme
+
+Notes: For questions like 'how would you change the algorithm so that ...' or 'can you optimise it?'. Idea first, then code, then proof.
+
+```text
+# --- Idea ---
+# [ ] state the idea in 1-2 sentences BEFORE any code (what extra information is kept or what is skipped)
+# [ ] say what the unmodified algorithm does and which part is the problem (redundant work, wrong case)
+# --- Change ---
+# [ ] point to the exact lines that change (rewrite only those, or the whole function if short)
+# [ ] new variables/data structures: what they store, initial value, when updated
+# [ ] show the modified pseudocode complete enough to be run by hand
+# --- Argument ---
+# [ ] why it is still correct: invariant still holds, or why skipped work was unnecessary
+# [ ] complexity BEFORE and AFTER (time and space), and say explicitly if the big-O class does NOT change
+# [ ] best / worst case after the change (e.g. early exit makes best case O(n) but worst case stays O(n^2))
+# [ ] extra cost of the change itself (bookkeeping, extra memory) mentioned
+# --- Edge cases ---
+# [ ] empty input, one element, duplicates, ties, negative values, already-optimal input
+# [ ] what happens when NO solution exists: return value (null, -1, false, empty list) or detection of the failure
+# [ ] what happens if there are several solutions: all, first found, or best? state which
+# [ ] optimisation problems: an approximate answer is better than none - say how good it is, if you can
+# --- Example ---
+# [ ] run the modified version on the exam's example input and compare with the original steps
+```
+
+### Checklist: Compare data structures (`check-compare-structures`)
+
+Aliases: checklist compare structures, tjekliste sammenlign datastrukturer, check compare, compare data structures, sammenlign, which data structure, hvilken datastruktur
+
+Notes: For 'which structure would you choose / what are the trade-offs'. A table of operation costs wins points.
+
+```text
+# --- Table ---
+# [ ] list the operations that matter for the task: insert, delete, search/find, min/max, iterate, access by index
+# [ ] give the cost of each operation for each structure, as best/average/worst when they differ
+# [ ] state the memory use: O(n) elements + overhead (pointers per node, unused capacity, load factor)
+# [ ] state which operations are amortised (dynamic array push_back) vs worst case (hash table with rehash)
+# --- Properties ---
+# [ ] ordering: is the data kept sorted, can you get in-order traversal or range queries? (hash table cannot)
+# [ ] duplicates allowed? keys unique? stable order of insertion kept?
+# [ ] cache/locality: arrays are contiguous, linked structures are pointer-chasing (constant factor, not big-O)
+# [ ] guarantees: worst case guaranteed (balanced tree, heap) vs only expected (hash table, quicksort)
+# --- Decision ---
+# [ ] state the workload assumption: many reads vs many writes, sorted or random input, n small or huge
+# [ ] say when each option wins ("hash table when only find/insert by exact key; BST when order matters")
+# [ ] give a recommendation for the given scenario with a one-sentence reason, not just a list of facts
+# [ ] mention implementation effort/risk if relevant (balancing code, collision handling, resizing)
+# [ ] name the ADT you need first (set, map, priority queue, list), then the structure implementing it
+```
+
+### Checklist: Explain an algorithm (`check-explain-algorithm`)
+
+Aliases: checklist explain algorithm, tjekliste forklar algoritme, check explain, explain algorithm, forklar algoritme, describe algorithm, beskriv algoritme
+
+Notes: For 'explain how X works / what does this code do'. Write the idea in words, then steps, then a trace, then complexity.
+
+```text
+# --- What and why ---
+# [ ] name the algorithm/technique (greedy, divide and conquer, DP, BFS, ...) and the problem it solves
+# [ ] input and output in one sentence (what goes in, what comes out, in place or new structure?)
+# [ ] assumptions/preconditions (sorted, non-negative weights, connected, distinct keys)
+# --- How ---
+# [ ] the core idea in plain words, 2-3 sentences, no code
+# [ ] the steps in order (numbered), including initialisation and the stop condition
+# [ ] the invariant that the loop/recursion maintains
+# [ ] which data structure is used inside and why (queue for BFS, stack for DFS, priority queue for Dijkstra/Prim)
+# --- Evidence ---
+# [ ] a small worked example with intermediate states (table or numbered list)
+# [ ] why it is correct, one or two sentences (invariant, exchange argument, induction)
+# [ ] time complexity best/avg/worst and space, with the reason
+# --- Limits ---
+# [ ] when NOT to use it (negative weights, huge n, needs stability, memory limit) and a better alternative
+# [ ] special behaviour: stable? in place? exact or heuristic? deterministic?
+# [ ] if asked "what does this code do": also say what it returns for an example input and for the edge case
+```
+
+### Checklist: ADT vs implementation (`check-adt-vs-implementation`)
+
+Aliases: checklist adt, tjekliste adt, check adt, abstract data type, abstrakt datatype, adt vs implementation, interface vs implementation
+
+Notes: An ADT says WHAT operations do; the implementation decides HOW and at what cost. Keep them apart in the answer.
+
+```text
+# --- ADT (what) ---
+# [ ] name the ADT: list, stack (LIFO), queue (FIFO), deque, set, map/dictionary, priority queue
+# [ ] list its operations with meaning: e.g. stack push, pop, top/peek, empty; queue enqueue, dequeue, front
+# [ ] state the behaviour contract: order rules, duplicates, what happens on empty (error, null, exception)
+# [ ] an ADT has no complexity of its own - say that costs depend on the implementation
+# --- Implementation (how) ---
+# [ ] name the concrete structure: array, dynamic array, singly/doubly linked list, circular buffer, BST, heap, hash table
+# [ ] describe the representation: fields (data, size, capacity, head, tail, next), invariants of those fields
+# [ ] cost per operation in that implementation (e.g. stack on dynamic array: push amortised O(1), pop O(1))
+# [ ] memory use: O(n) plus overhead; fixed capacity vs growing; pointer overhead per node
+# --- Choice ---
+# [ ] why this implementation fits the required operations (e.g. heap gives O(log n) insert and extract-min)
+# [ ] alternative implementation and its trade-off (e.g. sorted array: insert O(n) but find-min O(1))
+# [ ] same ADT, different implementations give identical results but different running time
+# [ ] edge cases of the implementation: full array, resize, empty list, single node, null head/tail updates
+```
+
+### Checklist: Correctness argument (`check-correctness-argument`)
+
+Aliases: checklist correctness, tjekliste korrekthed, check correctness, prove correct, bevis korrekthed, loop invariant proof, korrekthedsbevis
+
+Notes: A short argument is enough: state the invariant and show the three parts. 'It works on the example' is not a proof.
+
+```text
+# --- Loop invariant ---
+# [ ] write the invariant as a sentence about the variables (e.g. A[0..i-1] is sorted and holds the i smallest)
+# [ ] initialisation: it is true before the first iteration (often trivially: empty prefix, i = 0)
+# [ ] maintenance: if true before an iteration, it is true after it (argue using the loop body)
+# [ ] termination: when the loop ends the invariant plus the exit condition give the wanted result
+# [ ] show progress: a quantity (n - i, hi - lo, queue size) strictly changes towards the exit condition
+# --- Recursion / induction ---
+# [ ] base case: result is correct for the smallest input (n = 0 or 1, empty tree, null)
+# [ ] induction hypothesis: assume the function is correct for all smaller inputs (size < n)
+# [ ] inductive step: show that combining the sub-results gives the correct result for size n
+# [ ] every recursive call is on a strictly smaller input, so the recursion reaches the base case
+# --- Specific techniques ---
+# [ ] greedy: greedy-choice property + optimal substructure, or an exchange argument
+# [ ] graph search: say what the visited/finished set guarantees (e.g. Dijkstra: popped vertex has final distance)
+# [ ] DP: recurrence covers all choices, base cases correct, subproblems solved before they are used
+# --- Wrap up ---
+# [ ] partial correctness (right if it stops) AND termination (it does stop) - mention both
+# [ ] preconditions used in the proof are named (non-negative weights, sorted input)
+# [ ] counterexample if asked "is it correct?" and it is not: give a concrete small input where it fails
+```
+
+### Checklist: Exam strategy (1 hour) (`check-exam-strategy`)
+
+Aliases: checklist exam, tjekliste eksamen, check exam strategy, exam strategy, eksamensstrategi, time plan, tidsplan, exam tips
+
+Notes: Pace for a 1-hour written exam; the exam text itself says move on if stuck and that an approximate algorithm beats none.
+
+```text
+# --- Start (first 5 minutes) ---
+# [ ] read ALL questions first; note the percentage weights and which are cheap points
+# [ ] check the language rule (Danish or English both fine) and what aids are allowed
+# [ ] time plan roughly 20 / 30 / 20 / 30 minutes by question weight; keep ~5 min at the end for the checklist
+# [ ] begin with the question you are most sure about, to bank points
+# --- While answering ---
+# [ ] every sub-question gets SOMETHING written; blank answers earn zero
+# [ ] stuck for more than ~5 min: write a partial answer, mark it, move on, come back later
+# [ ] optimisation problem: an approximate/greedy/brute-force answer is better than no algorithm - say it is approximate
+# [ ] state assumptions explicitly (n, sorted, distinct keys, weights >= 0, 0-based indices) - examiners grade what is written
+# [ ] write explicit statements: do not rely on the examiner inferring "so it is O(n log n)" from a recurrence
+# [ ] give units/definitions: what n is, what is counted, 0- or 1-based, inclusive/exclusive bounds
+# [ ] sub-questions build on each other: if you lack an earlier result, say "assuming X" and continue
+# [ ] show intermediate steps in traces and drawings; one wrong final number with correct steps still earns points
+# --- End (last 5-10 minutes) ---
+# [ ] run the matching checklist (complexity, pseudocode, drawing) on each answer and add what is missing
+# [ ] every question number answered; names/ids on the paper as required; answers readable
+# [ ] complexities have Theta/O and a reason; algorithms have base cases and a return on every path
+```
+
+### Checklist: Big-O / asymptotic notation (`check-big-o`)
+
+Aliases: checklist big-o, checklist big o, tjekliste big-o, check big-o, asymptotic notation, asymptotisk notation, ordo, stor o
+
+Notes: Definitions with constants c and n0 are what strict graders want when asked to define or prove a bound.
+
+```text
+# --- Definitions (write with quantifiers) ---
+# [ ] f(n) = O(g(n)) if there exist c > 0 and n0 such that f(n) <= c*g(n) for all n >= n0  (upper bound)
+# [ ] f(n) = Omega(g(n)) if there exist c > 0 and n0 such that f(n) >= c*g(n) for all n >= n0  (lower bound)
+# [ ] f(n) = Theta(g(n)) iff f = O(g) AND f = Omega(g)  (tight bound)
+# [ ] to prove a bound: give concrete c and n0 and verify the inequality (e.g. 3n+5 <= 4n for n >= 5)
+# [ ] "=" in f(n) = O(g(n)) means "is a member of the set"; O is an upper bound, not an exact statement
+# --- Rules ---
+# [ ] drop constant factors and lower-order terms: 5n^2 + 3n + 9 = Theta(n^2)
+# [ ] sum: O(f) + O(g) = O(max(f, g)); product of nested independent loops: O(f) * O(g)
+# [ ] logarithm base is irrelevant: log2(n) = Theta(log10(n)); but n^2 and 2^n are different classes
+# [ ] 2^(n+1) = O(2^n) but 2^(2n) is NOT O(2^n); n! grows faster than 2^n
+# --- Ordering of common classes ---
+# [ ] 1 < log n < sqrt(n) < n < n log n < n^2 < n^3 < 2^n < n!
+# [ ] name them: constant, logarithmic, linear, linearithmic (n log n), quadratic, cubic, exponential, factorial
+# --- Use in answers ---
+# [ ] best/average/worst are about the INPUT, O/Omega/Theta are about the FUNCTION - do not mix them up
+# [ ] "worst case is O(n^2)" is an upper bound; say Theta(n^2) if you know it is tight
+# [ ] nested loops with dependent bounds: sum 1..n = n(n+1)/2 = Theta(n^2); halving loops give log n
+# [ ] two different input sizes: keep both terms, O(n + m) or O(|V| + |E|), do not merge them
+# [ ] polynomial vs exponential: n^k is tractable, 2^n is not - mention if the question is about feasibility
+```
+
+### Checklist: Amortised analysis (`check-amortised`)
+
+Aliases: checklist amortised, checklist amortized, tjekliste amortiseret, check amortised, amortiseret analyse, amortized analysis, dynamic array doubling
+
+Notes: Amortised = average cost per operation over a worst-case SEQUENCE of operations. No randomness, no probabilities.
+
+```text
+# --- What it means ---
+# [ ] amortised cost = total cost of a sequence of n operations divided by n (worst-case sequence)
+# [ ] it is NOT the average over random inputs (that is average-case) and not a probabilistic guarantee
+# [ ] single operations can still be expensive (one resize costs O(n)); only the average over the sequence is small
+# --- Dynamic array (vector) with doubling ---
+# [ ] rule: when size == capacity, allocate 2*capacity, copy all elements, free the old array
+# [ ] a normal push_back costs O(1); a resizing push_back costs O(n) (copy n elements)
+# [ ] resizes happen at sizes 1, 2, 4, 8, ... so total copy cost <= 1 + 2 + 4 + ... + n < 2n
+# [ ] total for n pushes < n + 2n = 3n = O(n), so amortised O(1) per push_back
+# [ ] growing by a constant (+10) instead of doubling gives O(n^2) total, O(n) amortised - doubling (factor > 1) is key
+# [ ] pop_back is O(1); shrinking at 1/4 full (not 1/2) avoids thrashing - mention if shrinking is asked about
+# --- Methods (name the one you use) ---
+# [ ] aggregate: bound the total cost of n operations, divide by n
+# [ ] accounting: charge each operation a fixed amount (e.g. 3 per push); savings pay for later copies
+# [ ] potential: define Phi >= 0 (e.g. Phi = 2*size - capacity); amortised = actual + change in Phi
+# --- Also state ---
+# [ ] worst-case per single operation is still O(n); amortised O(1) is a statement about sequences
+# [ ] space: capacity up to 2x the number of elements, O(n) overall
+# [ ] other examples: hash table rehashing, binary counter increment, stack with multipop
+```
+
+### Checklist: Recursion (`check-recursion`)
+
+Aliases: checklist recursion, tjekliste rekursion, check recursion, rekursion tjek, recursive function, rekursiv funktion
+
+Notes: Recursion questions in prior exams ask for base case, call tree, recurrence and complexity; write all four.
+
+```text
+# --- Structure ---
+# [ ] base case(s) stated and correct, covering every smallest input (n = 0, 1, empty list, null node)
+# [ ] recursive case: each call works on a strictly SMALLER problem (n-1, n/2, a subtree) - say what shrinks
+# [ ] combine step: how results of the sub-calls form the result (sum, max, merge, concatenate)
+# [ ] trust the recursive call (induction): assume it returns the right answer for the smaller input
+# [ ] return value used and returned on every path
+# --- Analysis ---
+# [ ] write the recurrence T(n) = (number of calls) * T(size of each) + cost outside the calls
+# [ ] solve it: unroll, recursion tree or master theorem; give the closed form (Theta)
+# [ ] number of calls vs depth: draw or describe the call tree for a small n (e.g. fib(4))
+# [ ] overlapping subproblems? (fib(n) calls the same values again: T(n) is exponential) -> memoisation / DP
+# [ ] space: call stack depth is extra memory O(depth): O(n) for linear recursion, O(log n) for halving, O(height) in trees
+# [ ] stack overflow risk for deep recursion (e.g. n = 10^6 or an unbalanced tree)
+# --- Variants ---
+# [ ] memoisation: store results in a table keyed by the arguments; each subproblem computed once, time = number of states x work per state
+# [ ] tail recursion: recursive call is the last action; can be turned into a loop (O(1) stack)
+# [ ] mutual/indirect recursion and recursion on data structures: say which part is the "smaller" input
+# [ ] iterative alternative with an explicit stack if depth is a problem
+# [ ] trace a small example by hand (call, arguments, return value) to show the order of calls
+```
+
+### Checklist: Recurrences / master theorem (`check-recurrences`)
+
+Aliases: checklist recurrences, checklist recurrence, tjekliste rekursionsligning, check master theorem, master theorem, mastersætning, recurrence relation, rekursionsligning
+
+Notes: Master theorem form T(n) = a T(n/b) + Theta(n^d) with a >= 1, b > 1. Write a, b, d explicitly.
+
+```text
+# --- Set up ---
+# [ ] write the recurrence with base case: T(n) = a*T(n/b) + f(n), T(1) = Theta(1)
+# [ ] identify a = number of recursive calls, b = factor the input shrinks by, f(n) = work outside the calls (split + combine)
+# [ ] check that the sub-problem sizes really are n/b (halving) and not n-1 (that is a different shape)
+# --- Master theorem (f(n) = Theta(n^d)) ---
+# [ ] compare a with b^d (equivalently d with log_b a)
+# [ ] case a < b^d: work at the root dominates -> T(n) = Theta(n^d)
+# [ ] case a = b^d: every level costs the same -> T(n) = Theta(n^d * log n)
+# [ ] case a > b^d: leaves dominate -> T(n) = Theta(n^(log_b a))
+# [ ] state which case applies and why, with the numbers a, b, d plugged in
+# [ ] standard results: merge sort 2T(n/2)+n = Theta(n log n); binary search T(n/2)+1 = Theta(log n); T(n/2)+n = Theta(n)
+# --- Recursion tree (always works as a check) ---
+# [ ] depth = log_b(n) levels; level i has a^i nodes, each of size n/b^i, so cost per level = a^i * f(n/b^i)
+# [ ] sum the levels: total = sum over i = 0..log_b(n) of the level cost; name the dominating level
+# --- Other methods ---
+# [ ] unrolling for T(n) = T(n-1) + f(n): T(n) = T(0) + sum of f(k); e.g. T(n-1)+n = Theta(n^2), T(n-1)+1 = Theta(n)
+# [ ] T(n) = 2T(n-1) + 1 = Theta(2^n) (master theorem does NOT apply: subproblems are n-1, not n/b)
+# [ ] substitution: guess the bound, prove by induction (base case, hypothesis, step) - state the guess first
+# --- Finish ---
+# [ ] answer as Theta(...) (or O if only an upper bound is shown), plus one line of reasoning
+# [ ] mention space if recursive: stack depth, e.g. O(log n) for halving, O(n) for n-1
+```
+
+### Checklist: Divide and conquer (`check-divide-and-conquer`)
+
+Aliases: checklist divide and conquer, tjekliste del og hersk, check divide and conquer, del og hersk, divide conquer, d&c
+
+Notes: Three steps: divide, conquer (recurse), combine. Complexity follows from the recurrence.
+
+```text
+# --- Structure ---
+# [ ] divide: how the problem is split (halves, around a pivot), and the sizes of the parts
+# [ ] conquer: recursive calls on the parts; base case for size 0/1 solved directly
+# [ ] combine: how sub-solutions are merged (merge in O(n), concatenate, pick max) and its cost
+# [ ] sub-problems are independent (no overlap); overlap means use DP / memoisation instead
+# --- Analysis ---
+# [ ] recurrence T(n) = a*T(n/b) + f(n) written with the concrete a, b, f(n)
+# [ ] solved by master theorem / recursion tree, answer as Theta(...) (see the recurrences checklist)
+# [ ] balanced vs unbalanced split: quicksort best/avg O(n log n), worst O(n^2) when pivot is min or max
+# [ ] space: recursion depth (O(log n) for balanced) plus any temporary arrays (merge sort O(n))
+# --- Details ---
+# [ ] mid index: mid = lo + (hi - lo) / 2 (avoids overflow); say if bounds are inclusive or exclusive
+# [ ] both halves non-empty and strictly smaller, otherwise infinite recursion
+# [ ] example and correctness: base case + induction that merging correct halves gives a correct whole
+# [ ] compare with the iterative/brute-force alternative (why the split saves work: n log n vs n^2)
+```
+
+### Checklist: Greedy algorithms (`check-greedy`)
+
+Aliases: checklist greedy, tjekliste grådig, check greedy, greedy algorithm, grådig algoritme, greedy choice
+
+Notes: Greedy is only correct if you can argue it. If you cannot prove it, say it is a heuristic and give the quality.
+
+```text
+# --- Describe ---
+# [ ] the greedy rule in one sentence: what is chosen at each step and by which criterion (smallest weight, earliest finish)
+# [ ] sorting/priority queue needed to make the choice quickly, and its cost (sorting O(n log n))
+# [ ] algorithm: repeat the choice, discard what became infeasible, stop when done
+# --- Why it is correct ---
+# [ ] greedy-choice property: some optimal solution contains the greedy first choice
+# [ ] optimal substructure: after the choice, the rest is a smaller instance of the same problem and its optimum fits
+# [ ] exchange argument: take an optimal solution, swap in the greedy choice, show it is no worse
+# [ ] known correct examples: Kruskal, Prim, Dijkstra (non-negative weights), Huffman, interval scheduling by earliest finish
+# --- When it fails ---
+# [ ] give a small counterexample if the greedy is not optimal (coin change with coins 1, 3, 4 and amount 6: greedy 4+1+1, optimal 3+3)
+# [ ] 0/1 knapsack: greedy by value/weight is NOT optimal (fractional knapsack: it is)
+# [ ] if no proof is available: state that it gives a feasible but maybe non-optimal answer (approximation/heuristic)
+# --- Complexity ---
+# [ ] time: sorting/priority-queue cost plus one pass, typically O(n log n); space O(n) or O(1)
+# [ ] compare with DP or brute force for the same problem (exact but slower)
+# [ ] edge cases: ties (which one is chosen), empty input, no feasible solution
+```
+
+### Checklist: Dynamic programming (`check-dynamic-programming`)
+
+Aliases: checklist dynamic programming, checklist dp, tjekliste dynamisk programmering, check dp, dynamisk programmering, memoization table
+
+Notes: DP = recurrence + table. Write all six items: state, recurrence, base cases, order, answer, complexity.
+
+```text
+# --- Is DP applicable ---
+# [ ] optimal substructure: the optimum is built from optima of smaller subproblems
+# [ ] overlapping subproblems: the same subproblem is needed many times (otherwise plain divide and conquer)
+# --- Define ---
+# [ ] state: dp[i][j] = exactly what it means in words (e.g. best value using the first i items and capacity j)
+# [ ] recurrence: dp[state] as a min/max/sum over the choices, one case per choice (take / skip, match / mismatch)
+# [ ] base cases: dp[0][*], dp[*][0] values and why; array sizes (n+1) x (W+1) so index 0 exists
+# [ ] fill order: dependencies already computed (increasing i, then j); or top-down recursion with memo table
+# [ ] answer location: dp[n][W] (or max over the table) - say which cell
+# --- Cost ---
+# [ ] time = number of states x work per state (e.g. n*W for knapsack, n*m for LCS / edit distance)
+# [ ] space = table size; can reduce to O(W) or O(m) if only the previous row is needed (but then no reconstruction)
+# [ ] pseudo-polynomial: knapsack O(n*W) is polynomial in the value W, not in its bit length
+# --- Solution and checks ---
+# [ ] reconstruct the solution: backtrack from the answer cell, or store parent/choice pointers
+# [ ] small example: fill the table by hand, show the numbers, mark the path of the answer
+# [ ] compare: memoised recursion (top-down, only needed states) vs bottom-up table (loops, no recursion depth)
+# [ ] compare with the naive recursion: exponential without the table (e.g. fib is O(2^n) vs O(n))
+# [ ] edge cases: empty input, item heavier than capacity, impossible target (infinity as sentinel, check it)
+```
+
+### Checklist: Backtracking (`check-backtracking`)
+
+Aliases: checklist backtracking, tjekliste backtracking, check backtracking, backtrack, systematic search, udtømmende søgning
+
+Notes: Backtracking = depth-first search of the choice tree with undo; worst case is still exponential.
+
+```text
+# --- Structure ---
+# [ ] what a partial solution is (positions placed so far, path so far) and what a complete solution is
+# [ ] the choices at each step (which candidates are tried) and in what order
+# [ ] choose: extend the partial solution; explore: recurse; undo: remove the choice again (restore the state)
+# [ ] base case: solution complete -> record/return it; no choices left -> return (dead end)
+# [ ] is-valid check BEFORE recursing, so invalid branches are cut early (pruning)
+# --- Answer details ---
+# [ ] one solution, all solutions, or the best? how it is returned (bool + output parameter, vector of solutions)
+# [ ] undo restores EXACT state: visited flags, board cells, running sums, path vector pop_back
+# [ ] pass by reference or copy? copying every call adds O(n) per node - state it
+# --- Complexity ---
+# [ ] size of the search tree: e.g. n! permutations, 2^n subsets, up to k^n for k choices over n steps
+# [ ] worst case exponential/factorial (state it); pruning helps in practice, not in the worst-case bound
+# [ ] recursion depth = number of steps n, so stack space O(n) plus the stored solution
+# [ ] cost per node (validity check) multiplied by the number of nodes
+# --- Improvements ---
+# [ ] stronger pruning: constraint checks, bounds (branch and bound), good ordering of choices
+# [ ] if subproblems repeat: memoise / use DP instead
+# [ ] example run on a tiny instance showing a dead end and the backtrack step
+```
+
+### Checklist: Brute force, approximation, heuristics (`check-brute-force-and-heuristics`)
+
+Aliases: checklist heuristic, checklist brute force, tjekliste heuristik, check approximation, brute force, approximation algorithm, heuristik, tilnærmet løsning
+
+Notes: The exams explicitly say an approximate algorithm is better than none. Say clearly that it is approximate.
+
+```text
+# --- Brute force ---
+# [ ] idea: try ALL candidate solutions, check each, keep the best (exhaustive search)
+# [ ] always correct/optimal (if the candidate space is complete), simple to argue
+# [ ] cost = number of candidates x cost of checking one (e.g. 2^n subsets, n! orderings) - state it
+# [ ] usable only for small n; say roughly how large n can be
+# --- Heuristic / approximation ---
+# [ ] state plainly: "this is a heuristic / approximation, it does not guarantee the optimal solution"
+# [ ] the rule used (nearest neighbour, greedy by ratio, local improvement) and why it is sensible
+# [ ] it returns a VALID (feasible) solution - check that all constraints hold
+# [ ] quality: give a concrete example where it is optimal and one where it is not, or a guarantee (within factor 2) if known
+# [ ] running time is polynomial (give it) - the reason for using the heuristic
+# --- Compare ---
+# [ ] relation to exact methods: DP (pseudo-polynomial), backtracking/branch and bound (exponential worst case)
+# [ ] trade-off table: exact = slow and optimal, heuristic = fast and maybe suboptimal
+# [ ] when it is acceptable: huge inputs, NP-hard problems, good-enough answers
+# [ ] mention randomised restarts / local search only if used, with their cost
+```
+
+### Checklist: String searching (`check-string-search`)
+
+Aliases: checklist string search, checklist string matching, tjekliste strengsøgning, check string search, tekstsøgning, pattern matching, kmp, rabin-karp, naive string search
+
+Notes: n = text length, m = pattern length. State both and the output (first match or all matches).
+
+```text
+# --- Definitions ---
+# [ ] text T of length n, pattern P of length m; what is returned (first index, all indices, -1 if none)
+# [ ] match at shift s means T[s..s+m-1] == P; shifts s = 0..n-m
+# --- Naive ---
+# [ ] try every shift, compare left to right, stop at first mismatch
+# [ ] worst case O(n*m): about (n-m+1)*m comparisons, e.g. T = aaaa...a, P = aaab; best case O(n) when the first character mismatches
+# [ ] extra space O(1); no preprocessing
+# --- KMP (Knuth-Morris-Pratt) ---
+# [ ] prefix table (lps/failure function): lps[i] = length of the longest PROPER prefix of P[0..i] that is also a suffix of P[0..i]
+# [ ] build the table by hand for the given pattern and show it (e.g. ababc: 0 0 1 2 0)
+# [ ] on mismatch the pattern shifts using lps and the text pointer never moves back
+# [ ] time O(n + m): table O(m), search O(n); space O(m); worst case equal to best, no bad input
+# --- Rabin-Karp ---
+# [ ] compare hash of the pattern with a rolling hash of each text window; on equal hashes verify character by character
+# [ ] rolling hash updates in O(1): remove the leading character, shift, add the new one (modulo a prime q)
+# [ ] expected/average O(n + m); worst case O(n*m) when many hash collisions (spurious hits)
+# [ ] good for multiple patterns of equal length (compare against a set of hashes)
+# --- Compare ---
+# [ ] naive simple, KMP guaranteed linear, Rabin-Karp simple + fast on average; say which you choose and why
+# [ ] edge cases: m > n (no match), empty pattern, overlapping matches, repeated characters
+```
+
+### Checklist: NP and hardness (brief) (`check-np-and-hardness`)
+
+Aliases: checklist np, tjekliste np, check np, np-complete, np-hard, p vs np, np-komplet, intractable
+
+Notes: Keep it short: definitions, consequence for algorithm choice, what to offer instead of an exact algorithm.
+
+```text
+# --- Definitions ---
+# [ ] P: decision problems solvable in polynomial time O(n^k) by a deterministic algorithm
+# [ ] NP: decision problems where a proposed solution (certificate) can be VERIFIED in polynomial time
+# [ ] P is a subset of NP; whether P = NP is open (it is NOT known that NP means "not polynomial")
+# [ ] NP-hard: at least as hard as every problem in NP; NP-complete: in NP AND NP-hard
+# [ ] reduction: if problem A reduces to B in polynomial time and B is easy, then A is easy (and the reverse for hardness)
+# --- Examples ---
+# [ ] NP-complete: SAT, travelling salesman (decision version), Hamiltonian cycle, subset sum, 0/1 knapsack (decision), graph colouring
+# [ ] in P: shortest path (Dijkstra), MST, sorting, matching in text
+# --- Consequences for your answer ---
+# [ ] no known polynomial algorithm for NP-complete problems; best exact algorithms are exponential in the worst case
+# [ ] exact options: brute force, backtracking / branch and bound, DP (e.g. TSP in O(n^2 * 2^n), knapsack O(n*W) pseudo-polynomial)
+# [ ] practical options: heuristic/approximation - say it is not guaranteed optimal and how good it is
+# [ ] state the input size n and the exponential cost (2^n, n!) when you give a brute-force complexity
+# [ ] do not claim a polynomial algorithm unless you can prove it; a wrong claim costs more than an honest heuristic
+```
+
+### Checklist: Array and dynamic array (`check-array-dynamic-array`)
+
+Aliases: checklist array, tjekliste array, check array, checklist dynamic array, tjekliste dynamisk array, vector, std::vector, tabel, dynamisk tabel
+
+Notes: After answering about arrays / std::vector: costs, capacity vs size, amortised push_back.
+
+```text
+# --- Definition ---
+# [ ] array: contiguous block of memory, fixed capacity; elements of the same type; 0-based index
+# [ ] dynamic array (std::vector): array + size + capacity; grows when size == capacity
+# --- Operation costs (state each) ---
+# [ ] access/assign a[i]: O(1) (address = base + i * element size)
+# [ ] search unsorted: O(n); search sorted with binary search: O(log n)
+# [ ] insert/erase at index i: shift n - i elements: O(n) worst, O(1) at the end
+# [ ] insert/erase at the front: O(n) (everything shifts)
+# [ ] push_back / pop_back: O(1) amortised, O(n) worst for the single push that triggers a resize
+# --- Growth (dynamic array) ---
+# [ ] size = used elements, capacity = allocated slots; size <= capacity
+# [ ] resize: allocate new array, copy all n elements, free the old one: O(n)
+# [ ] doubling capacity => n pushes cost O(n) in total (copies 1+2+4+...+n < 2n) => amortised O(1)
+# [ ] growing by a constant (+10) instead of doubling gives O(n) amortised per push: say why doubling is used
+# [ ] iterators/pointers into the vector are invalidated by a resize
+# --- Memory ---
+# [ ] contiguous memory => cache friendly, fast sequential scans
+# [ ] space O(n); up to O(n) unused capacity (wasted slots)
+# [ ] fixed array: size must be known in advance, overflow if exceeded; check index bounds (0..n-1)
+# --- Edge cases ---
+# [ ] empty array (size 0), one element, insert into a full array, erase from an empty array
+```
+
+### Checklist: Linked list (`check-linked-list`)
+
+Aliases: checklist linked list, tjekliste linked list, check linked list, tjekliste haegtet liste, hægtet liste, enkeltlinket liste, dobbeltlinket liste, linked list, singly linked, doubly linked
+
+Notes: After answering about linked lists: type, head/tail, op costs, pointer order, edge cases, leaks.
+
+```text
+# --- Type and structure ---
+# [ ] state: singly linked (next only) or doubly linked (next and prev)? circular?
+# [ ] node = value + next (+ prev); list keeps head, optionally tail and size
+# [ ] last node has next == null (and head.prev == null for doubly)
+# --- Operation costs (singly, head only / with tail / doubly with tail) ---
+# [ ] insert at front: O(1)
+# [ ] insert at back: O(n) with head only, O(1) with tail pointer
+# [ ] delete at front: O(1)
+# [ ] delete at back: O(n) singly (need the predecessor), O(1) doubly with tail
+# [ ] find / access element i: O(n); no random access, no O(1) index
+# [ ] find last element: O(n) without tail pointer, O(1) with tail
+# [ ] insert/delete in the middle: O(1) once the node is located, but locating it is O(n)
+# [ ] space O(n): one extra pointer per node (two for doubly), nodes scattered in memory (poor cache use)
+# --- Pointer updates ---
+# [ ] order matters: set new.next first, then redirect the old pointer, else the rest of the list is lost
+# [ ] delete: keep a pointer to the removed node, relink neighbours, then free/delete it
+# [ ] update head when inserting/deleting at the front, update tail when inserting/deleting at the back
+# [ ] doubly: update BOTH next and prev of both neighbours
+# --- Edge cases ---
+# [ ] empty list (head == null), one node (head == tail), delete the only node, delete a missing value
+# [ ] size bookkeeping: size++ on insert, size-- on delete (or say size is computed in O(n))
+# --- C++ ---
+# [ ] memory: every new needs a delete; destructor frees all nodes; no dangling pointer after delete
+```
+
+### Checklist: Stack, queue and deque (`check-stack-queue-deque`)
+
+Aliases: checklist stack, checklist queue, tjekliste stak, tjekliste koe, check stack queue, stak, kø, dobbeltkø, deque, lifo, fifo, circular buffer, cirkulær buffer
+
+Notes: After answering about stack/queue/deque: ordering, O(1) ops, implementation, wrap-around, errors.
+
+```text
+# --- Definition ---
+# [ ] stack = LIFO: push, pop, top/peek, isEmpty (last in, first out)
+# [ ] queue = FIFO: enqueue (at back), dequeue (from front), front/peek, isEmpty (first in, first out)
+# [ ] deque = insert/remove at BOTH ends in O(1)
+# --- Complexity ---
+# [ ] all main operations O(1) (push/pop/top, enqueue/dequeue/front); say worst case or amortised
+# [ ] space O(n) for n stored elements
+# [ ] dynamic array based: amortised O(1) when it must grow (resize O(n) occasionally)
+# --- Implementation ---
+# [ ] stack: array with top index, or linked list with push/pop at the head
+# [ ] queue with linked list: head = front (dequeue), tail = back (enqueue); both O(1) only with a tail pointer
+# [ ] queue with plain array: dequeue by shifting is O(n): avoid, use a circular buffer
+# --- Circular buffer ---
+# [ ] indices wrap: next = (i + 1) mod capacity
+# [ ] full vs empty look the same (front == back): keep a count, or leave one slot unused
+# [ ] state which you use; full when count == capacity, empty when count == 0
+# --- Errors and edge cases ---
+# [ ] underflow: pop/dequeue/top on an empty structure; handle it (error/exception/return false)
+# [ ] overflow: push/enqueue into a full fixed-size array
+# [ ] one element: front and back are the same element
+# --- Use ---
+# [ ] mention a use fitting the task: call stack, undo, DFS, parenthesis matching (stack); BFS, scheduling (queue)
+```
+
+### Checklist: ADT: list, set, map (`check-adt-list-set-map`)
+
+Aliases: checklist adt, tjekliste adt, check adt, abstract data type, abstrakt datatype, list set map, checklist list, tjekliste liste
+
+Notes: After answering ADT questions: separate interface from implementation and give a cost table.
+
+```text
+# --- ADT vs implementation ---
+# [ ] ADT = set of operations and their behaviour (interface), not how they are stored
+# [ ] implementation = the concrete data structure chosen (array, linked list, hash table, BST) and its costs
+# [ ] say which implementation you assume, since the costs depend on it
+# --- List (sequence, order and duplicates matter) ---
+# [ ] ops: get(i), set(i), insert(i, x), remove(i), size, add at end
+# [ ] array-based: get O(1), insert/remove in the middle O(n), add at end amortised O(1)
+# [ ] linked-based: get(i) O(n), insert/remove at a known node O(1), front O(1)
+# --- Set (no duplicates, no index) ---
+# [ ] ops: insert, erase, contains, size; inserting an existing element changes nothing
+# [ ] hash table: expected O(1), worst O(n), unordered
+# [ ] balanced BST (AVL/red-black): O(log n) worst, keeps sorted order, supports min/max/range
+# --- Map / dictionary (unique key -> value) ---
+# [ ] ops: put(key, value), get(key), erase(key), contains(key); put on an existing key overwrites the value
+# [ ] keys unique, values may repeat; same costs as set (hash: expected O(1); balanced tree: O(log n))
+# --- Cost table ---
+# [ ] give a table: structure x operation (search, insert, delete, min, iterate sorted) with O(...) per cell
+# [ ] space O(n) for all of them
+# [ ] justify the choice for the problem in the task (needs order? needs fast lookup only?)
+```
+
+### Checklist: Hash table (`check-hash-table`)
+
+Aliases: checklist hash table, tjekliste hashtabel, check hashing, check hash, hash tabel, hashtabel, hashing, hashfunktion, hash function, load factor, fyldningsgrad
+
+Notes: After answering about hash tables: hash function, load factor, rehash, expected vs worst case.
+
+```text
+# --- Structure ---
+# [ ] table of m buckets/slots, hash function h(key) -> 0..m-1 (e.g. h(k) = k mod m)
+# [ ] state key type and how it is turned into an integer first (string: polynomial/sum of characters)
+# --- Hash function properties ---
+# [ ] deterministic: equal keys ALWAYS give the same hash
+# [ ] fast to compute, O(1) for small keys (O(length) for strings)
+# [ ] spreads keys uniformly over the slots (simple uniform hashing assumption) to avoid collisions
+# [ ] table size m: prime (or not a power of 2 with k mod m) to avoid patterns in the keys
+# --- Keys ---
+# [ ] key equality (==) must be consistent with the hash: a == b implies h(a) == h(b)
+# [ ] reverse does not hold: different keys may collide, so always compare the keys after hashing
+# [ ] keys must not change while stored in the table
+# --- Load factor and rehashing ---
+# [ ] load factor alpha = n / m (stored elements / slots)
+# [ ] when alpha passes a limit, rehash: allocate bigger table (about 2m), reinsert every element with the new h
+# [ ] rehash costs O(n) but is rare, so insert stays O(1) amortised
+# [ ] you cannot just copy the old array: the hash depends on m
+# --- Complexity ---
+# [ ] insert, find, erase: O(1) expected/average, with good hash and constant load factor
+# [ ] worst case O(n): all keys collide in one slot (bad hash or adversarial keys)
+# [ ] space O(m + n), no useful ordering (no sorted iteration, min/max O(n))
+# [ ] collision handling stated (chaining or open addressing) - see check-hash-collisions
+```
+
+### Checklist: Hash collisions (`check-hash-collisions`)
+
+Aliases: checklist collisions, tjekliste kollisioner, check collisions, check hash collisions, kollision, kollisionshaandtering, chaining, open addressing, linear probing, tombstone, double hashing
+
+Notes: After answering about collisions: chaining vs open addressing, probe sequences, deletion, load limits.
+
+```text
+# --- Collision ---
+# [ ] collision = two different keys with the same h(key); unavoidable when n > m (pigeonhole)
+# --- Separate chaining ---
+# [ ] each slot holds a list (linked list) of the keys with that hash
+# [ ] insert O(1) at the front; find/erase walk the chain: expected O(1 + alpha), worst O(n)
+# [ ] alpha = n/m may exceed 1; table never becomes full
+# [ ] erase: simply remove the node from the list
+# --- Open addressing (all elements in the table itself) ---
+# [ ] probe sequence h(k, 0), h(k, 1), ...: until an empty slot (insert) or the key (find) is found
+# [ ] linear: (h(k) + i) mod m; primary clustering = long runs of filled slots grow
+# [ ] quadratic: (h(k) + c1*i + c2*i^2) mod m; no primary clustering, but secondary clustering (same start = same sequence)
+# [ ] double hashing: (h1(k) + i*h2(k)) mod m; h2(k) never 0 and coprime to m (e.g. m prime); least clustering
+# [ ] requires n <= m, so alpha < 1; keep alpha below about 0.5-0.7, otherwise probes get long and rehash
+# [ ] quadratic may miss slots: it needs m prime and alpha < 0.5 to guarantee an empty slot is found
+# --- Deletion in open addressing ---
+# [ ] never just empty the slot: it would break the probe sequence of other keys
+# [ ] mark it as deleted (tombstone): find continues past it, insert may reuse it
+# [ ] many tombstones slow find: rehash to clean up
+# --- Complexity ---
+# [ ] expected O(1) for insert/find/erase at constant alpha; worst case O(n)
+# [ ] compare: chaining = simple deletion, extra pointers; open addressing = cache friendly, needs low alpha
+```
+
+### Checklist: Set and dictionary (`check-set-dictionary`)
+
+Aliases: checklist set, checklist dictionary, tjekliste mængde, tjekliste ordbog, check set, check map, dictionary, ordbog, unordered_map, unordered_set, std::map
+
+Notes: After answering about set/dictionary: uniqueness, operations, hash vs tree implementation.
+
+```text
+# --- Definition ---
+# [ ] set: collection of UNIQUE elements, no order/index; dictionary (map): unique KEY -> value
+# [ ] operations: insert/put, find/get, erase, contains/exists, size (and iteration)
+# --- Behaviour (state it) ---
+# [ ] inserting an existing element/key: set unchanged / map overwrites the value (or rejects: say which)
+# [ ] get of a missing key: error, null, or default value (say which)
+# [ ] keys must be comparable (tree) or hashable with consistent equality (hash)
+# --- Implementation choice ---
+# [ ] hash table (unordered_set/unordered_map): expected O(1) insert/find/erase, worst O(n), no order
+# [ ] balanced BST (set/map in C++): O(log n) worst case for all operations, sorted iteration, min/max, range queries
+# [ ] unsorted array/list: O(n) find; sorted array: O(log n) find but O(n) insert
+# [ ] space O(n)
+# --- Use in answers ---
+# [ ] counting frequencies, removing duplicates, fast membership tests: mention why the structure fits
+# [ ] set operations (union, intersection) on hash sets: O(n + m) expected
+```
+
+### Checklist: Sorting in general (`check-sorting-general`)
+
+Aliases: checklist sorting, tjekliste sortering, check sorting, check sort, sortering, sorteringsalgoritme, stable sort, stabil sortering, in place, comparison sort lower bound
+
+Notes: After answering about sorting algorithms: complexities, stability, in-place, lower bound.
+
+```text
+# --- Problem and assumptions ---
+# [ ] input/output: rearrange n elements so that a[0] <= a[1] <= ... <= a[n-1] (state key type, order)
+# [ ] state whether duplicates may occur
+# --- Complexity (give best / average / worst, time AND extra space) ---
+# [ ] time for each case, not just one; justify with comparisons or a recurrence
+# [ ] extra space: O(1) in place, O(log n) recursion stack, O(n) auxiliary array
+# --- Properties ---
+# [ ] stable: equal keys keep their original relative order (needed when sorting by several keys)
+# [ ] in place: only O(1) (or O(log n) stack) extra memory besides the input
+# [ ] adaptive: faster on nearly sorted input (insertion sort O(n) when sorted)
+# [ ] comparison-based: only compares elements with <; does not use key values as indices
+# --- Lower bound ---
+# [ ] every comparison sort needs Omega(n log n) comparisons in the worst case (decision tree has n! leaves, height >= log2(n!))
+# [ ] so merge sort and heap sort are asymptotically optimal; counting/radix escape the bound by not comparing
+# --- Choice ---
+# [ ] justify the algorithm against the task: size n, nearly sorted?, memory limit, stability needed?
+# [ ] check edge cases: empty array, one element, all equal, already sorted, reverse sorted
+```
+
+### Checklist: Quicksort (`check-quicksort`)
+
+Aliases: checklist quicksort, tjekliste quicksort, check quicksort, hurtigsortering, quick sort, partition, pivot, check quick sort
+
+Notes: After answering about quicksort: pivot, partition scheme, worst case, recursion depth, duplicates.
+
+```text
+# --- Idea ---
+# [ ] divide and conquer: choose pivot, partition so left <= pivot <= right, recurse on both parts
+# [ ] after partition the pivot is in its FINAL position; there is no merge step
+# [ ] base case: lo >= hi (empty or one element)
+# --- Partition ---
+# [ ] state the scheme (Lomuto: one scan, pivot last; Hoare: two pointers from the ends) and what it returns
+# [ ] partition is O(n) comparisons and in place; invariant: elements before i are <= pivot
+# --- Pivot choice ---
+# [ ] first/last element: simple, but O(n^2) on sorted/reverse sorted input (one part is empty each time)
+# [ ] median-of-three, random pivot, or true median: avoids the sorted-input worst case
+# --- Complexity ---
+# [ ] best/average O(n log n): balanced split, recurrence T(n) = 2T(n/2) + O(n)
+# [ ] worst O(n^2): T(n) = T(n-1) + O(n); occurs with a bad pivot every time (sorted input and first/last pivot)
+# [ ] random pivot: expected O(n log n) for every input
+# --- Space and stability ---
+# [ ] extra space = recursion stack: O(log n) average, O(n) worst; O(log n) guaranteed if recursing on the smaller part first
+# [ ] in place (no auxiliary array); NOT stable (partition swaps distant elements)
+# --- Duplicates ---
+# [ ] many equal keys: Lomuto with <= pivot gives O(n^2) on all-equal input; use 3-way partition (<, ==, >)
+# [ ] edge cases: empty, one element, all equal, sorted
+```
+
+### Checklist: Mergesort (`check-mergesort`)
+
+Aliases: checklist mergesort, tjekliste mergesort, check mergesort, flettesortering, merge sort, merge, fletning, check merge sort
+
+Notes: After answering about merge sort: merge step, extra space, stability, recurrence, depth.
+
+```text
+# --- Idea ---
+# [ ] divide and conquer: split in two halves, sort each recursively, merge the sorted halves
+# [ ] base case: size 0 or 1 is already sorted (lo >= hi)
+# --- Merge step ---
+# [ ] merges two sorted sequences with two indices, always taking the smaller front element: O(n) for n elements in total
+# [ ] on ties take the element from the LEFT part first: this makes it stable
+# [ ] after one part is exhausted, copy the rest of the other part
+# [ ] result is copied back into the original array range
+# --- Complexity ---
+# [ ] recurrence T(n) = 2T(n/2) + O(n) => O(n log n) (log n levels, O(n) work per level)
+# [ ] best, average and worst are all O(n log n): not adaptive (the plain version)
+# [ ] extra space O(n) for the temporary array (+ O(log n) recursion stack); NOT in place
+# [ ] linked list version: merge needs O(1) extra space, no array copying
+# --- Properties ---
+# [ ] stable (with left-first on ties)
+# [ ] good for external sorting (sequential access) and for linked lists
+# [ ] compare with quicksort: guaranteed O(n log n) but uses O(n) memory
+```
+
+### Checklist: Heapsort (`check-heapsort`)
+
+Aliases: checklist heapsort, tjekliste heapsort, check heapsort, heap sort, bunke sortering, heapsortering
+
+Notes: After answering about heapsort: build-heap O(n), n extractions, in place, not stable.
+
+```text
+# --- Algorithm ---
+# [ ] 1. build a max-heap from the array in place (bottom-up, sift down from n/2 - 1 to 0)
+# [ ] 2. repeat n - 1 times: swap root (max) with the last heap element, shrink heap size by 1, sift down the root
+# [ ] max-heap gives ascending order: the maximum is placed at the end of the array
+# [ ] state the index formulas used (0-based: children 2i+1 and 2i+2, parent (i-1)/2)
+# --- Complexity ---
+# [ ] build-heap O(n) (not O(n log n)): most nodes are near the leaves
+# [ ] n extractions, each sift-down O(log n) => O(n log n)
+# [ ] total O(n log n) in best, average AND worst case
+# [ ] extra space O(1): in place, no recursion needed (iterative sift-down)
+# --- Properties ---
+# [ ] NOT stable (swaps with the root move equal elements across each other)
+# [ ] not adaptive; cache unfriendly compared to quicksort in practice
+# [ ] edge cases: n <= 1, all equal, sorted input
+```
+
+### Checklist: Simple sorts (`check-simple-sorts`)
+
+Aliases: checklist bubble sort, checklist insertion sort, checklist selection sort, tjekliste simple sorteringer, check simple sorts, bubblesort, insertion sort, selection sort, cocktail sort, indsættelsessortering, udvalgssortering, boblesortering
+
+Notes: After answering about bubble/insertion/selection/cocktail sort: O(n^2), best case, swaps, stability.
+
+```text
+# --- All four ---
+# [ ] worst and average O(n^2) comparisons; extra space O(1) (in place)
+# [ ] state number of comparisons AND swaps/moves, not only one
+# --- Bubble sort ---
+# [ ] repeatedly swaps adjacent out-of-order pairs; after pass k the k largest are in place
+# [ ] best case O(n) ONLY with an early exit (flag: no swap in a pass => sorted); otherwise always O(n^2)
+# [ ] stable (swap only when strictly greater); up to n(n-1)/2 swaps
+# --- Cocktail shaker sort ---
+# [ ] bubble sort in both directions alternately (forward pass then backward pass)
+# [ ] same O(n^2) worst case, O(n) best with the flag; stable; helps when small elements are at the end
+# --- Insertion sort ---
+# [ ] insert a[i] into the sorted prefix a[0..i-1] by shifting larger elements right
+# [ ] best O(n) (already sorted), worst O(n^2) (reverse sorted); number of shifts = number of inversions
+# [ ] stable (stop at element <= key); adaptive; good for small or nearly sorted input
+# --- Selection sort ---
+# [ ] find the minimum of the unsorted part, swap it to position i
+# [ ] always Theta(n^2) comparisons (also on sorted input), but at most n - 1 swaps
+# [ ] NOT stable in the swap version; not adaptive
+# --- Compare ---
+# [ ] all four are too slow for large n; O(n log n) algorithms win from some n on
+```
+
+### Checklist: Counting, radix and bucket sort (`check-linear-time-sorts`)
+
+Aliases: checklist counting sort, checklist radix sort, checklist bucket sort, tjekliste taellesortering, check linear time sort, radix sort, bucket sort, counting sort, tællesortering, ciffersortering, linear sorting
+
+Notes: After answering about counting/radix/bucket sort: key assumptions, k and d in the cost, stability.
+
+```text
+# --- Why they beat n log n ---
+# [ ] they do NOT compare elements, so the Omega(n log n) comparison bound does not apply
+# [ ] they need assumptions about the keys: say them explicitly
+# --- Counting sort ---
+# [ ] assumes integer keys in a known range 0..k-1 (k = number of possible key values)
+# [ ] steps: count occurrences, prefix sums (cumulative counts = end positions), place elements in an output array
+# [ ] place elements from the BACK of the input to make it stable
+# [ ] time O(n + k), extra space O(n + k); good only if k is O(n); not in place
+# --- Radix sort (LSD) ---
+# [ ] sorts digit by digit from the least significant, using a STABLE sort per digit (counting sort)
+# [ ] d = number of digits, base/range per digit = k: time O(d * (n + k)), space O(n + k)
+# [ ] correctness depends on the stability of the digit sort
+# [ ] fixed-length keys (pad shorter ones); for integers up to n^c use base n: O(c * n)
+# --- Bucket sort ---
+# [ ] assumes keys roughly uniformly distributed over a known interval (e.g. [0, 1))
+# [ ] distribute n elements into n buckets, sort each bucket (insertion sort), concatenate in order
+# [ ] expected time O(n), worst case O(n^2) (all in one bucket) or O(n log n) with a better bucket sort
+# [ ] stable if the bucket sort is stable and insertion order is kept
+# --- State ---
+# [ ] when these are NOT applicable: arbitrary comparable objects, huge key range, real numbers without bound
+```
+
+### Checklist: Binary heap (`check-heap`)
+
+Aliases: checklist heap, tjekliste heap, check heap, bunke, binær heap, binary heap, min heap, max heap, minheap, maxheap, sift up, sift down
+
+Notes: After answering about heaps: shape + order property, index formulas, sift costs, build-heap O(n).
+
+```text
+# --- Definition (both properties) ---
+# [ ] shape property: complete binary tree, all levels full except the last, which is filled from the LEFT
+# [ ] order property: min-heap: parent <= both children; max-heap: parent >= both children
+# [ ] state min or max heap; the root is the minimum (min-heap) / maximum (max-heap)
+# [ ] NOT a search tree: no order between siblings or left and right subtree
+# --- Array representation ---
+# [ ] stored in an array without pointers, level by level
+# [ ] 0-based: parent (i-1)/2, left 2i+1, right 2i+2; 1-based: parent i/2, left 2i, right 2i+1
+# [ ] n elements: height floor(log2 n) edges; leaves are indices n/2 .. n-1
+# --- Operations ---
+# [ ] peek min/max: O(1) (root)
+# [ ] insert: put at the end (index n), sift up while smaller than parent: O(log n)
+# [ ] extract: take the root, move the last element to the root, sift down (swap with the SMALLER child in a min-heap): O(log n)
+# [ ] sift down stops when no child is smaller or at a leaf; check that the right child exists
+# [ ] build-heap: sift down from n/2 - 1 down to 0: O(n), NOT O(n log n) (sum of h / 2^h converges)
+# [ ] searching for an arbitrary value: O(n)
+# --- Details to state ---
+# [ ] duplicates allowed; ties between equal values are fine for the order property
+# [ ] space O(n); heap sort = build-heap + n extractions = O(n log n)
+# [ ] draw both the tree and the array if asked; show every swap in sift steps
+```
+
+### Checklist: Priority queue (`check-priority-queue`)
+
+Aliases: checklist priority queue, tjekliste prioritetskø, check priority queue, check pq, prioritetskø, prioritetskoe, pq, decrease key, extract min
+
+Notes: After answering about priority queues: ADT ops, implementation cost table, decrease-key.
+
+```text
+# --- ADT ---
+# [ ] operations: insert(item, priority), peek/find-min, extract-min (remove highest priority), isEmpty, size
+# [ ] state min-PQ or max-PQ; what happens on equal priorities (order not guaranteed, not FIFO)
+# [ ] optional: decrease-key / change-priority, remove
+# --- Implementations compared (insert / extract-min / peek) ---
+# [ ] unsorted array/list: insert O(1), extract-min O(n), peek O(n)
+# [ ] sorted array: insert O(n), extract-min O(1) if the minimum is at the end (O(n) at the front), peek O(1)
+# [ ] sorted linked list: insert O(n), extract-min O(1), peek O(1)
+# [ ] binary heap: insert O(log n), extract-min O(log n), peek O(1); build from n items O(n)
+# [ ] n inserts + n extractions: unsorted/sorted O(n^2), heap O(n log n)
+# --- Decrease-key ---
+# [ ] heap: change the priority at a known position, then sift up: O(log n)
+# [ ] needs a handle or index map (item -> heap index), otherwise finding the item costs O(n)
+# [ ] Fibonacci heap: amortised O(1) decrease-key (mention only if relevant)
+# --- Use ---
+# [ ] Dijkstra, Prim, scheduling, heap sort, merging sorted lists: name the use and the operations it needs
+# [ ] space O(n)
+```
+
+### Checklist: Tree terminology (`check-tree-terminology`)
+
+Aliases: checklist tree, tjekliste træ, check tree terms, tree terminology, træ terminologi, height of a tree, højde, dybde, full complete perfect, balanced tree
+
+Notes: After answering with tree terms: exact definitions, height convention, node-count bounds.
+
+```text
+# --- Basic terms ---
+# [ ] root = node without parent; leaf = node without children; internal node = has at least one child
+# [ ] parent, child, sibling, ancestor, descendant; subtree of v = v and all its descendants
+# [ ] degree of a node = number of children; binary tree: every node has at most 2 children (left, right)
+# --- Measures (state the convention) ---
+# [ ] depth of a node = number of EDGES from the root (root depth 0); level = depth (+1 if levels start at 1)
+# [ ] height of a node = edges on the longest path down to a leaf (leaf height 0)
+# [ ] height of the tree = height of the root; single node = 0; empty tree = -1 (state it)
+# [ ] n nodes have n - 1 edges
+# --- Shapes of binary trees ---
+# [ ] full (proper): every node has 0 or 2 children; leaves = internal nodes + 1
+# [ ] perfect: all internal nodes have 2 children and all leaves have the same depth; n = 2^(h+1) - 1
+# [ ] complete: all levels full except possibly the last, which is filled from the left (heap shape)
+# [ ] balanced: heights of subtrees differ little (AVL: left/right height difference <= 1 at EVERY node)
+# [ ] degenerate: every node has one child (like a linked list), height n - 1
+# --- Bounds for a binary tree of height h and n nodes ---
+# [ ] at most 2^k nodes on level k; at most 2^(h+1) - 1 nodes in total; at most 2^h leaves
+# [ ] at least h + 1 nodes (a path)
+# [ ] therefore log2(n+1) - 1 <= h <= n - 1; min height floor(log2 n) is reached by a complete tree
+# [ ] give a small drawing of each shape if the answer is about differences
+```
+
+### Checklist: Binary search tree (`check-binary-search-tree`)
+
+Aliases: checklist bst, checklist binary search tree, tjekliste binært søgetræ, check bst, binært søgetræ, bst, binary search tree, soegetrae, check search tree
+
+Notes: After answering about BSTs: invariant for whole subtrees, duplicates, O(h), degenerate case.
+
+```text
+# --- Invariant ---
+# [ ] for EVERY node: all keys in the left subtree < key < all keys in the right subtree (the whole subtree, not just the children)
+# [ ] state the duplicate policy: not allowed, or equal keys go to the right (or a count in the node)
+# [ ] in-order traversal visits the keys in sorted order
+# --- Operations (iterative or recursive, say which) ---
+# [ ] search: compare, go left if smaller, right if larger, stop at null (not found) or equal: O(h)
+# [ ] insert: search down to a null link and attach the new leaf there: O(h); new nodes are always leaves
+# [ ] min = leftmost node, max = rightmost node: O(h)
+# [ ] successor: min of the right subtree; if none, the lowest ancestor whose left subtree contains the node; predecessor symmetric
+# [ ] delete: three cases, see check-bst-delete
+# --- Complexity ---
+# [ ] all operations O(h), where h = height of the tree
+# [ ] balanced (h = O(log n)): O(log n); degenerate (h = n - 1): O(n)
+# [ ] degenerate tree arises from inserting already sorted or reverse sorted keys (also nearly sorted)
+# [ ] random insertion order gives expected height O(log n)
+# [ ] space O(n) (two pointers per node)
+# --- Remedy and edge cases ---
+# [ ] self-balancing trees (AVL, red-black) keep h = O(log n) with rotations
+# [ ] empty tree (root == null), one node, key not found, insert into empty tree changes the root
+# [ ] sorting with a BST (insert all, in-order): O(n log n) if balanced, O(n^2) worst
+```
+
+### Checklist: BST delete (`check-bst-delete`)
+
+Aliases: checklist bst delete, tjekliste bst slet, check bst delete, delete node in bst, slet knude, fjern knude binært søgetræ, bst remove, tree deletion
+
+Notes: After answering BST deletion: three cases, which replacement you use, parent pointers, redraw.
+
+```text
+# --- First ---
+# [ ] search for the node first; if the key is not found, nothing is deleted (state it)
+# --- The three cases ---
+# [ ] case 1, leaf: remove it (set the parent link to null)
+# [ ] case 2, one child: replace the node by its child (link the parent directly to the child)
+# [ ] case 3, two children: copy the in-order successor (min of right subtree) OR predecessor (max of left) into the node
+# [ ] then delete that successor/predecessor node from its old place
+# [ ] the successor/predecessor has at most one child, so deleting it is case 1 or 2
+# [ ] STATE explicitly whether you use successor or predecessor (the drawn result differs)
+# --- Pointer details ---
+# [ ] update the parent's left/right pointer (or the root) to the replacement
+# [ ] deleting the root: the tree root pointer changes
+# [ ] successor is a direct child of the node (right child has no left child): relink the right child's subtree correctly
+# [ ] C++: delete/free the removed node; do not use it afterwards
+# --- Result and cost ---
+# [ ] draw the tree AFTER the deletion; check that the BST invariant still holds
+# [ ] state the new height (may decrease or stay the same); the tree is not rebalanced (plain BST)
+# [ ] complexity O(h): O(log n) balanced, O(n) worst case
+# [ ] AVL: after deleting, rebalance on the path back to the root (see check-avl-tree)
+```
+
+### Checklist: Tree traversals (`check-tree-traversals`)
+
+Aliases: checklist traversal, tjekliste gennemløb, check traversal, tree traversal, inorder, preorder, postorder, level order, gennemløb af træ, in-order, pre-order, post-order
+
+Notes: After answering about traversals: orders, the result for the drawn tree, structure used, costs.
+
+```text
+# --- Definitions (binary tree) ---
+# [ ] preorder: visit node, then left subtree, then right subtree (root first)
+# [ ] inorder: left subtree, node, right subtree (in a BST: sorted order)
+# [ ] postorder: left subtree, right subtree, node (root last; children before parent)
+# [ ] level order: level by level, left to right (breadth-first), uses a queue
+# --- Result ---
+# [ ] write the actual sequence for the tree in the task, node by node
+# [ ] check that the sequence has exactly n nodes and that no node is repeated or missed
+# [ ] preorder starts with the root, postorder ends with the root: sanity check
+# --- Implementation ---
+# [ ] recursive for pre/in/post: base case node == null, then the three steps in the right order
+# [ ] iterative: explicit stack (DFS-like orders), queue for level order
+# [ ] say what visit does (print, count, collect into a list)
+# --- Complexity ---
+# [ ] time O(n): every node visited exactly once, O(1) work per node
+# [ ] space O(h) for the recursion stack / explicit stack (O(log n) balanced, O(n) degenerate)
+# [ ] level order: queue holds up to one level: O(width), up to O(n)
+# --- Use ---
+# [ ] inorder = sorted output of a BST; postorder = delete a tree / compute heights; preorder = copy a tree
+```
+
+### Checklist: AVL tree (`check-avl-tree`)
+
+Aliases: checklist avl, tjekliste avl, check avl, avl tree, avl træ, rotation, rotate, balance factor, balancefaktor, self-balancing, selvbalancerende
+
+Notes: After answering about AVL trees: balance factor, 4 cases, rotations, heights, costs.
+
+```text
+# --- Definition ---
+# [ ] AVL tree = BST where at EVERY node the heights of the left and right subtree differ by at most 1
+# [ ] balance factor = height(left) - height(right) (state the sign convention); allowed values -1, 0, +1
+# [ ] height of an empty subtree = -1 (leaf = 0); state your convention
+# --- Insertion ---
+# [ ] insert like in a BST, then walk back up and update heights / balance factors
+# [ ] first node with balance factor +-2 is fixed; the others on the path are fine afterwards
+# [ ] insertion needs at most ONE single or double rotation, then the whole tree is balanced
+# --- The four cases (z = lowest unbalanced node) ---
+# [ ] left-left (BF +2, left child BF +1 or 0): single RIGHT rotation at z
+# [ ] right-right (BF -2, right child BF -1 or 0): single LEFT rotation at z
+# [ ] left-right (BF +2, left child BF -1): left rotation at the left child, then right rotation at z
+# [ ] right-left (BF -2, right child BF +1): right rotation at the right child, then left rotation at z
+# --- Rotation ---
+# [ ] right rotation at z: left child y becomes the root, z becomes y's right child, y's old right subtree becomes z's left subtree
+# [ ] left rotation is the mirror image; O(1) pointer changes; the in-order sequence stays the same
+# [ ] update heights bottom-up after rotating (the lower node first); update the parent's pointer to the new subtree root
+# --- Deletion ---
+# [ ] delete like in a BST, then rebalance from the deleted position up to the root
+# [ ] deletion may need a rotation at every level: up to O(log n) rotations
+# --- Complexity ---
+# [ ] height is O(log n): minimal nodes N(h) = N(h-1) + N(h-2) + 1 (Fibonacci-like), so h < 1.44 log2(n + 2)
+# [ ] search, insert, delete: O(log n) worst case; space O(n) (+ height or balance field per node)
+# [ ] draw the tree after EVERY insert/rotation and mark the unbalanced node and its balance factor
+```
+
+### Checklist: Draw a tree step by step (`check-draw-tree-step-by-step`)
+
+Aliases: checklist draw tree, tjekliste tegn træ, check draw tree, draw tree, tegn træ, tegn trin for trin, step by step tree, draw heap, draw bst, draw avl
+
+Notes: After answering tasks that ask to draw/show a tree or heap after a series of operations.
+
+```text
+# --- Before drawing ---
+# [ ] state the structure and its rule (BST, AVL, min-heap, max-heap) and the duplicate policy
+# [ ] list the operations in the given order and handle them ONE at a time
+# --- Each step ---
+# [ ] draw one separate tree per operation (or at least per insertion/deletion/rotation), numbered by the key just handled
+# [ ] BST insert: show the search path and the new leaf; smaller goes left, larger goes right
+# [ ] AVL: write the balance factor (or height) next to every node, circle the unbalanced node, name the case (LL, RR, LR, RL)
+# [ ] AVL: draw the tree before and after each rotation
+# [ ] heap insert: draw the new leaf at the first free position (left to right), then show each swap in sift up
+# [ ] heap extract: move the last leaf to the root, then show each swap in sift down (with the smaller child in a min-heap)
+# [ ] delete: say which case (leaf, one child, two children) and which replacement (successor or predecessor)
+# --- Check the result ---
+# [ ] BST invariant holds at every node (whole subtrees, in-order is sorted)
+# [ ] no key lost or duplicated: count the nodes after each step
+# [ ] heap: shape is complete (no gap in the last level), order property holds, give the array form too if asked
+# [ ] AVL: all balance factors in -1..1 in the final tree
+# [ ] label the final answer and state the final height
+```
+
+### Checklist: Graph basics and definitions (`check-graph-general`)
+
+Aliases: checklist graph, tjekliste graf, check graph, graf tjek, checklist graph basics, graf definitioner
+
+Notes: Run through this when the question says graph: state type, sizes, sparse/dense and the definitions you rely on.
+
+```text
+# --- Type of graph ---
+# [ ] directed (edge u->v has a direction) or undirected (edge {u,v} goes both ways)? Say which and why
+# [ ] weighted or unweighted? What does a weight mean (distance, time, cost, loss)? Are weights >= 0?
+# [ ] simple graph (no self-loops, no parallel edges) or multigraph? State the assumption
+# [ ] self-loops allowed? (edge from a vertex to itself; matters for cycles and degree)
+# [ ] connected (undirected: path between every pair) / strongly connected (directed: both directions)?
+# [ ] cyclic or acyclic? Directed acyclic graph = DAG (needed for topological order)
+# --- Sizes and notation ---
+# [ ] name the sizes: V = |V| number of vertices, E = |E| number of edges; give complexities in V and E
+# [ ] degree: undirected deg(v) = number of incident edges, sum of degrees = 2E
+# [ ] directed: in-degree = edges into v, out-degree = edges out of v, sum of in-degrees = sum of out-degrees = E
+# [ ] max edges: undirected simple V(V-1)/2, directed simple V(V-1); so E is O(V^2)
+# [ ] connected undirected graph has at least V-1 edges
+# [ ] sparse = E far below V^2 (typically E in O(V)); dense = E close to V^2. State which one it is
+# [ ] justify sparse/dense with the situation (roads, grids and maps are sparse: degree bounded by a constant)
+# --- Paths, cycles, trees ---
+# [ ] path = sequence of vertices where consecutive vertices are joined by an edge (length = number of edges)
+# [ ] simple path = no repeated vertex; reachable = a path exists
+# [ ] cycle = path that returns to its start without repeating other vertices; undirected needs >= 3 vertices
+# [ ] note A-B-A is NOT a cycle in an undirected graph (going back along the same edge)
+# [ ] tree = connected and acyclic, has exactly V-1 edges; adding any edge creates exactly one cycle
+# [ ] spanning tree = tree containing all V vertices (needs a connected graph)
+# [ ] weighted path length = sum of edge weights, not the number of edges
+```
+
+### Checklist: Graph representation (`check-graph-representation`)
+
+Aliases: checklist graph representation, tjekliste graf repræsentation, check adjacency, tjekliste nabomatrix, checklist adjacency list, check naboliste
+
+Notes: Pick and justify list vs matrix; always give space and operation costs in V and E.
+
+```text
+# --- State the choice and why ---
+# [ ] name the representation (adjacency list / adjacency matrix / edge list) and justify with V and E
+# [ ] sparse graph (E about V, roads, maps, grids, social networks) -> adjacency list
+# [ ] dense graph (E close to V^2) or many edge-existence queries or all-pairs algorithms -> adjacency matrix
+# [ ] state whether the graph is sparse or dense BEFORE choosing; a map or network of stations is sparse
+# --- Adjacency list ---
+# [ ] space O(V+E): one list per vertex holding (neighbour, weight) pairs
+# [ ] iterate the neighbours of u in O(deg(u)); whole traversal O(V+E)
+# [ ] test edge (u,v) in O(deg(u)) (O(1) expected with a hash set per vertex)
+# [ ] add edge O(1); remove edge O(deg(u))
+# --- Adjacency matrix ---
+# [ ] space O(V^2) always, even for few edges; M[u][v] = weight, or 0/INF/false if no edge (say which)
+# [ ] test edge (u,v) in O(1); iterate the neighbours of u in O(V); whole traversal O(V^2)
+# [ ] add/remove edge O(1); undirected matrix is symmetric, M[u][v] == M[v][u]
+# [ ] 0 as no-edge marker is wrong if a weight can be 0: use INF or a separate flag
+# --- Edge list ---
+# [ ] space O(E); edge test and neighbour iteration O(E); good for Kruskal (sort edges) and Bellman-Ford
+# --- Details to mention ---
+# [ ] undirected edge is stored in BOTH directions (twice in the lists, symmetric in the matrix)
+# [ ] weights stored with the edge (pair/struct); vertices numbered 0..V-1 (map names to indices with a hash table)
+# [ ] memory example: V = 10^5 vertices -> matrix has 10^10 cells (too big), list with E = 3*10^5 is small
+```
+
+### Checklist: Modelling a problem as a graph (`check-graph-modelling`)
+
+Aliases: checklist graph modelling, tjekliste graf modellering, check model graph, model as graph, modellering som graf, check modelling
+
+Notes: Exam pattern (robots, London Underground, influence between cities, meters): vertices, edges, directed?, weights, assumptions.
+
+```text
+# --- Vertices and edges ---
+# [ ] what is a vertex? (location, junction, station, grid cell, user, city, meter, state of a puzzle)
+# [ ] what is an edge? (direct road, track, move between neighbour cells, follows, signal range)
+# [ ] give a concrete mini example (e.g. 5 neighbouring vertices with ALL edges between them), as the exam asks
+# [ ] directed or undirected? One-way streets and follower relations are directed; two-way roads/tracks undirected
+# [ ] could two vertices have parallel edges or self-loops? State that you assume a simple graph if not
+# --- Weights ---
+# [ ] what does the weight represent (distance, travel time, cost, signal loss, influence strength)?
+# [ ] weights must be non-negative for Dijkstra (travel times and distances are); say so
+# [ ] unweighted (all weights equal) -> BFS is enough; say it explicitly
+# [ ] weight can be a combination (time plus transfer penalty); define it precisely
+# --- Special structures ---
+# [ ] grid/map: one vertex per walkable cell, edges to 4 (or 8) neighbours, walls = no vertex/edge
+# [ ] 8-neighbourhood: diagonal move costs sqrt(2) (about 1.41) if straight costs 1
+# [ ] line changes (metro): one vertex per (station, line), transfer edge between copies with the change time
+# [ ] social network: vertex = user, edge u->v = v sees u's posts (direction matters); a cycle = possible endless reposting
+# [ ] the graph may be disconnected: say what happens when the goal is unreachable
+# --- State the consequences ---
+# [ ] sparse or dense? -> choose adjacency list or matrix and justify with V and E
+# [ ] which algorithm fits (BFS / Dijkstra / A* / MST / topological sort) and which feature of the graph decides it
+# [ ] list assumptions explicitly (static map, no moving obstacles, non-negative weights, connected)
+```
+
+### Checklist: Breadth-first search (BFS) (`check-bfs`)
+
+Aliases: checklist bfs, tjekliste bfs, check bfs, check breadth first search, tjekliste bredde først, bredde-først tjek
+
+Notes: BFS = queue, level by level; shortest path ONLY in unweighted graphs.
+
+```text
+# --- Algorithm parts to write ---
+# [ ] queue (FIFO) as the frontier; start vertex enqueued first
+# [ ] visited[] array (or dist[] initialised to INFINITY), all false/INF at the start
+# [ ] mark visited WHEN ENQUEUEING (not when dequeuing) so a vertex enters the queue at most once
+# [ ] dist[source] = 0 and dist[v] = dist[u] + 1 when v is discovered from u
+# [ ] prev[] / parent[] array set when v is discovered; path found by walking prev[] back from the target, then reversing
+# [ ] the main loop: dequeue u, for each neighbour v not visited: mark, set dist/prev, enqueue
+# --- What to state ---
+# [ ] vertices are visited in order of increasing distance (number of edges) from the source
+# [ ] finds shortest path by NUMBER OF EDGES; it is a weighted shortest path only if all weights are equal
+# [ ] time O(V+E) with adjacency list; O(V^2) with adjacency matrix
+# [ ] space O(V) for queue, visited, dist, prev (queue holds at most V vertices)
+# [ ] unreachable vertices keep dist = INFINITY and are never visited (graph may be disconnected)
+# [ ] one BFS from one source only covers its component; loop over all vertices to cover a disconnected graph
+# [ ] works for directed and undirected graphs (undirected edges are followed in both directions)
+# [ ] early exit for point-to-point: stop when the target is dequeued (or discovered); worst case still O(V+E)
+# --- Presentation ---
+# [ ] show the queue contents after each step and the visit order; state the neighbour order you use (e.g. alphabetical)
+```
+
+### Checklist: Depth-first search (DFS) (`check-dfs`)
+
+Aliases: checklist dfs, tjekliste dfs, check dfs, check depth first search, tjekliste dybde først, dybde-først tjek
+
+Notes: DFS = recursion or explicit stack; goes as deep as possible before backtracking; NOT a shortest-path algorithm.
+
+```text
+# --- Algorithm parts to write ---
+# [ ] recursive version: dfs(u): mark visited[u], then call dfs(v) for each unvisited neighbour v
+# [ ] or iterative version with an explicit stack (LIFO); state which one you use
+# [ ] visited[] array, all false at the start; mark visited WHEN ENTERING the vertex (recursive) or when popped (iterative)
+# [ ] iterative: marking only when pushing can change the visit order; stay consistent and say so
+# [ ] outer loop over ALL vertices (if not visited, start dfs) so disconnected graphs are fully covered
+# [ ] parent[] array if the tree/path is needed; start/finish times if needed (topological order, cycles)
+# [ ] base case of the recursion: no unvisited neighbours left, return (backtrack)
+# --- What to state ---
+# [ ] time O(V+E) with adjacency list; O(V^2) with adjacency matrix
+# [ ] space O(V): visited array plus recursion stack / explicit stack
+# [ ] recursion depth up to V (a long path graph): risk of stack overflow for large V, use the iterative version
+# [ ] DFS does NOT give shortest paths, not even in unweighted graphs (BFS does)
+# [ ] visit order depends on the neighbour order: state the order you assume
+# [ ] edge types in DFS: tree edge, back edge (to an ancestor, means a cycle), forward and cross edges (directed)
+# [ ] works for directed and undirected graphs
+# --- Presentation ---
+# [ ] show visit order and the call stack (or stack contents) step by step, or number the vertices in the drawing
+```
+
+### Checklist: Traversal applications (components, cycles, topological sort, bipartite) (`check-graph-traversal-applications`)
+
+Aliases: checklist graph applications, tjekliste graf anvendelser, check cycle detection, check topological sort, tjekliste topologisk sortering, check connected components, tjekliste cykel, check bipartite
+
+Notes: Each application is a DFS/BFS variant: state the modification, the correctness idea and the complexity O(V+E).
+
+```text
+# --- Connected components ---
+# [ ] loop over all vertices, start a BFS/DFS from each unvisited one; each start = one new component
+# [ ] count components or label comp[v]; time O(V+E) in total (each vertex and edge handled once)
+# [ ] directed graphs: weakly vs strongly connected are different notions (strong needs SCC algorithms)
+# --- Cycle detection, undirected ---
+# [ ] DFS: a cycle exists if a neighbour v is already visited and v is NOT the parent of u
+# [ ] the edge back to the parent is not a cycle (A-B-A); this needs a simple graph (no parallel edges)
+# [ ] alternative: a connected component with E >= V contains a cycle (a tree has exactly V-1 edges)
+# [ ] run from every unvisited vertex (disconnected graph); time O(V+E)
+# --- Cycle detection, directed ---
+# [ ] DFS with a recursion-stack set (on-stack flag recStack[]) next to visited[]
+# [ ] a cycle exists iff an edge leads to a vertex currently on the recursion stack (back edge)
+# [ ] visited but NOT on the stack is a forward/cross edge, not a cycle; reset recStack[u] = false when leaving u
+# [ ] outer loop over all vertices so disconnected parts are covered; time O(V+E) with list, O(V^2) with matrix
+# --- Topological sort ---
+# [ ] only defined for a DAG (directed acyclic graph); with a cycle there is no valid order, report it
+# [ ] DFS version: push vertex on a stack when FINISHED, the reversed finishing order is the order
+# [ ] Kahn version: repeatedly remove a vertex with in-degree 0; if fewer than V removed, a cycle exists
+# [ ] the order is not unique; every edge u->v has u before v; time O(V+E)
+# --- Bipartite check ---
+# [ ] BFS/DFS two-colouring: neighbours get the opposite colour; a conflict means an odd cycle, so NOT bipartite
+# [ ] bipartite iff no odd cycle; time O(V+E); run from every component
+```
+
+### Checklist: Shortest paths (problem and algorithm choice) (`check-shortest-path-general`)
+
+Aliases: checklist shortest path, tjekliste korteste vej, check shortest path, check korteste vej, shortest path tjek, checklist pathfinding
+
+Notes: First fix the problem variant and the weight assumptions, then the algorithm; always show how the path itself is recovered.
+
+```text
+# --- Define the problem ---
+# [ ] which variant? single-source (one source to all), point-to-point (one source, one target), all-pairs
+# [ ] distance = minimum sum of edge weights over all paths (path length in edges if unweighted)
+# [ ] directed or undirected? weighted? are all weights non-negative? State it explicitly
+# [ ] does a path always exist? Unreachable target: dist = INFINITY, report "no path"
+# --- Choose the algorithm (and say why) ---
+# [ ] unweighted (or all weights equal) -> BFS, O(V+E)
+# [ ] non-negative weights -> Dijkstra, O((V+E) log V) with binary heap
+# [ ] negative weights possible -> Bellman-Ford O(VE); Dijkstra is NOT correct with negative edges
+# [ ] all pairs -> Floyd-Warshall O(V^3), or Dijkstra from every vertex O(V (V+E) log V)
+# [ ] point-to-point with coordinates/heuristic -> A* (fewer expanded vertices)
+# [ ] DAG -> relax edges in topological order, O(V+E), also works with negative weights
+# --- Negative edges and cycles ---
+# [ ] negative cycle (total weight < 0 reachable from source): shortest path is undefined, distances go to minus infinity
+# [ ] Bellman-Ford detects it (a V-th round still relaxes); in an undirected graph one negative edge is already a negative cycle
+# --- Answer parts ---
+# [ ] dist[] array initialised to INFINITY, dist[source] = 0; relaxation: if dist[u]+w < dist[v] then update dist[v], prev[v]
+# [ ] path reconstruction: follow prev[] from the target back to the source, then reverse
+# [ ] give the path AND its total cost; state complexity in V and E, and space O(V)
+# [ ] shortest path by weight is not the same as fewest edges (unless unweighted)
+```
+
+### Checklist: Dijkstra's algorithm (`check-dijkstra`)
+
+Aliases: checklist dijkstra, tjekliste dijkstra, check dijkstra, dijkstra tjek, checklist priority queue shortest path
+
+Notes: State non-negative weights, the greedy invariant, the queue type with its complexity, and show a trace table.
+
+```text
+# --- Preconditions to state ---
+# [ ] ALL edge weights are non-negative (stated explicitly); with a negative edge Dijkstra can be wrong -> Bellman-Ford
+# [ ] directed or undirected graph; source named; goal named if point-to-point
+# --- Algorithm parts to write ---
+# [ ] dist[] = INFINITY except dist[source] = 0; prev[] = UNDEFINED; visited/finalised set empty
+# [ ] priority queue (min-heap) keyed by dist; extract the vertex u with the smallest tentative distance
+# [ ] relaxation for each edge (u,v,w): if dist[u] + w < dist[v] then dist[v] = dist[u] + w, prev[v] = u, push/decrease v
+# [ ] lazy deletion version: push (dist,v) again and skip popped entries with d > dist[v] (stale)
+# [ ] or decrease-key version: update the key of v in the queue (needs a heap with positions)
+# [ ] early stop for point-to-point: stop when the target is extracted; its dist is then final
+# --- Correctness argument ---
+# [ ] greedy invariant: when u is extracted, dist[u] is final (shortest), because every other path to u goes through
+# [ ]   a vertex not yet finalised with distance >= dist[u] and weights >= 0 cannot make it shorter
+# [ ] each vertex is finalised once; relaxing edges to already finalised vertices never improves them
+# --- Complexity to state ---
+# [ ] binary heap + adjacency list: O((V+E) log V), often written O(E log V); space O(V) (lazy: heap up to O(E))
+# [ ] array/linear scan for the minimum + adjacency matrix: O(V^2), better for dense graphs
+# [ ] Fibonacci heap O(E + V log V) (only mention as an extra)
+# --- Presentation ---
+# [ ] trace table: one row per step with the extracted vertex and dist/prev (visited) of every vertex
+# [ ] state the tie-breaking rule when two vertices have the same distance (e.g. alphabetical)
+# [ ] output the path via prev[] (reversed) and its total cost; unreachable vertices stay INFINITY
+```
+
+### Checklist: A* search (`check-a-star`)
+
+Aliases: checklist a star, tjekliste a*, check a*, check astar, tjekliste heuristik, checklist heuristic, a-star tjek
+
+Notes: A* = Dijkstra ordered by f = g + h; its optimality depends on the heuristic, so state its properties.
+
+```text
+# --- Definition ---
+# [ ] g(n) = cost of the best known path from start to n; h(n) = estimated cost from n to the goal
+# [ ] f(n) = g(n) + h(n); always expand the open vertex with the smallest f
+# [ ] open set (priority queue of discovered, not yet expanded) and closed set (already expanded)
+# [ ] when a better g is found for a vertex in open/closed, update g and parent (reopen if closed and h is inconsistent)
+# [ ] stop when the goal is taken from the open set; reconstruct the path with the parent[] array
+# --- Heuristic properties (must be stated) ---
+# [ ] admissible: h(n) <= true cheapest cost from n to the goal (never overestimates), h(goal) = 0
+# [ ] consistent (monotone): h(n) <= w(n,m) + h(m) for every edge; consistent implies admissible
+# [ ] admissible -> A* returns an optimal path; consistent -> each vertex is expanded at most once
+# [ ] h = 0 gives Dijkstra; a perfect h expands only the vertices on the path
+# [ ] an overestimating h is faster but may return a non-optimal path
+# --- Grid choices ---
+# [ ] 4-neighbourhood, cost 1 per step: Manhattan distance |dx|+|dy| is admissible and consistent
+# [ ] 8-neighbourhood, diagonal cost sqrt(2): octile distance; Euclidean also admissible; Manhattan would overestimate
+# [ ] 8-neighbourhood, diagonal cost 1: Chebyshev distance max(|dx|,|dy|)
+# [ ] heuristic must use the same cost scale as the edge weights (cost per cell, not just cell count)
+# --- Complexity and comparison ---
+# [ ] worst case as Dijkstra, O((V+E) log V) with a binary heap; can be exponential in the depth for a bad heuristic on trees
+# [ ] in practice expands far fewer vertices than Dijkstra when h is informative; extra cost: computing h
+# [ ] needs non-negative weights and a known goal (coordinates); no coordinates -> no good heuristic -> Dijkstra
+# [ ] memory: the open and closed sets can hold O(V) vertices
+```
+
+### Checklist: Bellman-Ford and Floyd-Warshall (`check-bellman-ford-floyd`)
+
+Aliases: checklist bellman ford, tjekliste bellman-ford, check floyd warshall, tjekliste floyd, check negative weights, tjekliste negative vægte, check all pairs
+
+Notes: Use when edge weights may be negative (Bellman-Ford) or when all-pairs distances are needed (Floyd-Warshall).
+
+```text
+# --- Bellman-Ford ---
+# [ ] single source; allows negative edge weights (directed); undirected negative edge = negative cycle
+# [ ] init dist[] = INFINITY, dist[source] = 0, prev[] = UNDEFINED
+# [ ] repeat V-1 rounds: relax EVERY edge (u,v,w): if dist[u]+w < dist[v] then update dist[v], prev[v]
+# [ ] why V-1 rounds: a shortest simple path has at most V-1 edges; round i fixes paths with i edges
+# [ ] negative-cycle check: one more round; if any edge still relaxes, a reachable negative cycle exists
+# [ ] time O(V*E), space O(V); works on an edge list; can stop early if a round changes nothing
+# [ ] state that Dijkstra is faster (O((V+E) log V)) but needs non-negative weights
+# --- Floyd-Warshall ---
+# [ ] all-pairs shortest paths; works with negative edges but NOT with negative cycles
+# [ ] init D[i][j] = w(i,j), D[i][i] = 0, INFINITY if no edge (matrix representation)
+# [ ] triple loop with k OUTERMOST: D[i][j] = min(D[i][j], D[i][k] + D[k][j]); k = allowed intermediate vertices
+# [ ] time O(V^3), space O(V^2); negative cycle iff some D[i][i] < 0 afterwards
+# [ ] path reconstruction: next[i][j] (or pred) matrix updated together with D
+# [ ] alternative for sparse non-negative graphs: Dijkstra from every vertex, O(V (V+E) log V)
+# --- Answer parts ---
+# [ ] say which one and why (negative weights? single source or all pairs? graph size?)
+# [ ] show the table (rows = rounds/k, columns = vertices) and the final path with its cost
+```
+
+### Checklist: Pathfinding on a grid / map (robots) (`check-pathfinding-grid`)
+
+Aliases: checklist grid, tjekliste grid, check pathfinding, check robot, tjekliste robot, tjekliste stifinding, checklist robot navigation, check grid map
+
+Notes: Exam 2026 pattern: model map as graph, matrix vs list, BFS vs Dijkstra vs A*, several goals.
+
+```text
+# --- Model ---
+# [ ] vertex = free cell (or road junction); wall/obstacle cell = no vertex (or no edges to it)
+# [ ] edges between neighbouring free cells: 4-neighbourhood (up/down/left/right) or 8 with diagonals; state which
+# [ ] edge weight: 1 per step, or real distance/time; diagonal = sqrt(2) times a straight step (about 1.41)
+# [ ] undirected unless one-way or slopes make costs differ by direction (then directed)
+# [ ] grid is sparse: each vertex has at most 4 (or 8) neighbours, so E <= 4V -> adjacency list or compute neighbours on the fly
+# [ ] a grid of n x m cells has V = n*m vertices; a matrix would need (n*m)^2 cells
+# --- Algorithm ---
+# [ ] uniform cost 1 (or all equal): BFS is already optimal, O(V+E) = O(V)
+# [ ] different costs (terrain, roads, time): Dijkstra, non-negative weights
+# [ ] known goal and coordinates: A* with a heuristic that matches the movement rule (Manhattan for 4, octile/Euclid for 8)
+# [ ] the features of the map decide the choice: weighted?, goal known?, coordinates?, size
+# --- Edge cases ---
+# [ ] start == goal: path of length 0; start or goal inside a wall: no path
+# [ ] goal unreachable (enclosed by walls): the search ends with an empty frontier, report "no path"
+# [ ] several goals: run Dijkstra/BFS from the start to all goals (single source) and pick nearest-first;
+# [ ]   visiting all goals is a travelling-salesman-like problem: a greedy nearest-goal tour is a heuristic, not optimal
+# [ ] moving obstacles / other robots: the graph changes over time, replan or add time as a dimension (assumption!)
+# [ ] output: the path as a list of cells and its total cost; draw it on the grid
+```
+
+### Checklist: Minimum spanning tree (MST) basics (`check-mst-general`)
+
+Aliases: checklist mst, tjekliste mst, check minimum spanning tree, tjekliste mindste udspændende træ, check spanning tree, mst tjek
+
+Notes: Definition, preconditions and properties that every MST answer should mention; Prim/Kruskal have their own checklists.
+
+```text
+# --- Definition and preconditions ---
+# [ ] spanning tree = subgraph that contains ALL V vertices, is connected and acyclic, so exactly V-1 edges
+# [ ] MST = spanning tree with minimum total edge weight (sum, not the longest path or any single path)
+# [ ] graph must be undirected and connected; if disconnected only a minimum spanning FOREST exists (V - components edges)
+# [ ] weights may be negative or zero; only their order matters (adding a constant to all weights keeps the MST)
+# --- Properties to mention ---
+# [ ] unique if all edge weights are distinct; with equal weights several MSTs may exist (same total weight)
+# [ ] cut property: the cheapest edge crossing any cut belongs to some MST (justifies both Prim and Kruskal)
+# [ ] cycle property: the heaviest edge of a cycle (if unique) is in no MST
+# [ ] adding any non-tree edge to the MST creates exactly one cycle; removing a tree edge disconnects it
+# [ ] the MST is NOT a shortest-path tree: paths between two vertices in the MST need not be shortest
+# --- Algorithm choice ---
+# [ ] Prim: grows one tree, O(E log V) with heap and list, O(V^2) with array and matrix (dense graphs)
+# [ ] Kruskal: sort edges, union-find, O(E log E) = O(E log V) (sparse graphs, edge list)
+# [ ] both are greedy and give the same total weight
+# --- Answer parts ---
+# [ ] list the chosen edges (V-1 of them), their total weight and the order they were added
+# [ ] check: exactly V-1 edges, no cycle, all vertices included
+# [ ] state the tie-breaking rule when weights are equal
+```
+
+### Checklist: Prim's algorithm (`check-prim`)
+
+Aliases: checklist prim, tjekliste prim, check prim, prim tjek, check prims algorithm, tjekliste degree constrained prim
+
+Notes: Prim: grow one tree from a start vertex, always adding the cheapest edge leaving the tree.
+
+```text
+# --- Algorithm parts to write ---
+# [ ] start vertex (any vertex; MST weight is the same, the order differs); state it
+# [ ] key[v] = cheapest known edge weight connecting v to the tree (INFINITY initially, key[start] = 0)
+# [ ] parent[v] = tree vertex that gives key[v]; inTree[v] flag (visited)
+# [ ] loop: pick the non-tree vertex u with the smallest key, add it (and edge parent[u]-u) to the tree
+# [ ] update: for each edge (u,v,w) with v not in the tree and w < key[v]: key[v] = w, parent[v] = u
+# [ ] compare with the edge weight w, NOT with key[u] + w (that would be Dijkstra)
+# [ ] repeat until V vertices are in the tree (V-1 edges)
+# --- Invariant and correctness ---
+# [ ] invariant: the tree is a subset of some MST; the cheapest edge crossing the cut (tree, rest) is safe (cut property)
+# --- Complexity ---
+# [ ] binary heap + adjacency list: O(E log V); space O(V) (lazy: heap up to O(E))
+# [ ] array scan for the minimum + adjacency matrix: O(V^2), preferable for dense graphs
+# --- Special cases ---
+# [ ] disconnected graph: stops with fewer than V vertices; Prim then spans one component only (restart for a forest)
+# [ ] equal weights: tie-break rule stated (alphabetical, lowest index) and result may differ but total weight is equal
+# [ ] degree-constrained (max degree k): skip an edge whose tree endpoint already has degree k; heuristic, may fail
+# [ ]   keep degree[] counters, update them when an edge is added, and report failure if no vertex can be added
+# --- Presentation ---
+# [ ] table with one row per step: vertex added, edge used, keys of the remaining vertices
+# [ ] give the order vertices were added, the edge list and the total weight
+```
+
+### Checklist: Kruskal's algorithm (`check-kruskal`)
+
+Aliases: checklist kruskal, tjekliste kruskal, check kruskal, kruskal tjek, check kruskals algorithm
+
+Notes: Kruskal: sort all edges, add the next cheapest edge unless it closes a cycle (union-find).
+
+```text
+# --- Algorithm parts to write ---
+# [ ] sort all edges by weight, ascending (edge list representation)
+# [ ] union-find / disjoint set with one set per vertex at the start (make-set)
+# [ ] for each edge (u,v) in order: if find(u) != find(v) then add the edge to the MST and union(u,v)
+# [ ] if find(u) == find(v) the edge would create a cycle: skip it
+# [ ] stop when V-1 edges are chosen (early exit), otherwise when the edges run out
+# --- Invariant and correctness ---
+# [ ] the chosen edges form a forest that is part of some MST; each added edge is the cheapest edge leaving its component
+# [ ] correctness by the cut property
+# --- Complexity ---
+# [ ] sorting O(E log E) = O(E log V) (since E <= V^2); union-find operations nearly O(1) amortised (alpha(V))
+# [ ] total O(E log E); space O(V + E) for the edge list and union-find
+# [ ] good for sparse graphs; Prim with array is better for dense graphs
+# --- Special cases ---
+# [ ] disconnected graph: ends with fewer than V-1 edges = minimum spanning forest (V - components edges)
+# [ ] equal weights: order among ties stated; the total weight is the same for any tie order
+# --- Presentation ---
+# [ ] list sorted edges, mark each edge accepted/rejected (cycle) and show the components after each step
+# [ ] give the final edge list, number of edges (V-1) and total weight
+```
+
+### Checklist: Union-find (disjoint set) (`check-union-find`)
+
+Aliases: checklist union find, tjekliste union-find, check disjoint set, tjekliste disjunkte mængder, check union find, check dsu
+
+Notes: Maintains a partition of vertices into sets; used by Kruskal and for connected components.
+
+```text
+# --- Structure ---
+# [ ] parent[] array: parent[i] = i initially (every element is its own root/representative)
+# [ ] each set is a tree; the root is the representative; rank[] or size[] kept for the roots
+# --- Operations ---
+# [ ] find(x): follow parent pointers up to the root; returns the representative
+# [ ] path compression: after find, set parent of all visited nodes directly to the root (flattens the tree)
+# [ ] union(x,y): rx = find(x), ry = find(y); if rx == ry do nothing (already same set)
+# [ ] union by rank/size: attach the root of the smaller/lower tree under the other; update rank/size
+# [ ] same set test: find(x) == find(y)
+# --- Complexity to state ---
+# [ ] without optimisations a tree can degenerate to a chain: find O(n)
+# [ ] union by rank alone: find O(log n); path compression alone: amortised O(log n)
+# [ ] both together: amortised O(alpha(n)) per operation, where alpha is the inverse Ackermann function (practically <= 4)
+# [ ] space O(n); n operations in total about O(n * alpha(n))
+# --- Use ---
+# [ ] Kruskal: cycle test (same set = cycle); connected components; dynamic connectivity (only unions, no splits)
+# [ ] cannot split a set (no deletion of edges)
+```
+
+### Checklist: Which graph algorithm? (decide and justify) (`check-graph-algorithm-choice`)
+
+Aliases: checklist graph algorithm, tjekliste graf algoritme, check algorithm choice, vælg algoritme tjek, check which algorithm, tjekliste valg af algoritme
+
+Notes: Examiners want the choice justified by properties of the graph, not just a name.
+
+```text
+# --- Questions that decide the algorithm ---
+# [ ] what is asked: reachability, fewest edges, cheapest path, all pairs, cheapest connection of everything, ordering?
+# [ ] weighted? negative weights? (non-negative: Dijkstra; negative: Bellman-Ford)
+# [ ] single source, point-to-point or all-pairs?
+# [ ] is a goal and a usable heuristic (coordinates) available? (A*)
+# [ ] directed? acyclic? connected? sparse or dense? how large are V and E?
+# --- Mapping (state the matching line) ---
+# [ ] reachability, components, cycle detection -> DFS or BFS, O(V+E)
+# [ ] fewest edges / unweighted shortest path -> BFS, O(V+E)
+# [ ] cheapest path, weights >= 0 -> Dijkstra, O((V+E) log V)
+# [ ] cheapest path with good heuristic and known goal -> A* (same worst case, usually far fewer vertices)
+# [ ] negative weights, negative cycle detection -> Bellman-Ford, O(VE)
+# [ ] all pairs, small or dense graph -> Floyd-Warshall, O(V^3)
+# [ ] dependencies / scheduling on a DAG -> topological sort, O(V+E)
+# [ ] cheapest network connecting all vertices (cables, pipes) -> MST with Prim or Kruskal; NOT shortest paths
+# [ ] visit several goals cheaply -> Dijkstra repeatedly (nearest goal first), a heuristic for a TSP-like task
+# --- Justify ---
+# [ ] name the property of the graph that rules other algorithms in or out (e.g. weights are non-negative travel times)
+# [ ] give the complexity of the chosen algorithm in V and E with the chosen representation
+# [ ] list assumptions made (static graph, simple graph, connected, non-negative weights)
+```
+
+### Checklist: Drawing and presenting a graph answer (`check-draw-graph-answer`)
+
+Aliases: checklist draw graph, tjekliste tegn graf, check drawing graph, check graph drawing, tjekliste tegning graf, check trace table, tjekliste sporingstabel
+
+Notes: A strict grader only reads what is on the paper: label everything and show every step.
+
+```text
+# --- The drawing ---
+# [ ] label every vertex (name or index) and every edge weight; draw arrowheads for directed edges
+# [ ] draw ALL edges of the example (the exam asks for every direct connection between the chosen vertices)
+# [ ] mark start S and goal G (or source) clearly
+# [ ] mark the visit order (numbers next to the vertices) for BFS/DFS/Dijkstra
+# [ ] highlight the final result: shortest path, MST edges, tree edges (thick line or colour), and say what it means
+# [ ] keep the example small (about 5 vertices) but with a cycle/branch so the point of the algorithm shows
+# --- The tables ---
+# [ ] trace table per step: current vertex, queue/stack/priority queue contents, dist[] / key[] and prev[] / parent[]
+# [ ] mark finalised vertices (visited / in tree) and show which entries changed in each step
+# [ ] adjacency list or matrix drawn out if asked (rows/columns = vertices, symmetric for undirected)
+# --- State explicitly ---
+# [ ] the neighbour order and tie-breaking rule used (alphabetical, lowest index)
+# [ ] the start vertex and the data structure used (queue, stack, min-heap)
+# [ ] the final answer in words: path and cost, visit order, edge list and total weight
+# [ ] complexity of the algorithm in V and E, and one sentence on why it is correct
+# [ ] the check of the result: path starts at S and ends at G; MST has V-1 edges and no cycle
+```
+
+### Checklist: Cycle detection in a graph (`check-cycle-detection`)
+
+Aliases: checklist cycle, tjekliste cyklus, check cycle detection, tjekliste kreds, check cycle, cyklus tjek
+
+Notes: Different rules for directed and undirected graphs; exam 2024 Q2 and re-exam 2026 Q4d.
+
+```text
+# --- Definitions to state ---
+# [ ] cycle = path of length >= 1 (undirected: >= 3 distinct vertices) returning to its start, no other vertex repeated
+# [ ] assumptions: no self-loops, no parallel edges (else a trivial cycle exists; say how you treat them)
+# --- Undirected graph ---
+# [ ] DFS(u, parent): for each neighbour v: if v unvisited recurse with parent u; else if v != parent a cycle exists
+# [ ] ignoring the parent matters: the edge back to the parent is the same edge, not a cycle
+# [ ] shortcut: a component with E >= V has a cycle; a tree/forest has E = V - components
+# --- Directed graph ---
+# [ ] two arrays: visited[] and onStack[] (vertices of the current recursion path)
+# [ ] edge to a vertex with onStack true = back edge = cycle; edge to visited but not onStack = no cycle
+# [ ] set onStack[u] = true on entry and false on exit from u (the line that is easy to forget)
+# [ ] alternative: Kahn's algorithm; fewer than V vertices removed means a cycle
+# --- Coverage and cost ---
+# [ ] outer loop over all vertices (disconnected graphs, or not all vertices reachable from vertex 0)
+# [ ] time O(V+E) with list, O(V^2) with matrix; space O(V) (recursion depth up to V)
+# [ ] what a cycle means in the model (e.g. endless reposting, deadlock, alternative route if a link is closed)
+# [ ] test it on the drawing: show the visited/onStack state per step and the vertex where it stops
+```
+
+### Checklist: Topological sort (`check-topological-sort`)
+
+Aliases: checklist topological sort, tjekliste topologisk sortering, check topological ordering, topologisk tjek, check kahn, check dag
+
+Notes: Linear order of a DAG where every edge goes forward; two standard algorithms.
+
+```text
+# --- Definition and precondition ---
+# [ ] topological order = ordering of all vertices so that for every edge u->v, u comes before v
+# [ ] exists iff the graph is a DAG (directed and acyclic); undirected graphs have no topological order
+# [ ] the order is generally not unique (state the tie-breaking if you list one)
+# --- DFS version ---
+# [ ] run DFS from every unvisited vertex; when a vertex is FINISHED (all neighbours done) push it on a stack/front of a list
+# [ ] output = reverse finishing order (pop the stack); detect a cycle with the onStack flag and report failure
+# --- Kahn's version ---
+# [ ] compute in-degree[] for all vertices; queue all vertices with in-degree 0
+# [ ] pop u, append to the order, decrement in-degree of each out-neighbour, enqueue those reaching 0
+# [ ] if the order has fewer than V vertices, the graph has a cycle
+# --- Complexity and use ---
+# [ ] both O(V+E) with adjacency list; space O(V)
+# [ ] uses: build order, course prerequisites, task scheduling; shortest paths on a DAG in O(V+E) afterwards
+# [ ] present the result as a list and check every edge points forward
+```
+

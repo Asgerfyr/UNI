@@ -1,0 +1,572 @@
+# General checklists: answer types (complexity, pseudocode, drawing, ...) and generic topics (big-O, recursion, DP, ...)
+
+[[snippet]]
+id = "check-complexity-answer"
+title = "Checklist: Complexity answer"
+topic = "checklist"
+aliases = ["checklist complexity", "tjekliste kompleksitet", "check complexity", "kompleksitetsanalyse tjek", "running time answer", "tidskompleksitet"]
+tags = ["complexity", "kompleksitet", "time", "tid", "space", "plads", "best", "worst", "average", "analysis", "analyse", "big-o"]
+notes = "Use after any 'what is the complexity' question. Examiners want the number AND the justification."
+checklist = '''
+## Define before counting
+[ ] name the input size: n = number of elements / |V| and |E| / string length n and pattern length m
+[ ] say what is counted: comparisons, assignments, node visits, recursive calls (the dominant operation)
+[ ] state the cost model: each basic operation (compare, assign, array access) is O(1)
+## Cases
+[ ] give best case, average case AND worst case separately if they differ
+[ ] say WHICH input triggers best and worst (e.g. already sorted, reverse sorted, all equal, key missing)
+[ ] if only worst case is asked, still say "worst case" explicitly in the answer
+## Analysis steps
+[ ] single loop: iterations x cost per iteration; write the exact count first (e.g. n-1), then simplify
+[ ] nested loops: multiply when independent; sum when inner bound depends on outer (1+2+...+n = n(n+1)/2)
+[ ] loop where the variable is halved/doubled each round: log2(n) iterations, not n
+[ ] sequential blocks: add the costs, keep the dominant term (O(n) + O(n^2) = O(n^2))
+[ ] recursion: write the recurrence T(n) = ..., then solve it (master theorem / recursion tree / unrolling)
+[ ] cost of called library/helper functions counts too (e.g. vector insert at front O(n), string copy O(n))
+## Simplify
+[ ] drop constants and lower-order terms: 3n^2 + 5n + 7 = O(n^2); show the exact expression first
+[ ] logarithm base does not matter in O(), differs only by a constant factor
+[ ] use Theta when the bound is tight, O only as an upper bound; do not say O(n^2) if you know it is Theta(n)
+[ ] a proper upper bound is not automatically tight: say whether your bound is tight
+## Space
+[ ] state extra space separately from the input: O(1) in place, O(n) for a copy, O(depth) for recursion stack
+[ ] recursion: stack depth counts as space (e.g. quicksort O(log n) best, O(n) worst; DFS O(|V|))
+## Special
+[ ] amortised cost? say it is an average over a sequence of operations, not over random inputs
+[ ] parameters: with two inputs give both (O(|V|+|E|), O(n*m)), not a single n
+[ ] final sentence: "Worst case time is Theta(...), extra space is O(...)" plus the one-line reason
+'''
+
+[[snippet]]
+id = "check-pseudocode-answer"
+title = "Checklist: Pseudocode answer"
+topic = "checklist"
+aliases = ["checklist pseudocode", "tjekliste pseudokode", "check pseudocode", "check algorithm answer", "pseudokode tjek", "algoritme tjek"]
+tags = ["pseudocode", "pseudokode", "algorithm", "algoritme", "answer", "svar", "function", "invariant", "termination"]
+notes = "Use after writing an algorithm in pseudocode or C++. Strict graders only give points for what is written."
+checklist = '''
+## Specification
+[ ] one-line goal: what the function computes, what it returns, whether it modifies the input in place
+[ ] signature with parameter types/meaning (A = array of n ints, lo/hi inclusive or exclusive? state which)
+[ ] preconditions stated (sorted input? non-negative weights? connected graph? n >= 1?)
+[ ] data structure used and why (array, list, stack, queue, hash table, priority queue) incl. its operation costs
+## Code
+[ ] base case(s) written explicitly (empty, one element, null, lo >= hi, target found / not found)
+[ ] every variable initialised before use; counters and indices start at the right value (0 or 1)
+[ ] loop bounds checked: off-by-one at both ends (< n vs <= n, n-1 as last index)
+[ ] return value on EVERY path, including not found (-1, null, false, infinity) and empty input
+[ ] helper functions used are either written out or named with their purpose and cost
+[ ] comments on non-obvious lines; names meaningful (visited, parent, dist, not x1, x2)
+## Reasoning
+[ ] loop invariant: what is true at the start of each iteration (one sentence)
+[ ] termination: what shrinks / increases every step, so the loop or recursion ends
+[ ] edge cases: empty input, one element, duplicates, all equal, negative values, disconnected graph
+[ ] complexity: time best/avg/worst and extra space, with a one-line reason
+## Show it works
+[ ] run a small example by hand (trace table of variables per step) - cheap and often asked for
+[ ] state if the algorithm is stable / in place / exact or approximate (when relevant)
+[ ] if asked for C++: includes, std:: types, passing by reference where it must modify, no undefined access
+'''
+
+[[snippet]]
+id = "check-drawing-answer"
+title = "Checklist: Drawing answer"
+topic = "checklist"
+aliases = ["checklist drawing", "tjekliste tegning", "check drawing", "check diagram", "tegning tjek", "diagram tjek", "illustration"]
+tags = ["drawing", "tegning", "diagram", "tree", "graph", "figure", "illustration", "node", "knude", "edge", "kant"]
+notes = "Use after drawing a tree, list, hash table, heap, graph or an algorithm trace. The final picture alone is often not enough."
+checklist = '''
+## Content
+[ ] every node/cell drawn with its key/value; every edge/pointer drawn with direction (arrowheads)
+[ ] weights written on weighted edges; indices written under array cells (0..n-1)
+[ ] mark special positions: root, head, tail, null, top of stack, front/back of queue, current node
+[ ] state the ordering convention: smaller keys left (BST), min-heap vs max-heap, ascending/descending
+[ ] hash table: show index, hash function (e.g. key mod m), table size m and how collisions are handled
+[ ] AVL/balance questions: write the balance factor (height left - height right) or the heights at the nodes
+[ ] heap: draw BOTH the tree and the array form if the question allows; array index i -> children 2i+1, 2i+2
+## Process
+[ ] show the order of operations (1., 2., 3. or numbered figures), one picture per insertion/deletion/step
+[ ] show intermediate steps, not only the final result (each rotation, each swap, each relaxation)
+[ ] name each rotation (left, right, left-right, right-left) and the node it happens at
+[ ] algorithms on graphs: show the table (dist, parent, visited, queue/stack contents) after every step
+[ ] cross out removed elements instead of silently erasing them; keep earlier states visible
+## Final check
+[ ] last picture is clearly marked "final result"; count the nodes: same number as inserted minus deleted
+[ ] structural property re-verified (BST order, heap property, balance factor in -1..1, no duplicate keys)
+[ ] tie-breaking rule stated when several choices are valid (alphabetical order, smallest index first)
+[ ] add 1-2 sentences of text next to the drawing explaining what happened and why
+'''
+
+[[snippet]]
+id = "check-algorithm-modification"
+title = "Checklist: Modify / optimise an algorithm"
+topic = "checklist"
+aliases = ["checklist modify algorithm", "tjekliste modificer algoritme", "check modification", "check optimisation", "optimize algorithm", "forbedre algoritme", "ændre algoritme"]
+tags = ["modification", "modify", "optimise", "optimize", "improve", "forbedring", "ændring", "algorithm", "algoritme", "variant"]
+notes = "For questions like 'how would you change the algorithm so that ...' or 'can you optimise it?'. Idea first, then code, then proof."
+checklist = '''
+## Idea
+[ ] state the idea in 1-2 sentences BEFORE any code (what extra information is kept or what is skipped)
+[ ] say what the unmodified algorithm does and which part is the problem (redundant work, wrong case)
+## Change
+[ ] point to the exact lines that change (rewrite only those, or the whole function if short)
+[ ] new variables/data structures: what they store, initial value, when updated
+[ ] show the modified pseudocode complete enough to be run by hand
+## Argument
+[ ] why it is still correct: invariant still holds, or why skipped work was unnecessary
+[ ] complexity BEFORE and AFTER (time and space), and say explicitly if the big-O class does NOT change
+[ ] best / worst case after the change (e.g. early exit makes best case O(n) but worst case stays O(n^2))
+[ ] extra cost of the change itself (bookkeeping, extra memory) mentioned
+## Edge cases
+[ ] empty input, one element, duplicates, ties, negative values, already-optimal input
+[ ] what happens when NO solution exists: return value (null, -1, false, empty list) or detection of the failure
+[ ] what happens if there are several solutions: all, first found, or best? state which
+[ ] optimisation problems: an approximate answer is better than none - say how good it is, if you can
+## Example
+[ ] run the modified version on the exam's example input and compare with the original steps
+'''
+
+[[snippet]]
+id = "check-compare-structures"
+title = "Checklist: Compare data structures"
+topic = "checklist"
+aliases = ["checklist compare structures", "tjekliste sammenlign datastrukturer", "check compare", "compare data structures", "sammenlign", "which data structure", "hvilken datastruktur"]
+tags = ["compare", "sammenlign", "comparison", "data structure", "datastruktur", "choice", "valg", "tradeoff", "operations"]
+notes = "For 'which structure would you choose / what are the trade-offs'. A table of operation costs wins points."
+checklist = '''
+## Table
+[ ] list the operations that matter for the task: insert, delete, search/find, min/max, iterate, access by index
+[ ] give the cost of each operation for each structure, as best/average/worst when they differ
+[ ] state the memory use: O(n) elements + overhead (pointers per node, unused capacity, load factor)
+[ ] state which operations are amortised (dynamic array push_back) vs worst case (hash table with rehash)
+## Properties
+[ ] ordering: is the data kept sorted, can you get in-order traversal or range queries? (hash table cannot)
+[ ] duplicates allowed? keys unique? stable order of insertion kept?
+[ ] cache/locality: arrays are contiguous, linked structures are pointer-chasing (constant factor, not big-O)
+[ ] guarantees: worst case guaranteed (balanced tree, heap) vs only expected (hash table, quicksort)
+## Decision
+[ ] state the workload assumption: many reads vs many writes, sorted or random input, n small or huge
+[ ] say when each option wins ("hash table when only find/insert by exact key; BST when order matters")
+[ ] give a recommendation for the given scenario with a one-sentence reason, not just a list of facts
+[ ] mention implementation effort/risk if relevant (balancing code, collision handling, resizing)
+[ ] name the ADT you need first (set, map, priority queue, list), then the structure implementing it
+'''
+
+[[snippet]]
+id = "check-explain-algorithm"
+title = "Checklist: Explain an algorithm"
+topic = "checklist"
+aliases = ["checklist explain algorithm", "tjekliste forklar algoritme", "check explain", "explain algorithm", "forklar algoritme", "describe algorithm", "beskriv algoritme"]
+tags = ["explain", "forklar", "describe", "beskriv", "algorithm", "algoritme", "idea", "ide", "invariant", "example"]
+notes = "For 'explain how X works / what does this code do'. Write the idea in words, then steps, then a trace, then complexity."
+checklist = '''
+## What and why
+[ ] name the algorithm/technique (greedy, divide and conquer, DP, BFS, ...) and the problem it solves
+[ ] input and output in one sentence (what goes in, what comes out, in place or new structure?)
+[ ] assumptions/preconditions (sorted, non-negative weights, connected, distinct keys)
+## How
+[ ] the core idea in plain words, 2-3 sentences, no code
+[ ] the steps in order (numbered), including initialisation and the stop condition
+[ ] the invariant that the loop/recursion maintains
+[ ] which data structure is used inside and why (queue for BFS, stack for DFS, priority queue for Dijkstra/Prim)
+## Evidence
+[ ] a small worked example with intermediate states (table or numbered list)
+[ ] why it is correct, one or two sentences (invariant, exchange argument, induction)
+[ ] time complexity best/avg/worst and space, with the reason
+## Limits
+[ ] when NOT to use it (negative weights, huge n, needs stability, memory limit) and a better alternative
+[ ] special behaviour: stable? in place? exact or heuristic? deterministic?
+[ ] if asked "what does this code do": also say what it returns for an example input and for the edge case
+'''
+
+[[snippet]]
+id = "check-adt-vs-implementation"
+title = "Checklist: ADT vs implementation"
+topic = "checklist"
+aliases = ["checklist adt", "tjekliste adt", "check adt", "abstract data type", "abstrakt datatype", "adt vs implementation", "interface vs implementation"]
+tags = ["adt", "abstract data type", "abstrakt datatype", "interface", "implementation", "stack", "queue", "priority queue", "map", "set", "list"]
+notes = "An ADT says WHAT operations do; the implementation decides HOW and at what cost. Keep them apart in the answer."
+checklist = '''
+## ADT (what)
+[ ] name the ADT: list, stack (LIFO), queue (FIFO), deque, set, map/dictionary, priority queue
+[ ] list its operations with meaning: e.g. stack push, pop, top/peek, empty; queue enqueue, dequeue, front
+[ ] state the behaviour contract: order rules, duplicates, what happens on empty (error, null, exception)
+[ ] an ADT has no complexity of its own - say that costs depend on the implementation
+## Implementation (how)
+[ ] name the concrete structure: array, dynamic array, singly/doubly linked list, circular buffer, BST, heap, hash table
+[ ] describe the representation: fields (data, size, capacity, head, tail, next), invariants of those fields
+[ ] cost per operation in that implementation (e.g. stack on dynamic array: push amortised O(1), pop O(1))
+[ ] memory use: O(n) plus overhead; fixed capacity vs growing; pointer overhead per node
+## Choice
+[ ] why this implementation fits the required operations (e.g. heap gives O(log n) insert and extract-min)
+[ ] alternative implementation and its trade-off (e.g. sorted array: insert O(n) but find-min O(1))
+[ ] same ADT, different implementations give identical results but different running time
+[ ] edge cases of the implementation: full array, resize, empty list, single node, null head/tail updates
+'''
+
+[[snippet]]
+id = "check-correctness-argument"
+title = "Checklist: Correctness argument"
+topic = "checklist"
+aliases = ["checklist correctness", "tjekliste korrekthed", "check correctness", "prove correct", "bevis korrekthed", "loop invariant proof", "korrekthedsbevis"]
+tags = ["correctness", "korrekthed", "proof", "bevis", "invariant", "induction", "induktion", "termination", "terminering", "partial correctness"]
+notes = "A short argument is enough: state the invariant and show the three parts. 'It works on the example' is not a proof."
+checklist = '''
+## Loop invariant
+[ ] write the invariant as a sentence about the variables (e.g. A[0..i-1] is sorted and holds the i smallest)
+[ ] initialisation: it is true before the first iteration (often trivially: empty prefix, i = 0)
+[ ] maintenance: if true before an iteration, it is true after it (argue using the loop body)
+[ ] termination: when the loop ends the invariant plus the exit condition give the wanted result
+[ ] show progress: a quantity (n - i, hi - lo, queue size) strictly changes towards the exit condition
+## Recursion / induction
+[ ] base case: result is correct for the smallest input (n = 0 or 1, empty tree, null)
+[ ] induction hypothesis: assume the function is correct for all smaller inputs (size < n)
+[ ] inductive step: show that combining the sub-results gives the correct result for size n
+[ ] every recursive call is on a strictly smaller input, so the recursion reaches the base case
+## Specific techniques
+[ ] greedy: greedy-choice property + optimal substructure, or an exchange argument
+[ ] graph search: say what the visited/finished set guarantees (e.g. Dijkstra: popped vertex has final distance)
+[ ] DP: recurrence covers all choices, base cases correct, subproblems solved before they are used
+## Wrap up
+[ ] partial correctness (right if it stops) AND termination (it does stop) - mention both
+[ ] preconditions used in the proof are named (non-negative weights, sorted input)
+[ ] counterexample if asked "is it correct?" and it is not: give a concrete small input where it fails
+'''
+
+[[snippet]]
+id = "check-exam-strategy"
+title = "Checklist: Exam strategy (1 hour)"
+topic = "checklist"
+aliases = ["checklist exam", "tjekliste eksamen", "check exam strategy", "exam strategy", "eksamensstrategi", "time plan", "tidsplan", "exam tips"]
+tags = ["exam", "eksamen", "strategy", "strategi", "time", "tid", "plan", "tips", "answer"]
+notes = "Pace for a 1-hour written exam; the exam text itself says move on if stuck and that an approximate algorithm beats none."
+checklist = '''
+## Start (first 5 minutes)
+[ ] read ALL questions first; note the percentage weights and which are cheap points
+[ ] check the language rule (Danish or English both fine) and what aids are allowed
+[ ] time plan roughly 20 / 30 / 20 / 30 minutes by question weight; keep ~5 min at the end for the checklist
+[ ] begin with the question you are most sure about, to bank points
+## While answering
+[ ] every sub-question gets SOMETHING written; blank answers earn zero
+[ ] stuck for more than ~5 min: write a partial answer, mark it, move on, come back later
+[ ] optimisation problem: an approximate/greedy/brute-force answer is better than no algorithm - say it is approximate
+[ ] state assumptions explicitly (n, sorted, distinct keys, weights >= 0, 0-based indices) - examiners grade what is written
+[ ] write explicit statements: do not rely on the examiner inferring "so it is O(n log n)" from a recurrence
+[ ] give units/definitions: what n is, what is counted, 0- or 1-based, inclusive/exclusive bounds
+[ ] sub-questions build on each other: if you lack an earlier result, say "assuming X" and continue
+[ ] show intermediate steps in traces and drawings; one wrong final number with correct steps still earns points
+## End (last 5-10 minutes)
+[ ] run the matching checklist (complexity, pseudocode, drawing) on each answer and add what is missing
+[ ] every question number answered; names/ids on the paper as required; answers readable
+[ ] complexities have Theta/O and a reason; algorithms have base cases and a return on every path
+'''
+
+[[snippet]]
+id = "check-big-o"
+title = "Checklist: Big-O / asymptotic notation"
+topic = "checklist"
+aliases = ["checklist big-o", "checklist big o", "tjekliste big-o", "check big-o", "asymptotic notation", "asymptotisk notation", "ordo", "stor o"]
+tags = ["big-o", "big o", "omega", "theta", "asymptotic", "asymptotisk", "growth", "vækst", "complexity", "kompleksitet", "ordo"]
+notes = "Definitions with constants c and n0 are what strict graders want when asked to define or prove a bound."
+checklist = '''
+## Definitions (write with quantifiers)
+[ ] f(n) = O(g(n)) if there exist c > 0 and n0 such that f(n) <= c*g(n) for all n >= n0  (upper bound)
+[ ] f(n) = Omega(g(n)) if there exist c > 0 and n0 such that f(n) >= c*g(n) for all n >= n0  (lower bound)
+[ ] f(n) = Theta(g(n)) iff f = O(g) AND f = Omega(g)  (tight bound)
+[ ] to prove a bound: give concrete c and n0 and verify the inequality (e.g. 3n+5 <= 4n for n >= 5)
+[ ] "=" in f(n) = O(g(n)) means "is a member of the set"; O is an upper bound, not an exact statement
+## Rules
+[ ] drop constant factors and lower-order terms: 5n^2 + 3n + 9 = Theta(n^2)
+[ ] sum: O(f) + O(g) = O(max(f, g)); product of nested independent loops: O(f) * O(g)
+[ ] logarithm base is irrelevant: log2(n) = Theta(log10(n)); but n^2 and 2^n are different classes
+[ ] 2^(n+1) = O(2^n) but 2^(2n) is NOT O(2^n); n! grows faster than 2^n
+## Ordering of common classes
+[ ] 1 < log n < sqrt(n) < n < n log n < n^2 < n^3 < 2^n < n!
+[ ] name them: constant, logarithmic, linear, linearithmic (n log n), quadratic, cubic, exponential, factorial
+## Use in answers
+[ ] best/average/worst are about the INPUT, O/Omega/Theta are about the FUNCTION - do not mix them up
+[ ] "worst case is O(n^2)" is an upper bound; say Theta(n^2) if you know it is tight
+[ ] nested loops with dependent bounds: sum 1..n = n(n+1)/2 = Theta(n^2); halving loops give log n
+[ ] two different input sizes: keep both terms, O(n + m) or O(|V| + |E|), do not merge them
+[ ] polynomial vs exponential: n^k is tractable, 2^n is not - mention if the question is about feasibility
+'''
+
+[[snippet]]
+id = "check-amortised"
+title = "Checklist: Amortised analysis"
+topic = "checklist"
+aliases = ["checklist amortised", "checklist amortized", "tjekliste amortiseret", "check amortised", "amortiseret analyse", "amortized analysis", "dynamic array doubling"]
+tags = ["amortised", "amortized", "amortiseret", "dynamic array", "dynamisk array", "doubling", "potential", "aggregate", "push_back", "vector"]
+notes = "Amortised = average cost per operation over a worst-case SEQUENCE of operations. No randomness, no probabilities."
+checklist = '''
+## What it means
+[ ] amortised cost = total cost of a sequence of n operations divided by n (worst-case sequence)
+[ ] it is NOT the average over random inputs (that is average-case) and not a probabilistic guarantee
+[ ] single operations can still be expensive (one resize costs O(n)); only the average over the sequence is small
+## Dynamic array (vector) with doubling
+[ ] rule: when size == capacity, allocate 2*capacity, copy all elements, free the old array
+[ ] a normal push_back costs O(1); a resizing push_back costs O(n) (copy n elements)
+[ ] resizes happen at sizes 1, 2, 4, 8, ... so total copy cost <= 1 + 2 + 4 + ... + n < 2n
+[ ] total for n pushes < n + 2n = 3n = O(n), so amortised O(1) per push_back
+[ ] growing by a constant (+10) instead of doubling gives O(n^2) total, O(n) amortised - doubling (factor > 1) is key
+[ ] pop_back is O(1); shrinking at 1/4 full (not 1/2) avoids thrashing - mention if shrinking is asked about
+## Methods (name the one you use)
+[ ] aggregate: bound the total cost of n operations, divide by n
+[ ] accounting: charge each operation a fixed amount (e.g. 3 per push); savings pay for later copies
+[ ] potential: define Phi >= 0 (e.g. Phi = 2*size - capacity); amortised = actual + change in Phi
+## Also state
+[ ] worst-case per single operation is still O(n); amortised O(1) is a statement about sequences
+[ ] space: capacity up to 2x the number of elements, O(n) overall
+[ ] other examples: hash table rehashing, binary counter increment, stack with multipop
+'''
+
+[[snippet]]
+id = "check-recursion"
+title = "Checklist: Recursion"
+topic = "checklist"
+aliases = ["checklist recursion", "tjekliste rekursion", "check recursion", "rekursion tjek", "recursive function", "rekursiv funktion"]
+tags = ["recursion", "rekursion", "recursive", "rekursiv", "base case", "basistilfælde", "call stack", "memoisation", "tail recursion", "stack"]
+notes = "Recursion questions in prior exams ask for base case, call tree, recurrence and complexity; write all four."
+checklist = '''
+## Structure
+[ ] base case(s) stated and correct, covering every smallest input (n = 0, 1, empty list, null node)
+[ ] recursive case: each call works on a strictly SMALLER problem (n-1, n/2, a subtree) - say what shrinks
+[ ] combine step: how results of the sub-calls form the result (sum, max, merge, concatenate)
+[ ] trust the recursive call (induction): assume it returns the right answer for the smaller input
+[ ] return value used and returned on every path
+## Analysis
+[ ] write the recurrence T(n) = (number of calls) * T(size of each) + cost outside the calls
+[ ] solve it: unroll, recursion tree or master theorem; give the closed form (Theta)
+[ ] number of calls vs depth: draw or describe the call tree for a small n (e.g. fib(4))
+[ ] overlapping subproblems? (fib(n) calls the same values again: T(n) is exponential) -> memoisation / DP
+[ ] space: call stack depth is extra memory O(depth): O(n) for linear recursion, O(log n) for halving, O(height) in trees
+[ ] stack overflow risk for deep recursion (e.g. n = 10^6 or an unbalanced tree)
+## Variants
+[ ] memoisation: store results in a table keyed by the arguments; each subproblem computed once, time = number of states x work per state
+[ ] tail recursion: recursive call is the last action; can be turned into a loop (O(1) stack)
+[ ] mutual/indirect recursion and recursion on data structures: say which part is the "smaller" input
+[ ] iterative alternative with an explicit stack if depth is a problem
+[ ] trace a small example by hand (call, arguments, return value) to show the order of calls
+'''
+
+[[snippet]]
+id = "check-recurrences"
+title = "Checklist: Recurrences / master theorem"
+topic = "checklist"
+aliases = ["checklist recurrences", "checklist recurrence", "tjekliste rekursionsligning", "check master theorem", "master theorem", "mastersætning", "recurrence relation", "rekursionsligning"]
+tags = ["recurrence", "recurrences", "rekursionsligning", "master theorem", "mastersætning", "recursion tree", "substitution", "divide and conquer", "T(n)"]
+notes = "Master theorem form T(n) = a T(n/b) + Theta(n^d) with a >= 1, b > 1. Write a, b, d explicitly."
+checklist = '''
+## Set up
+[ ] write the recurrence with base case: T(n) = a*T(n/b) + f(n), T(1) = Theta(1)
+[ ] identify a = number of recursive calls, b = factor the input shrinks by, f(n) = work outside the calls (split + combine)
+[ ] check that the sub-problem sizes really are n/b (halving) and not n-1 (that is a different shape)
+## Master theorem (f(n) = Theta(n^d))
+[ ] compare a with b^d (equivalently d with log_b a)
+[ ] case a < b^d: work at the root dominates -> T(n) = Theta(n^d)
+[ ] case a = b^d: every level costs the same -> T(n) = Theta(n^d * log n)
+[ ] case a > b^d: leaves dominate -> T(n) = Theta(n^(log_b a))
+[ ] state which case applies and why, with the numbers a, b, d plugged in
+[ ] standard results: merge sort 2T(n/2)+n = Theta(n log n); binary search T(n/2)+1 = Theta(log n); T(n/2)+n = Theta(n)
+## Recursion tree (always works as a check)
+[ ] depth = log_b(n) levels; level i has a^i nodes, each of size n/b^i, so cost per level = a^i * f(n/b^i)
+[ ] sum the levels: total = sum over i = 0..log_b(n) of the level cost; name the dominating level
+## Other methods
+[ ] unrolling for T(n) = T(n-1) + f(n): T(n) = T(0) + sum of f(k); e.g. T(n-1)+n = Theta(n^2), T(n-1)+1 = Theta(n)
+[ ] T(n) = 2T(n-1) + 1 = Theta(2^n) (master theorem does NOT apply: subproblems are n-1, not n/b)
+[ ] substitution: guess the bound, prove by induction (base case, hypothesis, step) - state the guess first
+## Finish
+[ ] answer as Theta(...) (or O if only an upper bound is shown), plus one line of reasoning
+[ ] mention space if recursive: stack depth, e.g. O(log n) for halving, O(n) for n-1
+'''
+
+[[snippet]]
+id = "check-divide-and-conquer"
+title = "Checklist: Divide and conquer"
+topic = "checklist"
+aliases = ["checklist divide and conquer", "tjekliste del og hersk", "check divide and conquer", "del og hersk", "divide conquer", "d&c"]
+tags = ["divide and conquer", "del og hersk", "merge sort", "quicksort", "binary search", "recurrence", "split", "combine"]
+notes = "Three steps: divide, conquer (recurse), combine. Complexity follows from the recurrence."
+checklist = '''
+## Structure
+[ ] divide: how the problem is split (halves, around a pivot), and the sizes of the parts
+[ ] conquer: recursive calls on the parts; base case for size 0/1 solved directly
+[ ] combine: how sub-solutions are merged (merge in O(n), concatenate, pick max) and its cost
+[ ] sub-problems are independent (no overlap); overlap means use DP / memoisation instead
+## Analysis
+[ ] recurrence T(n) = a*T(n/b) + f(n) written with the concrete a, b, f(n)
+[ ] solved by master theorem / recursion tree, answer as Theta(...) (see the recurrences checklist)
+[ ] balanced vs unbalanced split: quicksort best/avg O(n log n), worst O(n^2) when pivot is min or max
+[ ] space: recursion depth (O(log n) for balanced) plus any temporary arrays (merge sort O(n))
+## Details
+[ ] mid index: mid = lo + (hi - lo) / 2 (avoids overflow); say if bounds are inclusive or exclusive
+[ ] both halves non-empty and strictly smaller, otherwise infinite recursion
+[ ] example and correctness: base case + induction that merging correct halves gives a correct whole
+[ ] compare with the iterative/brute-force alternative (why the split saves work: n log n vs n^2)
+'''
+
+[[snippet]]
+id = "check-greedy"
+title = "Checklist: Greedy algorithms"
+topic = "checklist"
+aliases = ["checklist greedy", "tjekliste grådig", "check greedy", "greedy algorithm", "grådig algoritme", "greedy choice"]
+tags = ["greedy", "grådig", "greedy choice", "optimal substructure", "exchange argument", "counterexample", "optimisation", "coin change", "interval scheduling"]
+notes = "Greedy is only correct if you can argue it. If you cannot prove it, say it is a heuristic and give the quality."
+checklist = '''
+## Describe
+[ ] the greedy rule in one sentence: what is chosen at each step and by which criterion (smallest weight, earliest finish)
+[ ] sorting/priority queue needed to make the choice quickly, and its cost (sorting O(n log n))
+[ ] algorithm: repeat the choice, discard what became infeasible, stop when done
+## Why it is correct
+[ ] greedy-choice property: some optimal solution contains the greedy first choice
+[ ] optimal substructure: after the choice, the rest is a smaller instance of the same problem and its optimum fits
+[ ] exchange argument: take an optimal solution, swap in the greedy choice, show it is no worse
+[ ] known correct examples: Kruskal, Prim, Dijkstra (non-negative weights), Huffman, interval scheduling by earliest finish
+## When it fails
+[ ] give a small counterexample if the greedy is not optimal (coin change with coins 1, 3, 4 and amount 6: greedy 4+1+1, optimal 3+3)
+[ ] 0/1 knapsack: greedy by value/weight is NOT optimal (fractional knapsack: it is)
+[ ] if no proof is available: state that it gives a feasible but maybe non-optimal answer (approximation/heuristic)
+## Complexity
+[ ] time: sorting/priority-queue cost plus one pass, typically O(n log n); space O(n) or O(1)
+[ ] compare with DP or brute force for the same problem (exact but slower)
+[ ] edge cases: ties (which one is chosen), empty input, no feasible solution
+'''
+
+[[snippet]]
+id = "check-dynamic-programming"
+title = "Checklist: Dynamic programming"
+topic = "checklist"
+aliases = ["checklist dynamic programming", "checklist dp", "tjekliste dynamisk programmering", "check dp", "dynamisk programmering", "memoization table"]
+tags = ["dynamic programming", "dynamisk programmering", "dp", "memoisation", "memoization", "table", "tabel", "subproblem", "recurrence", "knapsack", "lcs"]
+notes = "DP = recurrence + table. Write all six items: state, recurrence, base cases, order, answer, complexity."
+checklist = '''
+## Is DP applicable
+[ ] optimal substructure: the optimum is built from optima of smaller subproblems
+[ ] overlapping subproblems: the same subproblem is needed many times (otherwise plain divide and conquer)
+## Define
+[ ] state: dp[i][j] = exactly what it means in words (e.g. best value using the first i items and capacity j)
+[ ] recurrence: dp[state] as a min/max/sum over the choices, one case per choice (take / skip, match / mismatch)
+[ ] base cases: dp[0][*], dp[*][0] values and why; array sizes (n+1) x (W+1) so index 0 exists
+[ ] fill order: dependencies already computed (increasing i, then j); or top-down recursion with memo table
+[ ] answer location: dp[n][W] (or max over the table) - say which cell
+## Cost
+[ ] time = number of states x work per state (e.g. n*W for knapsack, n*m for LCS / edit distance)
+[ ] space = table size; can reduce to O(W) or O(m) if only the previous row is needed (but then no reconstruction)
+[ ] pseudo-polynomial: knapsack O(n*W) is polynomial in the value W, not in its bit length
+## Solution and checks
+[ ] reconstruct the solution: backtrack from the answer cell, or store parent/choice pointers
+[ ] small example: fill the table by hand, show the numbers, mark the path of the answer
+[ ] compare: memoised recursion (top-down, only needed states) vs bottom-up table (loops, no recursion depth)
+[ ] compare with the naive recursion: exponential without the table (e.g. fib is O(2^n) vs O(n))
+[ ] edge cases: empty input, item heavier than capacity, impossible target (infinity as sentinel, check it)
+'''
+
+[[snippet]]
+id = "check-backtracking"
+title = "Checklist: Backtracking"
+topic = "checklist"
+aliases = ["checklist backtracking", "tjekliste backtracking", "check backtracking", "backtrack", "systematic search", "udtømmende søgning"]
+tags = ["backtracking", "search", "søgning", "pruning", "beskæring", "n-queens", "sudoku", "permutations", "subsets", "constraint", "recursion"]
+notes = "Backtracking = depth-first search of the choice tree with undo; worst case is still exponential."
+checklist = '''
+## Structure
+[ ] what a partial solution is (positions placed so far, path so far) and what a complete solution is
+[ ] the choices at each step (which candidates are tried) and in what order
+[ ] choose: extend the partial solution; explore: recurse; undo: remove the choice again (restore the state)
+[ ] base case: solution complete -> record/return it; no choices left -> return (dead end)
+[ ] is-valid check BEFORE recursing, so invalid branches are cut early (pruning)
+## Answer details
+[ ] one solution, all solutions, or the best? how it is returned (bool + output parameter, vector of solutions)
+[ ] undo restores EXACT state: visited flags, board cells, running sums, path vector pop_back
+[ ] pass by reference or copy? copying every call adds O(n) per node - state it
+## Complexity
+[ ] size of the search tree: e.g. n! permutations, 2^n subsets, up to k^n for k choices over n steps
+[ ] worst case exponential/factorial (state it); pruning helps in practice, not in the worst-case bound
+[ ] recursion depth = number of steps n, so stack space O(n) plus the stored solution
+[ ] cost per node (validity check) multiplied by the number of nodes
+## Improvements
+[ ] stronger pruning: constraint checks, bounds (branch and bound), good ordering of choices
+[ ] if subproblems repeat: memoise / use DP instead
+[ ] example run on a tiny instance showing a dead end and the backtrack step
+'''
+
+[[snippet]]
+id = "check-brute-force-and-heuristics"
+title = "Checklist: Brute force, approximation, heuristics"
+topic = "checklist"
+aliases = ["checklist heuristic", "checklist brute force", "tjekliste heuristik", "check approximation", "brute force", "approximation algorithm", "heuristik", "tilnærmet løsning"]
+tags = ["brute force", "heuristic", "heuristik", "approximation", "tilnærmelse", "greedy", "optimisation", "optimering", "np-hard", "exhaustive"]
+notes = "The exams explicitly say an approximate algorithm is better than none. Say clearly that it is approximate."
+checklist = '''
+## Brute force
+[ ] idea: try ALL candidate solutions, check each, keep the best (exhaustive search)
+[ ] always correct/optimal (if the candidate space is complete), simple to argue
+[ ] cost = number of candidates x cost of checking one (e.g. 2^n subsets, n! orderings) - state it
+[ ] usable only for small n; say roughly how large n can be
+## Heuristic / approximation
+[ ] state plainly: "this is a heuristic / approximation, it does not guarantee the optimal solution"
+[ ] the rule used (nearest neighbour, greedy by ratio, local improvement) and why it is sensible
+[ ] it returns a VALID (feasible) solution - check that all constraints hold
+[ ] quality: give a concrete example where it is optimal and one where it is not, or a guarantee (within factor 2) if known
+[ ] running time is polynomial (give it) - the reason for using the heuristic
+## Compare
+[ ] relation to exact methods: DP (pseudo-polynomial), backtracking/branch and bound (exponential worst case)
+[ ] trade-off table: exact = slow and optimal, heuristic = fast and maybe suboptimal
+[ ] when it is acceptable: huge inputs, NP-hard problems, good-enough answers
+[ ] mention randomised restarts / local search only if used, with their cost
+'''
+
+[[snippet]]
+id = "check-string-search"
+title = "Checklist: String searching"
+topic = "checklist"
+aliases = ["checklist string search", "checklist string matching", "tjekliste strengsøgning", "check string search", "tekstsøgning", "pattern matching", "kmp", "rabin-karp", "naive string search"]
+tags = ["string", "streng", "search", "søgning", "pattern", "mønster", "matching", "kmp", "rabin-karp", "prefix table", "failure function", "hash", "naive"]
+notes = "n = text length, m = pattern length. State both and the output (first match or all matches)."
+checklist = '''
+## Definitions
+[ ] text T of length n, pattern P of length m; what is returned (first index, all indices, -1 if none)
+[ ] match at shift s means T[s..s+m-1] == P; shifts s = 0..n-m
+## Naive
+[ ] try every shift, compare left to right, stop at first mismatch
+[ ] worst case O(n*m): about (n-m+1)*m comparisons, e.g. T = aaaa...a, P = aaab; best case O(n) when the first character mismatches
+[ ] extra space O(1); no preprocessing
+## KMP (Knuth-Morris-Pratt)
+[ ] prefix table (lps/failure function): lps[i] = length of the longest PROPER prefix of P[0..i] that is also a suffix of P[0..i]
+[ ] build the table by hand for the given pattern and show it (e.g. ababc: 0 0 1 2 0)
+[ ] on mismatch the pattern shifts using lps and the text pointer never moves back
+[ ] time O(n + m): table O(m), search O(n); space O(m); worst case equal to best, no bad input
+## Rabin-Karp
+[ ] compare hash of the pattern with a rolling hash of each text window; on equal hashes verify character by character
+[ ] rolling hash updates in O(1): remove the leading character, shift, add the new one (modulo a prime q)
+[ ] expected/average O(n + m); worst case O(n*m) when many hash collisions (spurious hits)
+[ ] good for multiple patterns of equal length (compare against a set of hashes)
+## Compare
+[ ] naive simple, KMP guaranteed linear, Rabin-Karp simple + fast on average; say which you choose and why
+[ ] edge cases: m > n (no match), empty pattern, overlapping matches, repeated characters
+'''
+
+[[snippet]]
+id = "check-np-and-hardness"
+title = "Checklist: NP and hardness (brief)"
+topic = "checklist"
+aliases = ["checklist np", "tjekliste np", "check np", "np-complete", "np-hard", "p vs np", "np-komplet", "intractable"]
+tags = ["np", "np-complete", "np-hard", "np-komplet", "p", "hardness", "intractable", "exponential", "reduction", "reduktion", "tsp", "traveling salesman"]
+notes = "Keep it short: definitions, consequence for algorithm choice, what to offer instead of an exact algorithm."
+checklist = '''
+## Definitions
+[ ] P: decision problems solvable in polynomial time O(n^k) by a deterministic algorithm
+[ ] NP: decision problems where a proposed solution (certificate) can be VERIFIED in polynomial time
+[ ] P is a subset of NP; whether P = NP is open (it is NOT known that NP means "not polynomial")
+[ ] NP-hard: at least as hard as every problem in NP; NP-complete: in NP AND NP-hard
+[ ] reduction: if problem A reduces to B in polynomial time and B is easy, then A is easy (and the reverse for hardness)
+## Examples
+[ ] NP-complete: SAT, travelling salesman (decision version), Hamiltonian cycle, subset sum, 0/1 knapsack (decision), graph colouring
+[ ] in P: shortest path (Dijkstra), MST, sorting, matching in text
+## Consequences for your answer
+[ ] no known polynomial algorithm for NP-complete problems; best exact algorithms are exponential in the worst case
+[ ] exact options: brute force, backtracking / branch and bound, DP (e.g. TSP in O(n^2 * 2^n), knapsack O(n*W) pseudo-polynomial)
+[ ] practical options: heuristic/approximation - say it is not guaranteed optimal and how good it is
+[ ] state the input size n and the exponential cost (2^n, n!) when you give a brute-force complexity
+[ ] do not claim a polynomial algorithm unless you can prove it; a wrong claim costs more than an honest heuristic
+'''

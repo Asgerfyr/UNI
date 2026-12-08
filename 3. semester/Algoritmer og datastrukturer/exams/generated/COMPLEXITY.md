@@ -176,3 +176,63 @@
 | complexity | Space complexity notes (`space-complexity-notes`) | see notes |
 | complexity | Worked analysis: funcA / funcB / funcC (exam 2025) and cocktail sort (exam 2024) (`worked-analysis-2025-funcs`) | funcA O(n); funcB Theta(n^2); funcC O(n^2) worst (all even), O(n) best (all odd); cocktail sort O(n^2) worst, O(n) best |
 | complexity | Worked analysis: removeAll on linked list (exam 2026 Q1) and re-exam duplicates (`worked-analysis-2026-removeall`) | removeAll_A O(n^2); removeAll_B O(n); last element singly (head only) O(n) vs doubly with tail O(1); containsDuplicates_V1 O(n^3), V2 O(n^2) |
+| checklist | Checklist: A* search (`check-a-star`) | - |
+| checklist | Checklist: ADT: list, set, map (`check-adt-list-set-map`) | - |
+| checklist | Checklist: ADT vs implementation (`check-adt-vs-implementation`) | - |
+| checklist | Checklist: Modify / optimise an algorithm (`check-algorithm-modification`) | - |
+| checklist | Checklist: Amortised analysis (`check-amortised`) | - |
+| checklist | Checklist: Array and dynamic array (`check-array-dynamic-array`) | - |
+| checklist | Checklist: AVL tree (`check-avl-tree`) | - |
+| checklist | Checklist: Backtracking (`check-backtracking`) | - |
+| checklist | Checklist: Bellman-Ford and Floyd-Warshall (`check-bellman-ford-floyd`) | - |
+| checklist | Checklist: Breadth-first search (BFS) (`check-bfs`) | - |
+| checklist | Checklist: Big-O / asymptotic notation (`check-big-o`) | - |
+| checklist | Checklist: Binary search tree (`check-binary-search-tree`) | - |
+| checklist | Checklist: Brute force, approximation, heuristics (`check-brute-force-and-heuristics`) | - |
+| checklist | Checklist: BST delete (`check-bst-delete`) | - |
+| checklist | Checklist: Compare data structures (`check-compare-structures`) | - |
+| checklist | Checklist: Complexity answer (`check-complexity-answer`) | - |
+| checklist | Checklist: Correctness argument (`check-correctness-argument`) | - |
+| checklist | Checklist: Cycle detection in a graph (`check-cycle-detection`) | - |
+| checklist | Checklist: Depth-first search (DFS) (`check-dfs`) | - |
+| checklist | Checklist: Dijkstra's algorithm (`check-dijkstra`) | - |
+| checklist | Checklist: Divide and conquer (`check-divide-and-conquer`) | - |
+| checklist | Checklist: Drawing and presenting a graph answer (`check-draw-graph-answer`) | - |
+| checklist | Checklist: Draw a tree step by step (`check-draw-tree-step-by-step`) | - |
+| checklist | Checklist: Drawing answer (`check-drawing-answer`) | - |
+| checklist | Checklist: Dynamic programming (`check-dynamic-programming`) | - |
+| checklist | Checklist: Exam strategy (1 hour) (`check-exam-strategy`) | - |
+| checklist | Checklist: Explain an algorithm (`check-explain-algorithm`) | - |
+| checklist | Checklist: Which graph algorithm? (decide and justify) (`check-graph-algorithm-choice`) | - |
+| checklist | Checklist: Graph basics and definitions (`check-graph-general`) | - |
+| checklist | Checklist: Modelling a problem as a graph (`check-graph-modelling`) | - |
+| checklist | Checklist: Graph representation (`check-graph-representation`) | - |
+| checklist | Checklist: Traversal applications (components, cycles, topological sort, bipartite) (`check-graph-traversal-applications`) | - |
+| checklist | Checklist: Greedy algorithms (`check-greedy`) | - |
+| checklist | Checklist: Hash collisions (`check-hash-collisions`) | - |
+| checklist | Checklist: Hash table (`check-hash-table`) | - |
+| checklist | Checklist: Binary heap (`check-heap`) | - |
+| checklist | Checklist: Heapsort (`check-heapsort`) | - |
+| checklist | Checklist: Kruskal's algorithm (`check-kruskal`) | - |
+| checklist | Checklist: Counting, radix and bucket sort (`check-linear-time-sorts`) | - |
+| checklist | Checklist: Linked list (`check-linked-list`) | - |
+| checklist | Checklist: Mergesort (`check-mergesort`) | - |
+| checklist | Checklist: Minimum spanning tree (MST) basics (`check-mst-general`) | - |
+| checklist | Checklist: NP and hardness (brief) (`check-np-and-hardness`) | - |
+| checklist | Checklist: Pathfinding on a grid / map (robots) (`check-pathfinding-grid`) | - |
+| checklist | Checklist: Prim's algorithm (`check-prim`) | - |
+| checklist | Checklist: Priority queue (`check-priority-queue`) | - |
+| checklist | Checklist: Pseudocode answer (`check-pseudocode-answer`) | - |
+| checklist | Checklist: Quicksort (`check-quicksort`) | - |
+| checklist | Checklist: Recurrences / master theorem (`check-recurrences`) | - |
+| checklist | Checklist: Recursion (`check-recursion`) | - |
+| checklist | Checklist: Set and dictionary (`check-set-dictionary`) | - |
+| checklist | Checklist: Shortest paths (problem and algorithm choice) (`check-shortest-path-general`) | - |
+| checklist | Checklist: Simple sorts (`check-simple-sorts`) | - |
+| checklist | Checklist: Sorting in general (`check-sorting-general`) | - |
+| checklist | Checklist: Stack, queue and deque (`check-stack-queue-deque`) | - |
+| checklist | Checklist: String searching (`check-string-search`) | - |
+| checklist | Checklist: Topological sort (`check-topological-sort`) | - |
+| checklist | Checklist: Tree terminology (`check-tree-terminology`) | - |
+| checklist | Checklist: Tree traversals (`check-tree-traversals`) | - |
+| checklist | Checklist: Union-find (disjoint set) (`check-union-find`) | - |

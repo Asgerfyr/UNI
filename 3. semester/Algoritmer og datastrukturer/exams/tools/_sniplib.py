@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SNIPPET_DIR = ROOT / "snippets"
 
 TOPICS = ("basics linear hashing recursion sorting heap trees graphs mst "
-          "design strings complexity").split()
+          "design strings complexity checklist").split()
 REQUIRED = ("id", "title", "topic", "aliases")
-KNOWN = set(REQUIRED) | {"complexity", "notes", "pseudo", "cpp", "tags"}
+KNOWN = set(REQUIRED) | {"complexity", "notes", "pseudo", "cpp", "tags", "checklist"}
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 STOPWORDS = {"of", "the", "a", "an", "in", "og", "i", "af", "en", "et", "til", "to", "for"}
 
@@ -70,6 +70,18 @@ def clean_body(text: str) -> str:
 
 
 # --------------------------------------------------------------------- loading
+def checklist_bodies(text: str) -> tuple[str, str]:
+    """A `checklist` field (plain lines like '[ ] mention X', '## Section') becomes a pseudo (#) and a cpp (//) comment body."""
+    out = {"#": [], "//": []}
+    for line in text.strip("\n").splitlines():
+        line = line.rstrip()
+        if line.startswith("## "):
+            line = "--- " + line[3:].strip() + " ---"
+        for mark, lines in out.items():
+            lines.append(f"{mark} {line}" if line else mark)
+    return "\n".join(out["#"]), "\n".join(out["//"])
+
+
 class Snippet:
     def __init__(self, d: dict, source: str):
         self.id = d["id"]
@@ -81,6 +93,8 @@ class Snippet:
         self.notes = (d.get("notes") or "").strip()
         self.pseudo = (d.get("pseudo") or "").strip("\n")
         self.cpp = (d.get("cpp") or "").strip("\n")
+        if d.get("checklist") and not (self.pseudo or self.cpp):
+            self.pseudo, self.cpp = checklist_bodies(d["checklist"])
         self.source = source
         self._index()
 
@@ -106,7 +120,7 @@ def validate_dict(d: dict, source: str) -> list[str]:
     for k in REQUIRED:
         if k not in d:
             errs.append(f"{where}: missing required field '{k}'")
-    for k in ("id", "title", "topic", "complexity", "notes", "pseudo", "cpp"):
+    for k in ("id", "title", "topic", "complexity", "notes", "pseudo", "cpp", "checklist"):
         if k in d and not isinstance(d[k], str):
             errs.append(f"{where}: '{k}' must be a string")
     for k in ("aliases", "tags"):
@@ -118,9 +132,9 @@ def validate_dict(d: dict, source: str) -> list[str]:
         errs.append(f"{where}: title is empty")
     if isinstance(d.get("topic"), str) and d["topic"] not in TOPICS:
         errs.append(f"{where}: topic '{d['topic']}' not in {', '.join(TOPICS)}")
-    bodies = [k for k in ("pseudo", "cpp") if k in d]
+    bodies = [k for k in ("pseudo", "cpp", "checklist") if k in d]
     if not bodies:
-        errs.append(f"{where}: needs at least one of 'pseudo' / 'cpp'")
+        errs.append(f"{where}: needs at least one of 'pseudo' / 'cpp' / 'checklist'")
     for k in bodies:
         if isinstance(d[k], str) and not d[k].strip():
             errs.append(f"{where}: '{k}' is empty")

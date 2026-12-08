@@ -1,0 +1,560 @@
+# Checklists: graphs, traversals, shortest paths, A*, MST, union-find (use AFTER writing an answer)
+
+[[snippet]]
+id      = "check-graph-general"
+title   = "Checklist: Graph basics and definitions"
+topic   = "checklist"
+aliases = ["checklist graph", "tjekliste graf", "check graph", "graf tjek", "checklist graph basics", "graf definitioner"]
+tags    = ["graph", "graf", "directed", "rettet", "undirected", "urettet", "sparse", "tynd", "dense", "tæt", "path", "sti", "cycle", "kreds", "tree", "træ", "DAG", "vertex", "edge", "knude", "kant"]
+notes   = "Run through this when the question says graph: state type, sizes, sparse/dense and the definitions you rely on."
+checklist = '''
+## Type of graph
+[ ] directed (edge u->v has a direction) or undirected (edge {u,v} goes both ways)? Say which and why
+[ ] weighted or unweighted? What does a weight mean (distance, time, cost, loss)? Are weights >= 0?
+[ ] simple graph (no self-loops, no parallel edges) or multigraph? State the assumption
+[ ] self-loops allowed? (edge from a vertex to itself; matters for cycles and degree)
+[ ] connected (undirected: path between every pair) / strongly connected (directed: both directions)?
+[ ] cyclic or acyclic? Directed acyclic graph = DAG (needed for topological order)
+## Sizes and notation
+[ ] name the sizes: V = |V| number of vertices, E = |E| number of edges; give complexities in V and E
+[ ] degree: undirected deg(v) = number of incident edges, sum of degrees = 2E
+[ ] directed: in-degree = edges into v, out-degree = edges out of v, sum of in-degrees = sum of out-degrees = E
+[ ] max edges: undirected simple V(V-1)/2, directed simple V(V-1); so E is O(V^2)
+[ ] connected undirected graph has at least V-1 edges
+[ ] sparse = E far below V^2 (typically E in O(V)); dense = E close to V^2. State which one it is
+[ ] justify sparse/dense with the situation (roads, grids and maps are sparse: degree bounded by a constant)
+## Paths, cycles, trees
+[ ] path = sequence of vertices where consecutive vertices are joined by an edge (length = number of edges)
+[ ] simple path = no repeated vertex; reachable = a path exists
+[ ] cycle = path that returns to its start without repeating other vertices; undirected needs >= 3 vertices
+[ ] note A-B-A is NOT a cycle in an undirected graph (going back along the same edge)
+[ ] tree = connected and acyclic, has exactly V-1 edges; adding any edge creates exactly one cycle
+[ ] spanning tree = tree containing all V vertices (needs a connected graph)
+[ ] weighted path length = sum of edge weights, not the number of edges
+'''
+
+[[snippet]]
+id      = "check-graph-representation"
+title   = "Checklist: Graph representation"
+topic   = "checklist"
+aliases = ["checklist graph representation", "tjekliste graf repræsentation", "check adjacency", "tjekliste nabomatrix", "checklist adjacency list", "check naboliste"]
+tags    = ["graph", "graf", "adjacency", "list", "matrix", "naboliste", "nabomatrix", "edge list", "kantliste", "representation", "repræsentation", "space", "plads", "sparse", "tynd", "dense", "tæt"]
+notes   = "Pick and justify list vs matrix; always give space and operation costs in V and E."
+checklist = '''
+## State the choice and why
+[ ] name the representation (adjacency list / adjacency matrix / edge list) and justify with V and E
+[ ] sparse graph (E about V, roads, maps, grids, social networks) -> adjacency list
+[ ] dense graph (E close to V^2) or many edge-existence queries or all-pairs algorithms -> adjacency matrix
+[ ] state whether the graph is sparse or dense BEFORE choosing; a map or network of stations is sparse
+## Adjacency list
+[ ] space O(V+E): one list per vertex holding (neighbour, weight) pairs
+[ ] iterate the neighbours of u in O(deg(u)); whole traversal O(V+E)
+[ ] test edge (u,v) in O(deg(u)) (O(1) expected with a hash set per vertex)
+[ ] add edge O(1); remove edge O(deg(u))
+## Adjacency matrix
+[ ] space O(V^2) always, even for few edges; M[u][v] = weight, or 0/INF/false if no edge (say which)
+[ ] test edge (u,v) in O(1); iterate the neighbours of u in O(V); whole traversal O(V^2)
+[ ] add/remove edge O(1); undirected matrix is symmetric, M[u][v] == M[v][u]
+[ ] 0 as no-edge marker is wrong if a weight can be 0: use INF or a separate flag
+## Edge list
+[ ] space O(E); edge test and neighbour iteration O(E); good for Kruskal (sort edges) and Bellman-Ford
+## Details to mention
+[ ] undirected edge is stored in BOTH directions (twice in the lists, symmetric in the matrix)
+[ ] weights stored with the edge (pair/struct); vertices numbered 0..V-1 (map names to indices with a hash table)
+[ ] memory example: V = 10^5 vertices -> matrix has 10^10 cells (too big), list with E = 3*10^5 is small
+'''
+
+[[snippet]]
+id      = "check-graph-modelling"
+title   = "Checklist: Modelling a problem as a graph"
+topic   = "checklist"
+aliases = ["checklist graph modelling", "tjekliste graf modellering", "check model graph", "model as graph", "modellering som graf", "check modelling"]
+tags    = ["graph", "graf", "model", "modellering", "modelling", "vertices", "edges", "knuder", "kanter", "weights", "vægte", "grid", "robot", "social network", "road", "vej", "map", "kort"]
+notes   = "Exam pattern (robots, London Underground, influence between cities, meters): vertices, edges, directed?, weights, assumptions."
+checklist = '''
+## Vertices and edges
+[ ] what is a vertex? (location, junction, station, grid cell, user, city, meter, state of a puzzle)
+[ ] what is an edge? (direct road, track, move between neighbour cells, follows, signal range)
+[ ] give a concrete mini example (e.g. 5 neighbouring vertices with ALL edges between them), as the exam asks
+[ ] directed or undirected? One-way streets and follower relations are directed; two-way roads/tracks undirected
+[ ] could two vertices have parallel edges or self-loops? State that you assume a simple graph if not
+## Weights
+[ ] what does the weight represent (distance, travel time, cost, signal loss, influence strength)?
+[ ] weights must be non-negative for Dijkstra (travel times and distances are); say so
+[ ] unweighted (all weights equal) -> BFS is enough; say it explicitly
+[ ] weight can be a combination (time plus transfer penalty); define it precisely
+## Special structures
+[ ] grid/map: one vertex per walkable cell, edges to 4 (or 8) neighbours, walls = no vertex/edge
+[ ] 8-neighbourhood: diagonal move costs sqrt(2) (about 1.41) if straight costs 1
+[ ] line changes (metro): one vertex per (station, line), transfer edge between copies with the change time
+[ ] social network: vertex = user, edge u->v = v sees u's posts (direction matters); a cycle = possible endless reposting
+[ ] the graph may be disconnected: say what happens when the goal is unreachable
+## State the consequences
+[ ] sparse or dense? -> choose adjacency list or matrix and justify with V and E
+[ ] which algorithm fits (BFS / Dijkstra / A* / MST / topological sort) and which feature of the graph decides it
+[ ] list assumptions explicitly (static map, no moving obstacles, non-negative weights, connected)
+'''
+
+[[snippet]]
+id      = "check-bfs"
+title   = "Checklist: Breadth-first search (BFS)"
+topic   = "checklist"
+aliases = ["checklist bfs", "tjekliste bfs", "check bfs", "check breadth first search", "tjekliste bredde først", "bredde-først tjek"]
+tags    = ["bfs", "breadth first", "bredde først", "queue", "kø", "graph", "graf", "traversal", "gennemløb", "shortest path", "korteste vej", "unweighted", "uvægtet", "level", "niveau"]
+notes   = "BFS = queue, level by level; shortest path ONLY in unweighted graphs."
+checklist = '''
+## Algorithm parts to write
+[ ] queue (FIFO) as the frontier; start vertex enqueued first
+[ ] visited[] array (or dist[] initialised to INFINITY), all false/INF at the start
+[ ] mark visited WHEN ENQUEUEING (not when dequeuing) so a vertex enters the queue at most once
+[ ] dist[source] = 0 and dist[v] = dist[u] + 1 when v is discovered from u
+[ ] prev[] / parent[] array set when v is discovered; path found by walking prev[] back from the target, then reversing
+[ ] the main loop: dequeue u, for each neighbour v not visited: mark, set dist/prev, enqueue
+## What to state
+[ ] vertices are visited in order of increasing distance (number of edges) from the source
+[ ] finds shortest path by NUMBER OF EDGES; it is a weighted shortest path only if all weights are equal
+[ ] time O(V+E) with adjacency list; O(V^2) with adjacency matrix
+[ ] space O(V) for queue, visited, dist, prev (queue holds at most V vertices)
+[ ] unreachable vertices keep dist = INFINITY and are never visited (graph may be disconnected)
+[ ] one BFS from one source only covers its component; loop over all vertices to cover a disconnected graph
+[ ] works for directed and undirected graphs (undirected edges are followed in both directions)
+[ ] early exit for point-to-point: stop when the target is dequeued (or discovered); worst case still O(V+E)
+## Presentation
+[ ] show the queue contents after each step and the visit order; state the neighbour order you use (e.g. alphabetical)
+'''
+
+[[snippet]]
+id      = "check-dfs"
+title   = "Checklist: Depth-first search (DFS)"
+topic   = "checklist"
+aliases = ["checklist dfs", "tjekliste dfs", "check dfs", "check depth first search", "tjekliste dybde først", "dybde-først tjek"]
+tags    = ["dfs", "depth first", "dybde først", "stack", "stak", "recursion", "rekursion", "graph", "graf", "traversal", "gennemløb", "visited", "besøgt", "back edge", "tilbagekant"]
+notes   = "DFS = recursion or explicit stack; goes as deep as possible before backtracking; NOT a shortest-path algorithm."
+checklist = '''
+## Algorithm parts to write
+[ ] recursive version: dfs(u): mark visited[u], then call dfs(v) for each unvisited neighbour v
+[ ] or iterative version with an explicit stack (LIFO); state which one you use
+[ ] visited[] array, all false at the start; mark visited WHEN ENTERING the vertex (recursive) or when popped (iterative)
+[ ] iterative: marking only when pushing can change the visit order; stay consistent and say so
+[ ] outer loop over ALL vertices (if not visited, start dfs) so disconnected graphs are fully covered
+[ ] parent[] array if the tree/path is needed; start/finish times if needed (topological order, cycles)
+[ ] base case of the recursion: no unvisited neighbours left, return (backtrack)
+## What to state
+[ ] time O(V+E) with adjacency list; O(V^2) with adjacency matrix
+[ ] space O(V): visited array plus recursion stack / explicit stack
+[ ] recursion depth up to V (a long path graph): risk of stack overflow for large V, use the iterative version
+[ ] DFS does NOT give shortest paths, not even in unweighted graphs (BFS does)
+[ ] visit order depends on the neighbour order: state the order you assume
+[ ] edge types in DFS: tree edge, back edge (to an ancestor, means a cycle), forward and cross edges (directed)
+[ ] works for directed and undirected graphs
+## Presentation
+[ ] show visit order and the call stack (or stack contents) step by step, or number the vertices in the drawing
+'''
+
+[[snippet]]
+id      = "check-graph-traversal-applications"
+title   = "Checklist: Traversal applications (components, cycles, topological sort, bipartite)"
+topic   = "checklist"
+aliases = ["checklist graph applications", "tjekliste graf anvendelser", "check cycle detection", "check topological sort", "tjekliste topologisk sortering", "check connected components", "tjekliste cykel", "check bipartite"]
+tags    = ["cycle", "cyklus", "kreds", "back edge", "tilbagekant", "topological sort", "topologisk sortering", "DAG", "connected components", "sammenhængskomponenter", "bipartite", "bipartit", "graph", "graf", "dfs", "bfs", "kahn"]
+notes   = "Each application is a DFS/BFS variant: state the modification, the correctness idea and the complexity O(V+E)."
+checklist = '''
+## Connected components
+[ ] loop over all vertices, start a BFS/DFS from each unvisited one; each start = one new component
+[ ] count components or label comp[v]; time O(V+E) in total (each vertex and edge handled once)
+[ ] directed graphs: weakly vs strongly connected are different notions (strong needs SCC algorithms)
+## Cycle detection, undirected
+[ ] DFS: a cycle exists if a neighbour v is already visited and v is NOT the parent of u
+[ ] the edge back to the parent is not a cycle (A-B-A); this needs a simple graph (no parallel edges)
+[ ] alternative: a connected component with E >= V contains a cycle (a tree has exactly V-1 edges)
+[ ] run from every unvisited vertex (disconnected graph); time O(V+E)
+## Cycle detection, directed
+[ ] DFS with a recursion-stack set (on-stack flag recStack[]) next to visited[]
+[ ] a cycle exists iff an edge leads to a vertex currently on the recursion stack (back edge)
+[ ] visited but NOT on the stack is a forward/cross edge, not a cycle; reset recStack[u] = false when leaving u
+[ ] outer loop over all vertices so disconnected parts are covered; time O(V+E) with list, O(V^2) with matrix
+## Topological sort
+[ ] only defined for a DAG (directed acyclic graph); with a cycle there is no valid order, report it
+[ ] DFS version: push vertex on a stack when FINISHED, the reversed finishing order is the order
+[ ] Kahn version: repeatedly remove a vertex with in-degree 0; if fewer than V removed, a cycle exists
+[ ] the order is not unique; every edge u->v has u before v; time O(V+E)
+## Bipartite check
+[ ] BFS/DFS two-colouring: neighbours get the opposite colour; a conflict means an odd cycle, so NOT bipartite
+[ ] bipartite iff no odd cycle; time O(V+E); run from every component
+'''
+
+[[snippet]]
+id      = "check-shortest-path-general"
+title   = "Checklist: Shortest paths (problem and algorithm choice)"
+topic   = "checklist"
+aliases = ["checklist shortest path", "tjekliste korteste vej", "check shortest path", "check korteste vej", "shortest path tjek", "checklist pathfinding"]
+tags    = ["shortest path", "korteste vej", "single source", "all pairs", "point to point", "weights", "vægte", "negative", "negativ", "unweighted", "uvægtet", "predecessor", "forgænger", "graph", "graf", "dijkstra", "bellman-ford", "bfs"]
+notes   = "First fix the problem variant and the weight assumptions, then the algorithm; always show how the path itself is recovered."
+checklist = '''
+## Define the problem
+[ ] which variant? single-source (one source to all), point-to-point (one source, one target), all-pairs
+[ ] distance = minimum sum of edge weights over all paths (path length in edges if unweighted)
+[ ] directed or undirected? weighted? are all weights non-negative? State it explicitly
+[ ] does a path always exist? Unreachable target: dist = INFINITY, report "no path"
+## Choose the algorithm (and say why)
+[ ] unweighted (or all weights equal) -> BFS, O(V+E)
+[ ] non-negative weights -> Dijkstra, O((V+E) log V) with binary heap
+[ ] negative weights possible -> Bellman-Ford O(VE); Dijkstra is NOT correct with negative edges
+[ ] all pairs -> Floyd-Warshall O(V^3), or Dijkstra from every vertex O(V (V+E) log V)
+[ ] point-to-point with coordinates/heuristic -> A* (fewer expanded vertices)
+[ ] DAG -> relax edges in topological order, O(V+E), also works with negative weights
+## Negative edges and cycles
+[ ] negative cycle (total weight < 0 reachable from source): shortest path is undefined, distances go to minus infinity
+[ ] Bellman-Ford detects it (a V-th round still relaxes); in an undirected graph one negative edge is already a negative cycle
+## Answer parts
+[ ] dist[] array initialised to INFINITY, dist[source] = 0; relaxation: if dist[u]+w < dist[v] then update dist[v], prev[v]
+[ ] path reconstruction: follow prev[] from the target back to the source, then reverse
+[ ] give the path AND its total cost; state complexity in V and E, and space O(V)
+[ ] shortest path by weight is not the same as fewest edges (unless unweighted)
+'''
+
+[[snippet]]
+id      = "check-dijkstra"
+title   = "Checklist: Dijkstra's algorithm"
+topic   = "checklist"
+aliases = ["checklist dijkstra", "tjekliste dijkstra", "check dijkstra", "dijkstra tjek", "checklist priority queue shortest path"]
+tags    = ["dijkstra", "shortest path", "korteste vej", "priority queue", "prioritetskø", "heap", "greedy", "grådig", "non-negative", "ikke-negative", "relax", "graph", "graf", "predecessor", "forgænger"]
+notes   = "State non-negative weights, the greedy invariant, the queue type with its complexity, and show a trace table."
+checklist = '''
+## Preconditions to state
+[ ] ALL edge weights are non-negative (stated explicitly); with a negative edge Dijkstra can be wrong -> Bellman-Ford
+[ ] directed or undirected graph; source named; goal named if point-to-point
+## Algorithm parts to write
+[ ] dist[] = INFINITY except dist[source] = 0; prev[] = UNDEFINED; visited/finalised set empty
+[ ] priority queue (min-heap) keyed by dist; extract the vertex u with the smallest tentative distance
+[ ] relaxation for each edge (u,v,w): if dist[u] + w < dist[v] then dist[v] = dist[u] + w, prev[v] = u, push/decrease v
+[ ] lazy deletion version: push (dist,v) again and skip popped entries with d > dist[v] (stale)
+[ ] or decrease-key version: update the key of v in the queue (needs a heap with positions)
+[ ] early stop for point-to-point: stop when the target is extracted; its dist is then final
+## Correctness argument
+[ ] greedy invariant: when u is extracted, dist[u] is final (shortest), because every other path to u goes through
+[ ]   a vertex not yet finalised with distance >= dist[u] and weights >= 0 cannot make it shorter
+[ ] each vertex is finalised once; relaxing edges to already finalised vertices never improves them
+## Complexity to state
+[ ] binary heap + adjacency list: O((V+E) log V), often written O(E log V); space O(V) (lazy: heap up to O(E))
+[ ] array/linear scan for the minimum + adjacency matrix: O(V^2), better for dense graphs
+[ ] Fibonacci heap O(E + V log V) (only mention as an extra)
+## Presentation
+[ ] trace table: one row per step with the extracted vertex and dist/prev (visited) of every vertex
+[ ] state the tie-breaking rule when two vertices have the same distance (e.g. alphabetical)
+[ ] output the path via prev[] (reversed) and its total cost; unreachable vertices stay INFINITY
+'''
+
+[[snippet]]
+id      = "check-a-star"
+title   = "Checklist: A* search"
+topic   = "checklist"
+aliases = ["checklist a star", "tjekliste a*", "check a*", "check astar", "tjekliste heuristik", "checklist heuristic", "a-star tjek"]
+tags    = ["a*", "astar", "a star", "heuristic", "heuristik", "admissible", "tilladelig", "consistent", "konsistent", "manhattan", "euclidean", "chebyshev", "grid", "open set", "closed set", "pathfinding", "graph", "graf"]
+notes   = "A* = Dijkstra ordered by f = g + h; its optimality depends on the heuristic, so state its properties."
+checklist = '''
+## Definition
+[ ] g(n) = cost of the best known path from start to n; h(n) = estimated cost from n to the goal
+[ ] f(n) = g(n) + h(n); always expand the open vertex with the smallest f
+[ ] open set (priority queue of discovered, not yet expanded) and closed set (already expanded)
+[ ] when a better g is found for a vertex in open/closed, update g and parent (reopen if closed and h is inconsistent)
+[ ] stop when the goal is taken from the open set; reconstruct the path with the parent[] array
+## Heuristic properties (must be stated)
+[ ] admissible: h(n) <= true cheapest cost from n to the goal (never overestimates), h(goal) = 0
+[ ] consistent (monotone): h(n) <= w(n,m) + h(m) for every edge; consistent implies admissible
+[ ] admissible -> A* returns an optimal path; consistent -> each vertex is expanded at most once
+[ ] h = 0 gives Dijkstra; a perfect h expands only the vertices on the path
+[ ] an overestimating h is faster but may return a non-optimal path
+## Grid choices
+[ ] 4-neighbourhood, cost 1 per step: Manhattan distance |dx|+|dy| is admissible and consistent
+[ ] 8-neighbourhood, diagonal cost sqrt(2): octile distance; Euclidean also admissible; Manhattan would overestimate
+[ ] 8-neighbourhood, diagonal cost 1: Chebyshev distance max(|dx|,|dy|)
+[ ] heuristic must use the same cost scale as the edge weights (cost per cell, not just cell count)
+## Complexity and comparison
+[ ] worst case as Dijkstra, O((V+E) log V) with a binary heap; can be exponential in the depth for a bad heuristic on trees
+[ ] in practice expands far fewer vertices than Dijkstra when h is informative; extra cost: computing h
+[ ] needs non-negative weights and a known goal (coordinates); no coordinates -> no good heuristic -> Dijkstra
+[ ] memory: the open and closed sets can hold O(V) vertices
+'''
+
+[[snippet]]
+id      = "check-bellman-ford-floyd"
+title   = "Checklist: Bellman-Ford and Floyd-Warshall"
+topic   = "checklist"
+aliases = ["checklist bellman ford", "tjekliste bellman-ford", "check floyd warshall", "tjekliste floyd", "check negative weights", "tjekliste negative vægte", "check all pairs"]
+tags    = ["bellman-ford", "floyd-warshall", "negative", "negativ", "negative cycle", "negativ cyklus", "all pairs", "alle par", "shortest path", "korteste vej", "dynamic programming", "relax", "graph", "graf", "matrix"]
+notes   = "Use when edge weights may be negative (Bellman-Ford) or when all-pairs distances are needed (Floyd-Warshall)."
+checklist = '''
+## Bellman-Ford
+[ ] single source; allows negative edge weights (directed); undirected negative edge = negative cycle
+[ ] init dist[] = INFINITY, dist[source] = 0, prev[] = UNDEFINED
+[ ] repeat V-1 rounds: relax EVERY edge (u,v,w): if dist[u]+w < dist[v] then update dist[v], prev[v]
+[ ] why V-1 rounds: a shortest simple path has at most V-1 edges; round i fixes paths with i edges
+[ ] negative-cycle check: one more round; if any edge still relaxes, a reachable negative cycle exists
+[ ] time O(V*E), space O(V); works on an edge list; can stop early if a round changes nothing
+[ ] state that Dijkstra is faster (O((V+E) log V)) but needs non-negative weights
+## Floyd-Warshall
+[ ] all-pairs shortest paths; works with negative edges but NOT with negative cycles
+[ ] init D[i][j] = w(i,j), D[i][i] = 0, INFINITY if no edge (matrix representation)
+[ ] triple loop with k OUTERMOST: D[i][j] = min(D[i][j], D[i][k] + D[k][j]); k = allowed intermediate vertices
+[ ] time O(V^3), space O(V^2); negative cycle iff some D[i][i] < 0 afterwards
+[ ] path reconstruction: next[i][j] (or pred) matrix updated together with D
+[ ] alternative for sparse non-negative graphs: Dijkstra from every vertex, O(V (V+E) log V)
+## Answer parts
+[ ] say which one and why (negative weights? single source or all pairs? graph size?)
+[ ] show the table (rows = rounds/k, columns = vertices) and the final path with its cost
+'''
+
+[[snippet]]
+id      = "check-pathfinding-grid"
+title   = "Checklist: Pathfinding on a grid / map (robots)"
+topic   = "checklist"
+aliases = ["checklist grid", "tjekliste grid", "check pathfinding", "check robot", "tjekliste robot", "tjekliste stifinding", "checklist robot navigation", "check grid map"]
+tags    = ["grid", "gitter", "robot", "pathfinding", "stifinding", "map", "kort", "cell", "celle", "obstacle", "forhindring", "wall", "mur", "diagonal", "start", "goal", "mål", "graph", "graf", "navigation"]
+notes   = "Exam 2026 pattern: model map as graph, matrix vs list, BFS vs Dijkstra vs A*, several goals."
+checklist = '''
+## Model
+[ ] vertex = free cell (or road junction); wall/obstacle cell = no vertex (or no edges to it)
+[ ] edges between neighbouring free cells: 4-neighbourhood (up/down/left/right) or 8 with diagonals; state which
+[ ] edge weight: 1 per step, or real distance/time; diagonal = sqrt(2) times a straight step (about 1.41)
+[ ] undirected unless one-way or slopes make costs differ by direction (then directed)
+[ ] grid is sparse: each vertex has at most 4 (or 8) neighbours, so E <= 4V -> adjacency list or compute neighbours on the fly
+[ ] a grid of n x m cells has V = n*m vertices; a matrix would need (n*m)^2 cells
+## Algorithm
+[ ] uniform cost 1 (or all equal): BFS is already optimal, O(V+E) = O(V)
+[ ] different costs (terrain, roads, time): Dijkstra, non-negative weights
+[ ] known goal and coordinates: A* with a heuristic that matches the movement rule (Manhattan for 4, octile/Euclid for 8)
+[ ] the features of the map decide the choice: weighted?, goal known?, coordinates?, size
+## Edge cases
+[ ] start == goal: path of length 0; start or goal inside a wall: no path
+[ ] goal unreachable (enclosed by walls): the search ends with an empty frontier, report "no path"
+[ ] several goals: run Dijkstra/BFS from the start to all goals (single source) and pick nearest-first;
+[ ]   visiting all goals is a travelling-salesman-like problem: a greedy nearest-goal tour is a heuristic, not optimal
+[ ] moving obstacles / other robots: the graph changes over time, replan or add time as a dimension (assumption!)
+[ ] output: the path as a list of cells and its total cost; draw it on the grid
+'''
+
+[[snippet]]
+id      = "check-mst-general"
+title   = "Checklist: Minimum spanning tree (MST) basics"
+topic   = "checklist"
+aliases = ["checklist mst", "tjekliste mst", "check minimum spanning tree", "tjekliste mindste udspændende træ", "check spanning tree", "mst tjek"]
+tags    = ["mst", "minimum spanning tree", "mindste udspændende træ", "spanning tree", "udspændende træ", "cut property", "cycle property", "greedy", "grådig", "prim", "kruskal", "graph", "graf", "weights", "vægte"]
+notes   = "Definition, preconditions and properties that every MST answer should mention; Prim/Kruskal have their own checklists."
+checklist = '''
+## Definition and preconditions
+[ ] spanning tree = subgraph that contains ALL V vertices, is connected and acyclic, so exactly V-1 edges
+[ ] MST = spanning tree with minimum total edge weight (sum, not the longest path or any single path)
+[ ] graph must be undirected and connected; if disconnected only a minimum spanning FOREST exists (V - components edges)
+[ ] weights may be negative or zero; only their order matters (adding a constant to all weights keeps the MST)
+## Properties to mention
+[ ] unique if all edge weights are distinct; with equal weights several MSTs may exist (same total weight)
+[ ] cut property: the cheapest edge crossing any cut belongs to some MST (justifies both Prim and Kruskal)
+[ ] cycle property: the heaviest edge of a cycle (if unique) is in no MST
+[ ] adding any non-tree edge to the MST creates exactly one cycle; removing a tree edge disconnects it
+[ ] the MST is NOT a shortest-path tree: paths between two vertices in the MST need not be shortest
+## Algorithm choice
+[ ] Prim: grows one tree, O(E log V) with heap and list, O(V^2) with array and matrix (dense graphs)
+[ ] Kruskal: sort edges, union-find, O(E log E) = O(E log V) (sparse graphs, edge list)
+[ ] both are greedy and give the same total weight
+## Answer parts
+[ ] list the chosen edges (V-1 of them), their total weight and the order they were added
+[ ] check: exactly V-1 edges, no cycle, all vertices included
+[ ] state the tie-breaking rule when weights are equal
+'''
+
+[[snippet]]
+id      = "check-prim"
+title   = "Checklist: Prim's algorithm"
+topic   = "checklist"
+aliases = ["checklist prim", "tjekliste prim", "check prim", "prim tjek", "check prims algorithm", "tjekliste degree constrained prim"]
+tags    = ["prim", "mst", "minimum spanning tree", "mindste udspændende træ", "key", "priority queue", "prioritetskø", "greedy", "grådig", "degree", "grad", "graph", "graf", "heap"]
+notes   = "Prim: grow one tree from a start vertex, always adding the cheapest edge leaving the tree."
+checklist = '''
+## Algorithm parts to write
+[ ] start vertex (any vertex; MST weight is the same, the order differs); state it
+[ ] key[v] = cheapest known edge weight connecting v to the tree (INFINITY initially, key[start] = 0)
+[ ] parent[v] = tree vertex that gives key[v]; inTree[v] flag (visited)
+[ ] loop: pick the non-tree vertex u with the smallest key, add it (and edge parent[u]-u) to the tree
+[ ] update: for each edge (u,v,w) with v not in the tree and w < key[v]: key[v] = w, parent[v] = u
+[ ] compare with the edge weight w, NOT with key[u] + w (that would be Dijkstra)
+[ ] repeat until V vertices are in the tree (V-1 edges)
+## Invariant and correctness
+[ ] invariant: the tree is a subset of some MST; the cheapest edge crossing the cut (tree, rest) is safe (cut property)
+## Complexity
+[ ] binary heap + adjacency list: O(E log V); space O(V) (lazy: heap up to O(E))
+[ ] array scan for the minimum + adjacency matrix: O(V^2), preferable for dense graphs
+## Special cases
+[ ] disconnected graph: stops with fewer than V vertices; Prim then spans one component only (restart for a forest)
+[ ] equal weights: tie-break rule stated (alphabetical, lowest index) and result may differ but total weight is equal
+[ ] degree-constrained (max degree k): skip an edge whose tree endpoint already has degree k; heuristic, may fail
+[ ]   keep degree[] counters, update them when an edge is added, and report failure if no vertex can be added
+## Presentation
+[ ] table with one row per step: vertex added, edge used, keys of the remaining vertices
+[ ] give the order vertices were added, the edge list and the total weight
+'''
+
+[[snippet]]
+id      = "check-kruskal"
+title   = "Checklist: Kruskal's algorithm"
+topic   = "checklist"
+aliases = ["checklist kruskal", "tjekliste kruskal", "check kruskal", "kruskal tjek", "check kruskals algorithm"]
+tags    = ["kruskal", "mst", "minimum spanning tree", "mindste udspændende træ", "sort edges", "sorter kanter", "union find", "greedy", "grådig", "edge list", "kantliste", "graph", "graf", "cycle", "kreds"]
+notes   = "Kruskal: sort all edges, add the next cheapest edge unless it closes a cycle (union-find)."
+checklist = '''
+## Algorithm parts to write
+[ ] sort all edges by weight, ascending (edge list representation)
+[ ] union-find / disjoint set with one set per vertex at the start (make-set)
+[ ] for each edge (u,v) in order: if find(u) != find(v) then add the edge to the MST and union(u,v)
+[ ] if find(u) == find(v) the edge would create a cycle: skip it
+[ ] stop when V-1 edges are chosen (early exit), otherwise when the edges run out
+## Invariant and correctness
+[ ] the chosen edges form a forest that is part of some MST; each added edge is the cheapest edge leaving its component
+[ ] correctness by the cut property
+## Complexity
+[ ] sorting O(E log E) = O(E log V) (since E <= V^2); union-find operations nearly O(1) amortised (alpha(V))
+[ ] total O(E log E); space O(V + E) for the edge list and union-find
+[ ] good for sparse graphs; Prim with array is better for dense graphs
+## Special cases
+[ ] disconnected graph: ends with fewer than V-1 edges = minimum spanning forest (V - components edges)
+[ ] equal weights: order among ties stated; the total weight is the same for any tie order
+## Presentation
+[ ] list sorted edges, mark each edge accepted/rejected (cycle) and show the components after each step
+[ ] give the final edge list, number of edges (V-1) and total weight
+'''
+
+[[snippet]]
+id      = "check-union-find"
+title   = "Checklist: Union-find (disjoint set)"
+topic   = "checklist"
+aliases = ["checklist union find", "tjekliste union-find", "check disjoint set", "tjekliste disjunkte mængder", "check union find", "check dsu"]
+tags    = ["union find", "union-find", "disjoint set", "disjunkte mængder", "dsu", "path compression", "stikomprimering", "union by rank", "union by size", "kruskal", "cycle", "kreds", "components", "komponenter", "graph", "graf"]
+notes   = "Maintains a partition of vertices into sets; used by Kruskal and for connected components."
+checklist = '''
+## Structure
+[ ] parent[] array: parent[i] = i initially (every element is its own root/representative)
+[ ] each set is a tree; the root is the representative; rank[] or size[] kept for the roots
+## Operations
+[ ] find(x): follow parent pointers up to the root; returns the representative
+[ ] path compression: after find, set parent of all visited nodes directly to the root (flattens the tree)
+[ ] union(x,y): rx = find(x), ry = find(y); if rx == ry do nothing (already same set)
+[ ] union by rank/size: attach the root of the smaller/lower tree under the other; update rank/size
+[ ] same set test: find(x) == find(y)
+## Complexity to state
+[ ] without optimisations a tree can degenerate to a chain: find O(n)
+[ ] union by rank alone: find O(log n); path compression alone: amortised O(log n)
+[ ] both together: amortised O(alpha(n)) per operation, where alpha is the inverse Ackermann function (practically <= 4)
+[ ] space O(n); n operations in total about O(n * alpha(n))
+## Use
+[ ] Kruskal: cycle test (same set = cycle); connected components; dynamic connectivity (only unions, no splits)
+[ ] cannot split a set (no deletion of edges)
+'''
+
+[[snippet]]
+id      = "check-graph-algorithm-choice"
+title   = "Checklist: Which graph algorithm? (decide and justify)"
+topic   = "checklist"
+aliases = ["checklist graph algorithm", "tjekliste graf algoritme", "check algorithm choice", "vælg algoritme tjek", "check which algorithm", "tjekliste valg af algoritme"]
+tags    = ["algorithm choice", "valg af algoritme", "bfs", "dfs", "dijkstra", "a*", "bellman-ford", "floyd-warshall", "mst", "topological sort", "topologisk sortering", "graph", "graf", "assumptions", "antagelser", "justify", "begrund"]
+notes   = "Examiners want the choice justified by properties of the graph, not just a name."
+checklist = '''
+## Questions that decide the algorithm
+[ ] what is asked: reachability, fewest edges, cheapest path, all pairs, cheapest connection of everything, ordering?
+[ ] weighted? negative weights? (non-negative: Dijkstra; negative: Bellman-Ford)
+[ ] single source, point-to-point or all-pairs?
+[ ] is a goal and a usable heuristic (coordinates) available? (A*)
+[ ] directed? acyclic? connected? sparse or dense? how large are V and E?
+## Mapping (state the matching line)
+[ ] reachability, components, cycle detection -> DFS or BFS, O(V+E)
+[ ] fewest edges / unweighted shortest path -> BFS, O(V+E)
+[ ] cheapest path, weights >= 0 -> Dijkstra, O((V+E) log V)
+[ ] cheapest path with good heuristic and known goal -> A* (same worst case, usually far fewer vertices)
+[ ] negative weights, negative cycle detection -> Bellman-Ford, O(VE)
+[ ] all pairs, small or dense graph -> Floyd-Warshall, O(V^3)
+[ ] dependencies / scheduling on a DAG -> topological sort, O(V+E)
+[ ] cheapest network connecting all vertices (cables, pipes) -> MST with Prim or Kruskal; NOT shortest paths
+[ ] visit several goals cheaply -> Dijkstra repeatedly (nearest goal first), a heuristic for a TSP-like task
+## Justify
+[ ] name the property of the graph that rules other algorithms in or out (e.g. weights are non-negative travel times)
+[ ] give the complexity of the chosen algorithm in V and E with the chosen representation
+[ ] list assumptions made (static graph, simple graph, connected, non-negative weights)
+'''
+
+[[snippet]]
+id      = "check-draw-graph-answer"
+title   = "Checklist: Drawing and presenting a graph answer"
+topic   = "checklist"
+aliases = ["checklist draw graph", "tjekliste tegn graf", "check drawing graph", "check graph drawing", "tjekliste tegning graf", "check trace table", "tjekliste sporingstabel"]
+tags    = ["draw", "tegn", "drawing", "tegning", "graph", "graf", "trace", "sporing", "table", "tabel", "visited", "besøgt", "vertices", "knuder", "edges", "kanter", "weights", "vægte", "diagram", "example", "eksempel"]
+notes   = "A strict grader only reads what is on the paper: label everything and show every step."
+checklist = '''
+## The drawing
+[ ] label every vertex (name or index) and every edge weight; draw arrowheads for directed edges
+[ ] draw ALL edges of the example (the exam asks for every direct connection between the chosen vertices)
+[ ] mark start S and goal G (or source) clearly
+[ ] mark the visit order (numbers next to the vertices) for BFS/DFS/Dijkstra
+[ ] highlight the final result: shortest path, MST edges, tree edges (thick line or colour), and say what it means
+[ ] keep the example small (about 5 vertices) but with a cycle/branch so the point of the algorithm shows
+## The tables
+[ ] trace table per step: current vertex, queue/stack/priority queue contents, dist[] / key[] and prev[] / parent[]
+[ ] mark finalised vertices (visited / in tree) and show which entries changed in each step
+[ ] adjacency list or matrix drawn out if asked (rows/columns = vertices, symmetric for undirected)
+## State explicitly
+[ ] the neighbour order and tie-breaking rule used (alphabetical, lowest index)
+[ ] the start vertex and the data structure used (queue, stack, min-heap)
+[ ] the final answer in words: path and cost, visit order, edge list and total weight
+[ ] complexity of the algorithm in V and E, and one sentence on why it is correct
+[ ] the check of the result: path starts at S and ends at G; MST has V-1 edges and no cycle
+'''
+
+[[snippet]]
+id      = "check-cycle-detection"
+title   = "Checklist: Cycle detection in a graph"
+topic   = "checklist"
+aliases = ["checklist cycle", "tjekliste cyklus", "check cycle detection", "tjekliste kreds", "check cycle", "cyklus tjek"]
+tags    = ["cycle", "cyklus", "kreds", "back edge", "tilbagekant", "dfs", "recursion stack", "rekursionsstak", "directed", "rettet", "undirected", "urettet", "graph", "graf", "visited", "besøgt"]
+notes   = "Different rules for directed and undirected graphs; exam 2024 Q2 and re-exam 2026 Q4d."
+checklist = '''
+## Definitions to state
+[ ] cycle = path of length >= 1 (undirected: >= 3 distinct vertices) returning to its start, no other vertex repeated
+[ ] assumptions: no self-loops, no parallel edges (else a trivial cycle exists; say how you treat them)
+## Undirected graph
+[ ] DFS(u, parent): for each neighbour v: if v unvisited recurse with parent u; else if v != parent a cycle exists
+[ ] ignoring the parent matters: the edge back to the parent is the same edge, not a cycle
+[ ] shortcut: a component with E >= V has a cycle; a tree/forest has E = V - components
+## Directed graph
+[ ] two arrays: visited[] and onStack[] (vertices of the current recursion path)
+[ ] edge to a vertex with onStack true = back edge = cycle; edge to visited but not onStack = no cycle
+[ ] set onStack[u] = true on entry and false on exit from u (the line that is easy to forget)
+[ ] alternative: Kahn's algorithm; fewer than V vertices removed means a cycle
+## Coverage and cost
+[ ] outer loop over all vertices (disconnected graphs, or not all vertices reachable from vertex 0)
+[ ] time O(V+E) with list, O(V^2) with matrix; space O(V) (recursion depth up to V)
+[ ] what a cycle means in the model (e.g. endless reposting, deadlock, alternative route if a link is closed)
+[ ] test it on the drawing: show the visited/onStack state per step and the vertex where it stops
+'''
+
+[[snippet]]
+id      = "check-topological-sort"
+title   = "Checklist: Topological sort"
+topic   = "checklist"
+aliases = ["checklist topological sort", "tjekliste topologisk sortering", "check topological ordering", "topologisk tjek", "check kahn", "check dag"]
+tags    = ["topological sort", "topologisk sortering", "DAG", "directed acyclic graph", "rettet acyklisk graf", "kahn", "in-degree", "indgrad", "dependencies", "afhængigheder", "scheduling", "graph", "graf", "dfs"]
+notes   = "Linear order of a DAG where every edge goes forward; two standard algorithms."
+checklist = '''
+## Definition and precondition
+[ ] topological order = ordering of all vertices so that for every edge u->v, u comes before v
+[ ] exists iff the graph is a DAG (directed and acyclic); undirected graphs have no topological order
+[ ] the order is generally not unique (state the tie-breaking if you list one)
+## DFS version
+[ ] run DFS from every unvisited vertex; when a vertex is FINISHED (all neighbours done) push it on a stack/front of a list
+[ ] output = reverse finishing order (pop the stack); detect a cycle with the onStack flag and report failure
+## Kahn's version
+[ ] compute in-degree[] for all vertices; queue all vertices with in-degree 0
+[ ] pop u, append to the order, decrement in-degree of each out-neighbour, enqueue those reaching 0
+[ ] if the order has fewer than V vertices, the graph has a cycle
+## Complexity and use
+[ ] both O(V+E) with adjacency list; space O(V)
+[ ] uses: build order, course prerequisites, task scheduling; shortest paths on a DAG in O(V+E) afterwards
+[ ] present the result as a list and check every edge points forward
+'''
