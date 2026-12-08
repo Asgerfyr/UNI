@@ -1,0 +1,883 @@
+# Linear data structures: dynamic array, linked lists, stack, queue, deque, ADT costs
+
+[[snippet]]
+id         = "dynarray-push-back"
+title      = "Dynamic array: push_back with doubling"
+topic      = "linear"
+aliases    = ["dynamic array", "dynamisk array", "array list", "arraylist", "vector push_back", "resizable array", "append", "grow array", "fordobling"]
+complexity = "push_back amortised O(1), worst single call O(n) (resize); access by index O(1); space O(n)"
+notes      = "Double capacity when size == capacity (start at 1 if 0). Doubling gives total n pushes = O(n) work, so O(1) amortised. Growing by a constant +k would be O(n) amortised."
+pseudo = '''
+function push_back(x):
+    if size == capacity:
+        newCap = 2 * capacity       # use 1 if capacity == 0
+        B = new array of size newCap
+        for i = 0 to size - 1:
+            B[i] = data[i]
+        data = B
+        capacity = newCap
+    data[size] = x
+    size = size + 1
+'''
+cpp = '''
+struct DynArray {
+    int* data = nullptr;
+    int size = 0, cap = 0;
+    void push_back(int x) {
+        if (size == cap) {
+            int newCap = (cap == 0) ? 1 : 2 * cap;
+            int* b = new int[newCap];
+            for (int i = 0; i < size; i++) b[i] = data[i];
+            delete[] data;
+            data = b;
+            cap = newCap;
+        }
+        data[size++] = x;
+    }
+};
+'''
+
+[[snippet]]
+id         = "dynarray-insert-at"
+title      = "Dynamic array: insert at index"
+topic      = "linear"
+aliases    = ["array insert", "insert at position", "indsaet i array", "indsaet paa indeks", "shift right", "vector insert"]
+complexity = "O(n) worst/avg (shift n-index elements), O(1) at the end (amortised); best case insert at end"
+notes      = "Valid index is 0..size (size = append). Shift from the back to avoid overwriting. Grow first if full (needs: dynarray-push-back resize)."
+pseudo = '''
+function insertAt(index, x):
+    if index < 0 or index > size:
+        error "index out of range"
+    if size == capacity:
+        grow()                       # double capacity
+    for i = size down to index + 1:
+        data[i] = data[i - 1]
+    data[index] = x
+    size = size + 1
+'''
+cpp = '''
+void insertAt(int index, int x) {
+    if (index < 0 || index > size) throw std::out_of_range("index");
+    if (size == cap) grow();         // doubles capacity
+    for (int i = size; i > index; i--) data[i] = data[i - 1];
+    data[index] = x;
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "dynarray-erase-at"
+title      = "Dynamic array: erase at index"
+topic      = "linear"
+aliases    = ["array delete", "remove at index", "slet fra array", "fjern element", "shift left", "vector erase"]
+complexity = "O(n) worst/avg (shift left), O(1) for the last element"
+notes      = "Valid index 0..size-1. Shift from the front. Optionally shrink when size < capacity/4 (not capacity/2, avoids thrashing)."
+pseudo = '''
+function eraseAt(index):
+    if index < 0 or index >= size:
+        error "index out of range"
+    for i = index to size - 2:
+        data[i] = data[i + 1]
+    size = size - 1
+'''
+cpp = '''
+void eraseAt(int index) {
+    if (index < 0 || index >= size) throw std::out_of_range("index");
+    for (int i = index; i < size - 1; i++) data[i] = data[i + 1];
+    size--;
+}
+'''
+
+[[snippet]]
+id         = "dynarray-amortised-analysis"
+title      = "Amortised analysis of doubling (note)"
+topic      = "linear"
+aliases    = ["amortized", "amortiseret", "amortiseret analyse", "doubling argument", "aggregate method", "resize cost", "geometric sum"]
+complexity = "n push_backs cost O(n) total => O(1) amortised per push"
+notes      = "Aggregate: resizes copy 1+2+4+...+n/2 < n elements, plus n plain writes => < 3n. Banker: charge 3 per push (1 write, 2 saved for copying itself and one older element)."
+pseudo = '''
+# n pushes, capacity doubles at sizes 1, 2, 4, ..., 2^k (2^k < n)
+# copy cost  = 1 + 2 + 4 + ... + 2^k < 2n
+# write cost = n
+# total      < 3n  =>  amortised O(1) per push_back
+# growing by constant c instead: copies c + 2c + ... ~ n^2/(2c)  =>  O(n) amortised (bad)
+'''
+
+[[snippet]]
+id         = "sll-node-struct"
+title      = "Singly linked list: node and list skeleton"
+topic      = "linear"
+aliases    = ["linked list", "hægtet liste", "enkelthaegtet liste", "singly linked list", "node struct", "list node", "head pointer", "SLL"]
+complexity = "push_front O(1), push_back O(n) without tail / O(1) with tail, find O(n), getNodeAt O(n), insert after node O(1), delete after node O(1)"
+notes      = "size is kept as a member so size() is O(1). head == nullptr means empty. The following snippets assume these members."
+pseudo = '''
+class Node:
+    value
+    next = null
+
+class LinkedList:
+    head = null
+    tail = null        # optional
+    size = 0
+'''
+cpp = '''
+struct Node {
+    int value;
+    Node* next;
+    Node(int v, Node* n = nullptr) : value(v), next(n) {}
+};
+
+struct LinkedList {
+    Node* head = nullptr;
+    Node* tail = nullptr;   // optional
+    int size = 0;
+};
+'''
+
+[[snippet]]
+id         = "sll-push-front"
+title      = "Singly linked list: push_front (insert at head)"
+topic      = "linear"
+aliases    = ["insert at head", "prepend", "add first", "indsaet forrest", "tilfoej foerst", "addFirst", "insert front"]
+complexity = "O(1)"
+notes      = "Works for empty list. With a tail pointer: if the list was empty, tail = new node too."
+pseudo = '''
+function push_front(x):
+    n = new Node(x)
+    n.next = head
+    head = n
+    if tail == null:
+        tail = n
+    size = size + 1
+'''
+cpp = '''
+void push_front(int x) {
+    head = new Node(x, head);
+    if (tail == nullptr) tail = head;
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "sll-push-back"
+title      = "Singly linked list: push_back without tail pointer"
+topic      = "linear"
+aliases    = ["append", "insert at end", "add last", "addLast", "tilfoej bagerst", "indsaet bagerst", "insert back no tail"]
+complexity = "O(n) (walk to the last node)"
+notes      = "Special case: empty list. Stop at cur.next == null, not cur == null, otherwise you lose the last node."
+pseudo = '''
+function push_back(x):
+    n = new Node(x)
+    if head == null:
+        head = n
+    else:
+        cur = head
+        while cur.next != null:
+            cur = cur.next
+        cur.next = n
+    size = size + 1
+'''
+cpp = '''
+void push_back(int x) {
+    Node* n = new Node(x);
+    if (head == nullptr) {
+        head = n;
+    } else {
+        Node* cur = head;
+        while (cur->next != nullptr) cur = cur->next;
+        cur->next = n;
+    }
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "sll-push-back-tail"
+title      = "Singly linked list: push_back with tail pointer"
+topic      = "linear"
+aliases    = ["append with tail", "enqueue linked", "add last O(1)", "tail insert", "tilfoej bagerst med hale", "tail pointer"]
+complexity = "O(1)"
+notes      = "Empty list: head and tail both become the new node. Deleting the last node needs tail updated (SLL cannot step back, O(n))."
+pseudo = '''
+function push_back(x):
+    n = new Node(x)
+    if tail == null:
+        head = n
+        tail = n
+    else:
+        tail.next = n
+        tail = n
+    size = size + 1
+'''
+cpp = '''
+void push_back(int x) {
+    Node* n = new Node(x);
+    if (tail == nullptr) head = tail = n;
+    else { tail->next = n; tail = n; }
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "sll-get-node-at"
+title      = "Singly linked list: getNodeAt(index)"
+topic      = "linear"
+aliases    = ["get node at index", "get i-th node", "access by index linked list", "indeksadgang", "nth node", "get(index)", "traverse to index"]
+complexity = "O(index) = O(n) worst, O(1) best (index 0)"
+notes      = "Returns null if index >= size (or negative). This is the exam helper; indexing a linked list is why index-based loops become O(n^2)."
+pseudo = '''
+function getNodeAt(index):
+    current = head
+    count = 0
+    while current != null and count < index:
+        current = current.next
+        count = count + 1
+    return current
+'''
+cpp = '''
+Node* getNodeAt(int index) {
+    if (index < 0) return nullptr;
+    Node* cur = head;
+    int count = 0;
+    while (cur != nullptr && count < index) {
+        cur = cur->next;
+        count++;
+    }
+    return cur;
+}
+'''
+
+[[snippet]]
+id         = "sll-size-count"
+title      = "Singly linked list: count nodes by traversal"
+topic      = "linear"
+aliases    = ["length", "size", "laengde", "antal elementer", "count nodes", "list length"]
+complexity = "O(n); O(1) if size is stored as a member"
+notes      = "Use only if there is no size member. Also the template for any full traversal (sum, max, print)."
+pseudo = '''
+function countNodes():
+    count = 0
+    cur = head
+    while cur != null:
+        count = count + 1
+        cur = cur.next
+    return count
+'''
+cpp = '''
+int countNodes() const {
+    int count = 0;
+    for (Node* cur = head; cur != nullptr; cur = cur->next) count++;
+    return count;
+}
+'''
+
+[[snippet]]
+id         = "sll-find"
+title      = "Singly linked list: find value (linear search)"
+topic      = "linear"
+aliases    = ["search", "contains", "lookup", "soeg", "find element", "linear search linked list", "indeholder"]
+complexity = "O(n) worst/avg, O(1) best (first node)"
+notes      = "Returns the node (or null). Return index instead by counting alongside."
+pseudo = '''
+function find(x):
+    cur = head
+    while cur != null:
+        if cur.value == x:
+            return cur
+        cur = cur.next
+    return null
+'''
+cpp = '''
+Node* find(int x) const {
+    for (Node* cur = head; cur != nullptr; cur = cur->next)
+        if (cur->value == x) return cur;
+    return nullptr;
+}
+'''
+
+[[snippet]]
+id         = "sll-insert-after"
+title      = "Singly linked list: insert after a given node"
+topic      = "linear"
+aliases    = ["insert after node", "insertAfter", "indsaet efter knude", "splice in", "insert in middle", "insert at position"]
+complexity = "O(1) given the node; O(n) if you first have to find it via index"
+notes      = "Order matters: set n.next BEFORE p.next = n. Insert at index i: p = getNodeAt(i-1) (i == 0 is push_front). If p was tail, update tail."
+pseudo = '''
+function insertAfter(p, x):
+    n = new Node(x)
+    n.next = p.next
+    p.next = n
+    if tail == p:
+        tail = n
+    size = size + 1
+'''
+cpp = '''
+void insertAfter(Node* p, int x) {
+    Node* n = new Node(x, p->next);
+    p->next = n;
+    if (tail == p) tail = n;
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "sll-delete-at-index"
+title      = "Singly linked list: deleteNodeAt(index)"
+topic      = "linear"
+aliases    = ["delete at index", "remove at index", "slet knude", "fjern paa indeks", "deleteNodeAt", "erase index", "delete node"]
+complexity = "O(index) = O(n) worst (finding the predecessor), unlink itself O(1); index 0 is O(1)"
+notes      = "Exam style: index 0 is special (head). Guard previous != null and previous.next != null. Only decrement size if a node was really removed (the exam version does not guard)."
+pseudo = '''
+function deleteNodeAt(index):
+    if index == 0:
+        if head != null:
+            head = head.next
+            size = size - 1
+    else:
+        previous = getNodeAt(index - 1)
+        if previous != null and previous.next != null:
+            previous.next = previous.next.next
+            size = size - 1
+'''
+cpp = '''
+void deleteNodeAt(int index) {
+    if (index == 0) {
+        if (head != nullptr) {
+            Node* old = head;
+            head = head->next;
+            delete old;
+            if (head == nullptr) tail = nullptr;
+            size--;
+        }
+    } else {
+        Node* prev = getNodeAt(index - 1);
+        if (prev != nullptr && prev->next != nullptr) {
+            Node* old = prev->next;
+            prev->next = old->next;
+            if (old == tail) tail = prev;
+            delete old;
+            size--;
+        }
+    }
+}
+'''
+
+[[snippet]]
+id         = "sll-delete-by-value"
+title      = "Singly linked list: delete first node with value"
+topic      = "linear"
+aliases    = ["remove value", "delete by value", "remove first occurrence", "slet vaerdi", "fjern foerste forekomst", "erase value", "remove element"]
+complexity = "O(n) worst/avg, O(1) best (value at head)"
+notes      = "Keep a pointer to the node BEFORE the candidate (look at cur.next). Head is a special case. Update tail if the last node is removed."
+pseudo = '''
+function deleteValue(x):
+    if head == null:
+        return false
+    if head.value == x:
+        head = head.next
+        if head == null:
+            tail = null
+        size = size - 1
+        return true
+    cur = head
+    while cur.next != null and cur.next.value != x:
+        cur = cur.next
+    if cur.next == null:
+        return false
+    if cur.next == tail:
+        tail = cur
+    cur.next = cur.next.next
+    size = size - 1
+    return true
+'''
+cpp = '''
+bool deleteValue(int x) {
+    if (head == nullptr) return false;
+    if (head->value == x) {
+        Node* old = head;
+        head = head->next;
+        if (head == nullptr) tail = nullptr;
+        delete old;
+        size--;
+        return true;
+    }
+    Node* cur = head;
+    while (cur->next != nullptr && cur->next->value != x) cur = cur->next;
+    if (cur->next == nullptr) return false;
+    Node* old = cur->next;
+    if (old == tail) tail = cur;
+    cur->next = old->next;
+    delete old;
+    size--;
+    return true;
+}
+'''
+
+[[snippet]]
+id         = "sll-remove-all"
+title      = "Singly linked list: removeAll(target) in one pass"
+topic      = "linear"
+aliases    = ["remove all", "delete all occurrences", "fjern alle", "slet alle forekomster", "removeAll", "pointer based approach", "filter list"]
+complexity = "O(n) time, O(1) extra space. Index-based version (getNodeAt + deleteNodeAt in a loop) is O(n^2)."
+notes = "Exam 2026 spring Q1. First strip matching heads, then look one node ahead (cur.next) so cur only advances when nothing was deleted (consecutive matches!). Update tail if last removed."
+pseudo = '''
+function removeAll(target):
+    while head != null and head.value == target:
+        head = head.next
+        size = size - 1
+    if head == null:
+        tail = null
+        return
+    cur = head
+    while cur.next != null:
+        if cur.next.value == target:
+            cur.next = cur.next.next
+            size = size - 1
+        else:
+            cur = cur.next
+    tail = cur
+'''
+cpp = '''
+void removeAll(int target) {
+    while (head != nullptr && head->value == target) {
+        Node* old = head;
+        head = head->next;
+        delete old;
+        size--;
+    }
+    if (head == nullptr) { tail = nullptr; return; }
+    Node* cur = head;
+    while (cur->next != nullptr) {
+        if (cur->next->value == target) {
+            Node* old = cur->next;
+            cur->next = old->next;
+            delete old;
+            size--;
+        } else {
+            cur = cur->next;
+        }
+    }
+    tail = cur;
+}
+'''
+
+[[snippet]]
+id         = "sll-reverse"
+title      = "Singly linked list: reverse in place"
+topic      = "linear"
+aliases    = ["reverse list", "reverse linked list", "vend liste", "omvendt liste", "invert list", "reverse pointers"]
+complexity = "O(n) time, O(1) extra space"
+notes      = "Save next BEFORE overwriting cur.next. Afterwards head = prev (old tail); new tail is the old head. Empty/single list works unchanged."
+pseudo = '''
+function reverse():
+    prev = null
+    cur = head
+    tail = head
+    while cur != null:
+        nxt = cur.next
+        cur.next = prev
+        prev = cur
+        cur = nxt
+    head = prev
+'''
+cpp = '''
+void reverse() {
+    Node* prev = nullptr;
+    Node* cur = head;
+    tail = head;
+    while (cur != nullptr) {
+        Node* nxt = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    head = prev;
+}
+'''
+
+[[snippet]]
+id         = "dll-insert-after"
+title      = "Doubly linked list: insert after node (head and tail)"
+topic      = "linear"
+aliases    = ["doubly linked list", "dobbelthaegtet liste", "DLL", "insert doubly", "prev next pointers", "indsaet efter", "double linked list"]
+complexity = "O(1) given the node"
+notes      = "Four pointers change: n.prev, n.next, p.next.prev (or tail), p.next. Node has prev and next. p == null means insert at front (handle separately)."
+pseudo = '''
+function insertAfter(p, x):
+    n = new Node(x)
+    n.prev = p
+    n.next = p.next
+    if p.next != null:
+        p.next.prev = n
+    else:
+        tail = n
+    p.next = n
+    size = size + 1
+'''
+cpp = '''
+struct DNode {
+    int value;
+    DNode* prev = nullptr;
+    DNode* next = nullptr;
+    DNode(int v) : value(v) {}
+};
+
+void insertAfter(DNode* p, int x) {
+    DNode* n = new DNode(x);
+    n->prev = p;
+    n->next = p->next;
+    if (p->next != nullptr) p->next->prev = n;
+    else tail = n;
+    p->next = n;
+    size++;
+}
+'''
+
+[[snippet]]
+id         = "dll-delete-node"
+title      = "Doubly linked list: delete a given node"
+topic      = "linear"
+aliases    = ["delete doubly", "unlink node", "remove node dll", "slet knude dobbelthaegtet", "erase node", "unlink"]
+complexity = "O(1) given the node (a SLL needs O(n) to find the predecessor)"
+notes      = "Handle the node being head and/or tail. This is the main advantage of DLL."
+pseudo = '''
+function deleteNode(p):
+    if p.prev != null:
+        p.prev.next = p.next
+    else:
+        head = p.next
+    if p.next != null:
+        p.next.prev = p.prev
+    else:
+        tail = p.prev
+    delete p
+    size = size - 1
+'''
+cpp = '''
+void deleteNode(DNode* p) {
+    if (p->prev != nullptr) p->prev->next = p->next;
+    else head = p->next;
+    if (p->next != nullptr) p->next->prev = p->prev;
+    else tail = p->prev;
+    delete p;
+    size--;
+}
+'''
+
+[[snippet]]
+id         = "stack-array"
+title      = "Stack (array): push, pop, peek"
+topic      = "linear"
+aliases    = ["stak", "stack", "LIFO", "last in first out", "array stack", "push pop top", "stack array"]
+complexity = "push O(1) amortised (O(1) if fixed capacity), pop O(1), peek O(1), isEmpty O(1); space O(n)"
+notes      = "Top is at index size-1. pop on empty = error/underflow. Grow like a dynamic array if there is no fixed capacity."
+pseudo = '''
+function push(x):
+    if size == capacity:
+        grow()
+    A[size] = x
+    size = size + 1
+
+function pop():
+    if size == 0:
+        error "stack empty"
+    size = size - 1
+    return A[size]
+
+function peek():
+    if size == 0:
+        error "stack empty"
+    return A[size - 1]
+'''
+cpp = '''
+struct Stack {
+    std::vector<int> a;
+    void push(int x) { a.push_back(x); }
+    int pop() {
+        if (a.empty()) throw std::runtime_error("stack empty");
+        int x = a.back();
+        a.pop_back();
+        return x;
+    }
+    int peek() const {
+        if (a.empty()) throw std::runtime_error("stack empty");
+        return a.back();
+    }
+    bool empty() const { return a.empty(); }
+};
+'''
+
+[[snippet]]
+id         = "stack-linked"
+title      = "Stack (linked list): push, pop, peek"
+topic      = "linear"
+aliases    = ["stak hægtet", "linked stack", "stack linked list", "LIFO linked", "push front pop front"]
+complexity = "push O(1), pop O(1), peek O(1) worst case (no resize); space O(n) plus a pointer per element"
+notes      = "Top = head: push is push_front, pop removes head. No amortisation needed, unlike the array version."
+pseudo = '''
+function push(x):
+    n = new Node(x)
+    n.next = head
+    head = n
+    size = size + 1
+
+function pop():
+    if head == null:
+        error "stack empty"
+    x = head.value
+    head = head.next
+    size = size - 1
+    return x
+
+function peek():
+    if head == null:
+        error "stack empty"
+    return head.value
+'''
+cpp = '''
+struct LinkedStack {
+    Node* head = nullptr;
+    int size = 0;
+    void push(int x) { head = new Node(x, head); size++; }
+    int pop() {
+        if (head == nullptr) throw std::runtime_error("stack empty");
+        Node* old = head;
+        int x = old->value;
+        head = old->next;
+        delete old;
+        size--;
+        return x;
+    }
+    int peek() const {
+        if (head == nullptr) throw std::runtime_error("stack empty");
+        return head->value;
+    }
+};
+'''
+
+[[snippet]]
+id         = "queue-circular-array"
+title      = "Queue (circular array): enqueue, dequeue"
+topic      = "linear"
+aliases    = ["kø", "queue", "FIFO", "first in first out", "ring buffer", "circular buffer", "cirkulaer kø", "array queue"]
+complexity = "enqueue O(1), dequeue O(1), peek O(1) (fixed capacity; O(1) amortised if it doubles); space O(capacity)"
+notes      = "Keep front index and size (distinguishes full from empty). Back slot = (front + size) % cap. Growing a circular array must copy in logical order starting at front."
+pseudo = '''
+function enqueue(x):
+    if size == capacity:
+        error "queue full"          # or grow, copying A[(front+i) % cap]
+    A[(front + size) % capacity] = x
+    size = size + 1
+
+function dequeue():
+    if size == 0:
+        error "queue empty"
+    x = A[front]
+    front = (front + 1) % capacity
+    size = size - 1
+    return x
+'''
+cpp = '''
+struct CircularQueue {
+    std::vector<int> a;
+    int front = 0, size = 0;
+    CircularQueue(int cap) : a(cap) {}
+    void enqueue(int x) {
+        if (size == (int)a.size()) throw std::runtime_error("queue full");
+        a[(front + size) % a.size()] = x;
+        size++;
+    }
+    int dequeue() {
+        if (size == 0) throw std::runtime_error("queue empty");
+        int x = a[front];
+        front = (front + 1) % a.size();
+        size--;
+        return x;
+    }
+};
+'''
+
+[[snippet]]
+id         = "queue-linked"
+title      = "Queue (linked list with tail): enqueue, dequeue"
+topic      = "linear"
+aliases    = ["kø hægtet", "linked queue", "queue linked list", "FIFO linked", "enqueue dequeue"]
+complexity = "enqueue O(1), dequeue O(1), peek O(1); space O(n)"
+notes      = "Enqueue at tail, dequeue at head (the opposite is O(n) in a SLL). When the last node is dequeued set tail = null too."
+pseudo = '''
+function enqueue(x):
+    n = new Node(x)
+    if tail == null:
+        head = n
+    else:
+        tail.next = n
+    tail = n
+    size = size + 1
+
+function dequeue():
+    if head == null:
+        error "queue empty"
+    x = head.value
+    head = head.next
+    if head == null:
+        tail = null
+    size = size - 1
+    return x
+'''
+cpp = '''
+struct LinkedQueue {
+    Node* head = nullptr;
+    Node* tail = nullptr;
+    int size = 0;
+    void enqueue(int x) {
+        Node* n = new Node(x);
+        if (tail == nullptr) head = n;
+        else tail->next = n;
+        tail = n;
+        size++;
+    }
+    int dequeue() {
+        if (head == nullptr) throw std::runtime_error("queue empty");
+        Node* old = head;
+        int x = old->value;
+        head = old->next;
+        if (head == nullptr) tail = nullptr;
+        delete old;
+        size--;
+        return x;
+    }
+};
+'''
+
+[[snippet]]
+id         = "deque-dll"
+title      = "Deque (doubly linked list): push/pop at both ends"
+topic      = "linear"
+aliases    = ["deque", "double ended queue", "dobbeltendet kø", "dequeue both ends", "push_front pop_back", "addFirst addLast removeFirst removeLast"]
+complexity = "pushFront, pushBack, popFront, popBack all O(1); space O(n)"
+notes      = "Needs a DLL with head AND tail (SLL cannot pop_back in O(1)). Circular array also works, all four ops O(1) amortised. Empty-after-pop: both pointers null."
+pseudo = '''
+function pushFront(x):
+    n = new Node(x)
+    n.next = head
+    if head != null:
+        head.prev = n
+    else:
+        tail = n
+    head = n
+
+function pushBack(x):
+    n = new Node(x)
+    n.prev = tail
+    if tail != null:
+        tail.next = n
+    else:
+        head = n
+    tail = n
+
+function popFront():
+    if head == null: error "empty"
+    x = head.value
+    head = head.next
+    if head != null: head.prev = null
+    else: tail = null
+    return x
+
+function popBack():
+    if tail == null: error "empty"
+    x = tail.value
+    tail = tail.prev
+    if tail != null: tail.next = null
+    else: head = null
+    return x
+'''
+cpp = '''
+// DNode{value, prev, next}; members head, tail
+void pushFront(int x) {
+    DNode* n = new DNode(x);
+    n->next = head;
+    if (head != nullptr) head->prev = n; else tail = n;
+    head = n;
+}
+void pushBack(int x) {
+    DNode* n = new DNode(x);
+    n->prev = tail;
+    if (tail != nullptr) tail->next = n; else head = n;
+    tail = n;
+}
+int popFront() {
+    if (head == nullptr) throw std::runtime_error("empty");
+    DNode* old = head;
+    int x = old->value;
+    head = old->next;
+    if (head != nullptr) head->prev = nullptr; else tail = nullptr;
+    delete old;
+    return x;
+}
+int popBack() {
+    if (tail == nullptr) throw std::runtime_error("empty");
+    DNode* old = tail;
+    int x = old->value;
+    tail = old->prev;
+    if (tail != nullptr) tail->next = nullptr; else head = nullptr;
+    delete old;
+    return x;
+}
+'''
+
+[[snippet]]
+id         = "adt-cost-table"
+title      = "ADT operation costs: array vs linked list (note)"
+topic      = "linear"
+aliases    = ["adt", "abstract data type", "abstrakt datatype", "list stack queue deque set map", "operation cost table", "array vs linked list", "omkostninger", "sammenligning"]
+complexity = "see table; n = number of elements"
+notes      = "Know WHY: array = contiguous, O(1) index, shifting costs; linked = O(1) pointer splice but O(n) to reach a position. Worst case unless marked."
+pseudo = '''
+# Operation                 Dyn.array       SLL(head)   SLL(head+tail)  DLL(head+tail)
+# access by index           O(1)            O(n)        O(n)            O(n)
+# find value                O(n)            O(n)        O(n)            O(n)
+# insert/remove at front    O(n)            O(1)        O(1)            O(1)
+# insert at back            O(1) amortised  O(n)        O(1)            O(1)
+# remove at back            O(1)            O(n)        O(n)            O(1)
+# insert/remove after node  O(n) (shift)    O(1)        O(1)            O(1)
+# remove given node         O(n)            O(n)        O(n)            O(1)
+#
+# ADT          array impl                 linked impl
+# List         see above                  see above
+# Stack        push/pop/peek O(1)*        O(1)        (* amortised)
+# Queue        circular: enq/deq O(1)*    head+tail: O(1)
+# Deque        circular: all ends O(1)*   DLL head+tail: O(1)
+# Set/Map      unsorted array/list: insert O(1)/O(n), find O(n)
+#              sorted array: find O(log n), insert O(n)
+#              hash table: avg O(1), worst O(n); balanced BST: O(log n)
+'''
+
+[[snippet]]
+id         = "std-linear-containers"
+title      = "C++ STL: vector, list, stack, queue, deque usage"
+topic      = "linear"
+aliases    = ["std::vector", "std::list", "std::stack", "std::queue", "std::deque", "stl containers", "standard library", "vector list stack queue"]
+complexity = "vector: back push O(1) amort., insert/erase middle O(n); list: O(1) splice; deque: O(1) both ends; stack/queue: O(1)"
+notes      = "std::stack::pop and std::queue::pop return void: read top()/front() first. front()/back()/top() on an empty container is undefined behaviour."
+cpp = '''
+#include <vector>
+#include <list>
+#include <stack>
+#include <queue>
+#include <deque>
+
+std::vector<int> v = {3, 1, 2};
+v.push_back(4);  v.pop_back();
+v.insert(v.begin() + 1, 9);        // O(n)
+v.erase(v.begin());                // O(n)
+int n = v.size();
+
+std::list<int> l;                  // doubly linked
+l.push_front(1);  l.push_back(2);
+l.remove(2);                       // removes all with value 2
+l.reverse();
+
+std::stack<int> s;                 // s.push(x); s.top(); s.pop();
+std::queue<int> q;                 // q.push(x); q.front(); q.pop();
+std::deque<int> d;                 // push_front/back, pop_front/back, d[i]
+'''

@@ -1,0 +1,751 @@
+# Graphs: representations, traversals, shortest paths, A*, topological sort
+
+[[snippet]]
+id         = "graph-representations"
+title      = "Graph representations: adjacency list vs matrix vs edge list"
+topic      = "graphs"
+aliases    = ["adjacency list", "adjacency matrix", "edge list", "nabolisteliste", "nabomatrix", "naboskabsmatrix", "naboliste", "kantliste", "graph data structure", "graf repræsentation", "sparse graph", "dense graph"]
+complexity = "list: space O(V+E), edge test O(deg), iterate neighbours O(deg). matrix: space O(V^2), edge test O(1), iterate neighbours O(V). edge list: space O(E), edge test O(E)"
+notes      = "Sparse graph (E ~ V, maps, roads, grids): list. Dense (E ~ V^2) or constant-time edge queries/Floyd-Warshall: matrix. Undirected: store each edge in both directions. Justify choice with V and E (exam: maps are sparse -> list)."
+pseudo = '''
+Adjacency list:   adj[u] = list of (v, weight)          space O(V + E)
+Adjacency matrix: M[u][v] = weight, or INF / 0 if none  space O(V^2)
+Edge list:        list of (u, v, weight)                space O(E)   (Kruskal, Bellman-Ford)
+
+                      list        matrix     edge list
+add edge              O(1)        O(1)       O(1)
+has edge (u,v)?       O(deg u)    O(1)       O(E)
+neighbours of u       O(deg u)    O(V)       O(E)
+remove edge           O(deg u)    O(1)       O(E)
+traverse all (BFS)    O(V + E)    O(V^2)     -
+'''
+cpp = '''
+using Edge = std::pair<int,int>;                    // (to, weight)
+std::vector<std::vector<Edge>> adj(n);              // adjacency list
+adj[u].push_back({v, w});
+adj[v].push_back({u, w});                           // only if undirected
+
+std::vector<std::vector<int>> M(n, std::vector<int>(n, INF));   // matrix
+M[u][v] = w;  M[v][u] = w;                          // undirected
+'''
+
+[[snippet]]
+id         = "bfs"
+title      = "Breadth-first search (distance + parent)"
+topic      = "graphs"
+aliases    = ["BFS", "breadth first search", "bredde først søgning", "bredde-først", "level by level", "shortest path unweighted", "korteste vej uvægtet", "queue graph search"]
+complexity = "O(V + E) with adjacency list (O(V^2) with matrix); space O(V)"
+notes      = "Finds shortest paths in NUMBER OF EDGES (unweighted graph). Mark visited when ENQUEUEING, not when dequeuing. Unreached vertices keep dist = INF. Matches the re-exam BFS."
+pseudo = '''
+function BFS(G, source):
+    for each vertex v in G.V:
+        visited[v] = false
+        dist[v] = INF
+        prev[v] = null
+    dist[source] = 0
+    visited[source] = true
+    Q = queue containing source
+    while Q is not empty:
+        u = Q.dequeue()
+        for each v adjacent to u:
+            if not visited[v]:
+                visited[v] = true
+                dist[v] = dist[u] + 1
+                prev[v] = u
+                Q.enqueue(v)
+    return (dist, prev)
+'''
+cpp = '''
+std::pair<std::vector<int>, std::vector<int>>
+bfs(const std::vector<std::vector<int>>& adj, int source) {
+    int n = adj.size();
+    std::vector<int> dist(n, -1), prev(n, -1);      // dist -1 = unreached
+    std::queue<int> q;
+    dist[source] = 0;
+    q.push(source);
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        for (int v : adj[u])
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                prev[v] = u;
+                q.push(v);
+            }
+    }
+    return {dist, prev};
+}
+'''
+
+[[snippet]]
+id         = "path-reconstruction"
+title      = "Reconstruct path from prev[] array"
+topic      = "graphs"
+aliases    = ["reconstruct path", "path from predecessor", "rekonstruer sti", "gendan vej", "backtrack path", "prev array", "predecessor array", "shortest path output"]
+complexity = "O(length of path) <= O(V)"
+notes      = "Walk from target back to source via prev, then reverse. If prev[target] == null and target != source there is no path. Works for BFS, Dijkstra, A*, Bellman-Ford."
+pseudo = '''
+function buildPath(prev, source, target):
+    path = empty list
+    v = target
+    while v != null:
+        path.append(v)
+        v = prev[v]
+    reverse(path)
+    if path is empty or path[0] != source:
+        return EMPTY                 # unreachable
+    return path
+'''
+cpp = '''
+std::vector<int> buildPath(const std::vector<int>& prev, int source, int target) {
+    std::vector<int> path;
+    for (int v = target; v != -1; v = prev[v]) path.push_back(v);
+    std::reverse(path.begin(), path.end());
+    if (path.empty() || path[0] != source) return {};   // unreachable
+    return path;
+}
+'''
+
+[[snippet]]
+id         = "dfs-recursive"
+title      = "Depth-first search (recursive)"
+topic      = "graphs"
+aliases    = ["DFS", "depth first search", "dybde først søgning", "dybde-først", "recursive graph traversal", "rekursiv grafsøgning", "reachability", "nåbarhed"]
+complexity = "O(V + E) with adjacency list; space O(V) (recursion depth up to V)"
+notes      = "Use for reachability, components, cycle detection, topological sort. NOT shortest paths. Deep graphs can overflow the call stack -> use iterative version."
+pseudo = '''
+function DFS(G, source):
+    for each vertex v: visited[v] = false
+    explore(source)
+
+function explore(u):
+    visited[u] = true
+    visit(u)                              # preorder action
+    for each v adjacent to u:
+        if not visited[v]:
+            explore(v)
+    # postorder action here (finish time)
+'''
+cpp = '''
+void dfs(int u, const std::vector<std::vector<int>>& adj, std::vector<bool>& visited) {
+    visited[u] = true;
+    // visit(u);
+    for (int v : adj[u])
+        if (!visited[v]) dfs(v, adj, visited);
+}
+'''
+
+[[snippet]]
+id         = "dfs-iterative"
+title      = "Depth-first search (iterative, explicit stack)"
+topic      = "graphs"
+aliases    = ["iterative dfs", "dfs with stack", "dfs stak", "iterativ dybde først", "non-recursive dfs"]
+complexity = "O(V + E); space O(V + E) worst case (vertices can be pushed several times)"
+notes      = "Mark visited when POPPED so a vertex pushed twice is handled once. Visit order can differ from the recursive version (neighbours come out reversed). Replace stack by queue and you get BFS-like behaviour."
+pseudo = '''
+function DFSiter(G, source):
+    for each vertex v: visited[v] = false
+    S = stack containing source
+    while S is not empty:
+        u = S.pop()
+        if visited[u]: continue
+        visited[u] = true
+        visit(u)
+        for each v adjacent to u:
+            if not visited[v]:
+                S.push(v)
+'''
+cpp = '''
+void dfsIter(int source, const std::vector<std::vector<int>>& adj) {
+    std::vector<bool> visited(adj.size(), false);
+    std::stack<int> s;
+    s.push(source);
+    while (!s.empty()) {
+        int u = s.top(); s.pop();
+        if (visited[u]) continue;
+        visited[u] = true;
+        // visit(u);
+        for (int v : adj[u])
+            if (!visited[v]) s.push(v);
+    }
+}
+'''
+
+[[snippet]]
+id         = "connected-components"
+title      = "Connected components (undirected graph)"
+topic      = "graphs"
+aliases    = ["components", "connected", "sammenhængskomponenter", "sammenhængende", "is graph connected", "er grafen sammenhængende", "number of components", "islands"]
+complexity = "O(V + E)"
+notes      = "Graph is connected iff the count is 1 (one BFS/DFS from any vertex reaches all V). For DIRECTED graphs this gives weak components only; strongly connected components need Kosaraju/Tarjan. needs: dfs-recursive."
+pseudo = '''
+function components(G):
+    for each vertex v: comp[v] = -1
+    count = 0
+    for each vertex v in G.V:
+        if comp[v] == -1:
+            label(v, count)
+            count = count + 1
+    return (count, comp)
+
+function label(u, c):
+    comp[u] = c
+    for each v adjacent to u:
+        if comp[v] == -1: label(v, c)
+'''
+cpp = '''
+void label(int u, int c, const std::vector<std::vector<int>>& adj, std::vector<int>& comp) {
+    comp[u] = c;
+    for (int v : adj[u])
+        if (comp[v] == -1) label(v, c, adj, comp);
+}
+int components(const std::vector<std::vector<int>>& adj, std::vector<int>& comp) {
+    int n = adj.size(), count = 0;
+    comp.assign(n, -1);
+    for (int v = 0; v < n; v++)
+        if (comp[v] == -1) label(v, count++, adj, comp);
+    return count;
+}
+'''
+
+[[snippet]]
+id         = "cycle-undirected"
+title      = "Cycle detection in an undirected graph"
+topic      = "graphs"
+aliases    = ["detect cycle undirected", "find cycle", "har grafen en cyklus", "cyklus uorienteret", "is a tree", "er et træ", "forest check", "acyclic"]
+complexity = "O(V + E) (a graph with >= V edges in one component must have a cycle)"
+notes      = "DFS: a visited neighbour that is not the parent => cycle. Compare edges, not vertices, if multi-edges exist (assume simple graph). Tree check: connected AND E == V - 1. Alternative: union-find, edge joining same set => cycle."
+pseudo = '''
+function hasCycle(G):
+    for each vertex v: visited[v] = false
+    for each vertex s in G.V:
+        if not visited[s] and dfs(s, null): return true
+    return false
+
+function dfs(u, parent):
+    visited[u] = true
+    for each v adjacent to u:
+        if not visited[v]:
+            if dfs(v, u): return true
+        else if v != parent:
+            return true
+    return false
+'''
+cpp = '''
+bool dfsCycle(int u, int parent, const std::vector<std::vector<int>>& adj, std::vector<bool>& vis) {
+    vis[u] = true;
+    for (int v : adj[u]) {
+        if (!vis[v]) { if (dfsCycle(v, u, adj, vis)) return true; }
+        else if (v != parent) return true;
+    }
+    return false;
+}
+bool hasCycle(const std::vector<std::vector<int>>& adj) {
+    std::vector<bool> vis(adj.size(), false);
+    for (int s = 0; s < (int)adj.size(); s++)
+        if (!vis[s] && dfsCycle(s, -1, adj, vis)) return true;
+    return false;
+}
+'''
+
+[[snippet]]
+id         = "cycle-directed"
+title      = "Cycle detection in a directed graph (recursion stack / colours)"
+topic      = "graphs"
+aliases    = ["directed cycle", "isCyclic", "recStack", "cyklus orienteret", "DAG check", "is dag", "back edge", "tilbagekant", "deadlock detection"]
+complexity = "O(V + E) with adjacency list (O(V^2) with matrix as in exam 2024)"
+notes      = "A cycle exists iff DFS finds a BACK edge: an edge to a vertex still on the recursion stack (grey). Visited-but-finished (black) is fine (cross/forward edge). Loop over ALL start vertices for disconnected graphs (exam 2024 Q2.4). Meaning of a cycle in a follower graph: a post can circulate forever."
+pseudo = '''
+function isCyclic(G):
+    for each vertex v: state[v] = WHITE
+    for each vertex v in G.V:
+        if state[v] == WHITE and visit(v): return true
+    return false
+
+function visit(u):
+    state[u] = GREY                      # on recursion stack
+    for each v adjacent to u:
+        if state[v] == GREY: return true
+        if state[v] == WHITE and visit(v): return true
+    state[u] = BLACK                     # finished
+    return false
+'''
+cpp = '''
+bool visitDir(int u, const std::vector<std::vector<int>>& adj, std::vector<int>& state) {
+    state[u] = 1;                                   // 1 = on stack
+    for (int v : adj[u]) {
+        if (state[v] == 1) return true;
+        if (state[v] == 0 && visitDir(v, adj, state)) return true;
+    }
+    state[u] = 2;                                   // 2 = done
+    return false;
+}
+bool isCyclic(const std::vector<std::vector<int>>& adj) {
+    std::vector<int> state(adj.size(), 0);
+    for (int v = 0; v < (int)adj.size(); v++)
+        if (state[v] == 0 && visitDir(v, adj, state)) return true;
+    return false;
+}
+'''
+
+[[snippet]]
+id         = "topological-sort-dfs"
+title      = "Topological sort (DFS, reverse postorder)"
+topic      = "graphs"
+aliases    = ["topological sort", "topologisk sortering", "toposort", "topo sort", "DAG ordering", "dependency order", "build order", "afhængighedsrækkefølge", "reverse postorder"]
+complexity = "O(V + E)"
+notes      = "Only for DAGs (directed acyclic). Push vertex AFTER all its descendants are done; reverse the list. If a back edge is found there is a cycle and no topological order exists. Order is not unique."
+pseudo = '''
+function topoSort(G):
+    for each vertex v: state[v] = WHITE
+    order = empty list
+    for each vertex v in G.V:
+        if state[v] == WHITE:
+            if not dfs(v, order): return CYCLE
+    reverse(order)
+    return order
+
+function dfs(u, order):
+    state[u] = GREY
+    for each v adjacent to u:
+        if state[v] == GREY: return false
+        if state[v] == WHITE and not dfs(v, order): return false
+    state[u] = BLACK
+    order.append(u)                      # postorder
+    return true
+'''
+cpp = '''
+bool topoDfs(int u, const std::vector<std::vector<int>>& adj,
+             std::vector<int>& state, std::vector<int>& order) {
+    state[u] = 1;
+    for (int v : adj[u]) {
+        if (state[v] == 1) return false;            // back edge -> cycle
+        if (state[v] == 0 && !topoDfs(v, adj, state, order)) return false;
+    }
+    state[u] = 2;
+    order.push_back(u);
+    return true;
+}
+bool topoSort(const std::vector<std::vector<int>>& adj, std::vector<int>& order) {
+    std::vector<int> state(adj.size(), 0);
+    for (int v = 0; v < (int)adj.size(); v++)
+        if (state[v] == 0 && !topoDfs(v, adj, state, order)) return false;
+    std::reverse(order.begin(), order.end());
+    return true;
+}
+'''
+
+[[snippet]]
+id         = "topological-sort-kahn"
+title      = "Topological sort (Kahn, in-degree queue)"
+topic      = "graphs"
+aliases    = ["kahn", "kahn's algorithm", "in-degree topological sort", "indgrad", "topological order queue", "course prerequisites", "task scheduling"]
+complexity = "O(V + E)"
+notes      = "Repeatedly remove vertices with in-degree 0. If fewer than V vertices were output, the graph has a cycle. Using a priority queue instead of a queue gives the lexicographically smallest order (then O((V+E) log V))."
+pseudo = '''
+function kahn(G):
+    for each vertex v: indeg[v] = 0
+    for each edge (u, v): indeg[v] = indeg[v] + 1
+    Q = queue of all v with indeg[v] == 0
+    order = empty list
+    while Q is not empty:
+        u = Q.dequeue()
+        order.append(u)
+        for each v adjacent to u:
+            indeg[v] = indeg[v] - 1
+            if indeg[v] == 0: Q.enqueue(v)
+    if length(order) < V: return CYCLE
+    return order
+'''
+cpp = '''
+bool kahn(const std::vector<std::vector<int>>& adj, std::vector<int>& order) {
+    int n = adj.size();
+    std::vector<int> indeg(n, 0);
+    for (int u = 0; u < n; u++) for (int v : adj[u]) indeg[v]++;
+    std::queue<int> q;
+    for (int v = 0; v < n; v++) if (indeg[v] == 0) q.push(v);
+    while (!q.empty()) {
+        int u = q.front(); q.pop();
+        order.push_back(u);
+        for (int v : adj[u]) if (--indeg[v] == 0) q.push(v);
+    }
+    return (int)order.size() == n;                  // false -> cycle
+}
+'''
+
+[[snippet]]
+id         = "dijkstra"
+title      = "Dijkstra's algorithm (priority queue)"
+topic      = "graphs"
+aliases    = ["dijkstra", "shortest path weighted", "korteste vej", "single source shortest path", "SSSP", "priority queue shortest path", "prioritetskø", "vægtet korteste vej"]
+complexity = "O((V + E) log V) with binary heap; O(V^2) with array; O(E + V log V) with Fibonacci heap; space O(V)"
+notes      = "REQUIRES non-negative weights: a finalised vertex is never improved; a negative edge could lower it later (use Bellman-Ford). Greedy: extract smallest tentative dist. Lazy-deletion version below skips stale entries instead of decrease_priority."
+pseudo = '''
+function Dijkstra(G, source):
+    for each vertex v: dist[v] = INF; prev[v] = null
+    dist[source] = 0
+    Q = priority queue with (0, source)
+    while Q is not empty:
+        (d, u) = Q.extract_min()
+        if d > dist[u]: continue              # stale entry
+        for each arc (u, v) with weight w:
+            alt = dist[u] + w
+            if alt < dist[v]:
+                dist[v] = alt
+                prev[v] = u
+                Q.insert((alt, v))            # or decrease_priority(v, alt)
+    return (dist, prev)
+'''
+cpp = '''
+const long long INF = LLONG_MAX / 4;
+using P = std::pair<long long,int>;                 // (dist, vertex)
+void dijkstra(const std::vector<std::vector<std::pair<int,int>>>& adj, int source,
+              std::vector<long long>& dist, std::vector<int>& prev) {
+    int n = adj.size();
+    dist.assign(n, INF); prev.assign(n, -1);
+    std::priority_queue<P, std::vector<P>, std::greater<P>> pq;
+    dist[source] = 0;
+    pq.push({0, source});
+    while (!pq.empty()) {
+        auto [d, u] = pq.top(); pq.pop();
+        if (d > dist[u]) continue;
+        for (auto [v, w] : adj[u])
+            if (d + w < dist[v]) {
+                dist[v] = d + w;
+                prev[v] = u;
+                pq.push({dist[v], v});
+            }
+    }
+}
+'''
+
+[[snippet]]
+id         = "dijkstra-array"
+title      = "Dijkstra O(V^2) (no heap, adjacency matrix)"
+topic      = "graphs"
+aliases    = ["simple dijkstra", "dijkstra matrix", "dijkstra array", "dijkstra uden heap", "O(V^2) dijkstra", "dense graph dijkstra"]
+complexity = "O(V^2); space O(V)"
+notes      = "Best for dense graphs (E ~ V^2) where heap overhead does not pay off. Same idea as O(V^2) Prim, but the key is the distance from the SOURCE, not from the tree."
+pseudo = '''
+function DijkstraArray(W, source, n):     # W[u][v] = weight or INF
+    for v = 0 to n - 1: dist[v] = INF; prev[v] = null; done[v] = false
+    dist[source] = 0
+    for k = 1 to n:
+        u = unfinished vertex with smallest dist[u]
+        if u does not exist or dist[u] == INF: break
+        done[u] = true
+        for v = 0 to n - 1:
+            if not done[v] and W[u][v] != INF and dist[u] + W[u][v] < dist[v]:
+                dist[v] = dist[u] + W[u][v]
+                prev[v] = u
+    return (dist, prev)
+'''
+cpp = '''
+void dijkstraArray(const std::vector<std::vector<int>>& W, int s,
+                   std::vector<int>& dist, std::vector<int>& prev) {
+    const int INF = 1e9;
+    int n = W.size();
+    dist.assign(n, INF); prev.assign(n, -1);
+    std::vector<bool> done(n, false);
+    dist[s] = 0;
+    for (int k = 0; k < n; k++) {
+        int u = -1;
+        for (int v = 0; v < n; v++)
+            if (!done[v] && (u == -1 || dist[v] < dist[u])) u = v;
+        if (u == -1 || dist[u] == INF) break;
+        done[u] = true;
+        for (int v = 0; v < n; v++)
+            if (!done[v] && W[u][v] != INF && dist[u] + W[u][v] < dist[v]) {
+                dist[v] = dist[u] + W[u][v];
+                prev[v] = u;
+            }
+    }
+}
+'''
+
+[[snippet]]
+id         = "bellman-ford"
+title      = "Bellman-Ford (negative weights, negative cycle detection)"
+topic      = "graphs"
+aliases    = ["bellman ford", "negative edges", "negative weights", "negative cycle", "negative kanter", "negativ cyklus", "relaxation", "edge relaxation", "shortest path negative"]
+complexity = "O(V * E); space O(V)"
+notes      = "Relax every edge V-1 times; a V-th pass that still improves something proves a reachable negative cycle (shortest path undefined). Early exit if a pass changes nothing. Undirected negative edge = negative cycle."
+pseudo = '''
+function BellmanFord(G, source):
+    for each vertex v: dist[v] = INF; prev[v] = null
+    dist[source] = 0
+    for i = 1 to V - 1:
+        changed = false
+        for each edge (u, v, w):
+            if dist[u] != INF and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                prev[v] = u
+                changed = true
+        if not changed: break
+    for each edge (u, v, w):
+        if dist[u] != INF and dist[u] + w < dist[v]:
+            return NEGATIVE_CYCLE
+    return (dist, prev)
+'''
+cpp = '''
+struct E { int u, v, w; };
+bool bellmanFord(int n, const std::vector<E>& edges, int s,
+                 std::vector<long long>& dist, std::vector<int>& prev) {
+    const long long INF = LLONG_MAX / 4;
+    dist.assign(n, INF); prev.assign(n, -1);
+    dist[s] = 0;
+    for (int i = 1; i < n; i++) {
+        bool changed = false;
+        for (auto& e : edges)
+            if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) {
+                dist[e.v] = dist[e.u] + e.w; prev[e.v] = e.u; changed = true;
+            }
+        if (!changed) break;
+    }
+    for (auto& e : edges)
+        if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) return false;  // neg. cycle
+    return true;
+}
+'''
+
+[[snippet]]
+id         = "astar"
+title      = "A* search (open/closed set, f = g + h)"
+topic      = "graphs"
+aliases    = ["a star", "a-star", "A*", "astar", "heuristic search", "heuristisk søgning", "best first", "informed search", "pathfinding", "open set", "closed set", "f g h"]
+complexity = "worst O(E log V) like Dijkstra (exponential in depth with a bad heuristic: O(b^d)); with a good heuristic far fewer vertices expanded; space O(V)"
+notes      = "f(n) = g(n) + h(n): cost so far + estimate to goal. h admissible (never overestimates) => optimal path. h consistent (h(u) <= w(u,v) + h(v)) => each vertex expanded once (closed set safe). h = 0 gives Dijkstra; h perfect gives a straight line. Needs a goal and a meaningful heuristic (coordinates)."
+pseudo = '''
+function AStar(G, start, goal, h):
+    for each vertex v: g[v] = INF; prev[v] = null
+    g[start] = 0
+    open = priority queue with (h(start), 0, start)     # ordered by f = g + h
+    while open is not empty:
+        (f, gu, u) = open.extract_min()
+        if gu > g[u]: continue                          # stale entry
+        if u == goal: return (buildPath(prev, start, goal), g[goal])
+        for each arc (u, v) with weight w:
+            alt = g[u] + w
+            if alt < g[v]:                              # better route (re-open if needed)
+                g[v] = alt
+                prev[v] = u
+                open.insert((alt + h(v), alt, v))
+    return FAILURE                                      # goal unreachable
+'''
+cpp = '''
+struct St { double f, g; int v; bool operator>(const St& o) const { return f > o.f; } };
+std::vector<int> astar(const std::vector<std::vector<std::pair<int,double>>>& adj,
+                       int start, int goal, const std::function<double(int)>& h) {
+    int n = adj.size();
+    std::vector<double> g(n, 1e18);
+    std::vector<int> prev(n, -1);
+    std::priority_queue<St, std::vector<St>, std::greater<St>> open;
+    g[start] = 0;
+    open.push({h(start), 0, start});
+    while (!open.empty()) {
+        St s = open.top(); open.pop();
+        if (s.g > g[s.v]) continue;
+        if (s.v == goal) {
+            std::vector<int> path;
+            for (int v = goal; v != -1; v = prev[v]) path.push_back(v);
+            std::reverse(path.begin(), path.end());
+            return path;
+        }
+        for (auto [v, w] : adj[s.v])
+            if (s.g + w < g[v]) {
+                g[v] = s.g + w; prev[v] = s.v;
+                open.push({g[v] + h(v), g[v], v});
+            }
+    }
+    return {};                                       // no path
+}
+'''
+
+[[snippet]]
+id         = "astar-grid-heuristics"
+title      = "A* on a grid: neighbours (4/8) and heuristics (Manhattan, Euclid, Chebyshev)"
+topic      = "graphs"
+aliases    = ["manhattan distance", "euclidean distance", "chebyshev distance", "octile", "grid heuristic", "heuristik gitter", "4-connected", "8-connected", "diagonal movement", "grid neighbours", "gitter naboer"]
+complexity = "heuristic O(1); grid with R x C cells: V = RC, E <= 8V"
+notes      = "Pick h that never overestimates for YOUR movement rules: 4-neighbour, cost 1 -> Manhattan. 8-neighbour, all moves cost 1 -> Chebyshev; diagonal cost sqrt2 -> octile (or Euclid, weaker but admissible). Euclid is admissible for any movement but expands more. Obstacles only make real cost larger, so all stay admissible."
+pseudo = '''
+dx = |x1 - x2|;  dy = |y1 - y2|
+Manhattan (4 dirs, cost 1):          h = dx + dy
+Euclid    (any direction):           h = sqrt(dx^2 + dy^2)
+Chebyshev (8 dirs, all cost 1):      h = max(dx, dy)
+Octile    (8 dirs, diag = sqrt2):    h = (dx + dy) + (sqrt2 - 2) * min(dx, dy)
+
+4 neighbours: (x+1,y) (x-1,y) (x,y+1) (x,y-1)
+8 neighbours: all (x+i, y+j), i,j in {-1,0,1}, not both 0
+valid(nx, ny): 0 <= nx < W and 0 <= ny < H and grid[ny][nx] is not a wall
+step cost: 1 for straight, sqrt2 for diagonal (or 1 if Chebyshev model)
+'''
+cpp = '''
+double manhattan(int x1, int y1, int x2, int y2) { return std::abs(x1-x2) + std::abs(y1-y2); }
+double euclid(int x1, int y1, int x2, int y2)    { return std::hypot(x1-x2, y1-y2); }
+double chebyshev(int x1, int y1, int x2, int y2) { return std::max(std::abs(x1-x2), std::abs(y1-y2)); }
+
+const int DX4[] = {1, -1, 0, 0}, DY4[] = {0, 0, 1, -1};
+const int DX8[] = {1, -1, 0, 0, 1, 1, -1, -1}, DY8[] = {0, 0, 1, -1, 1, -1, 1, -1};
+'''
+
+[[snippet]]
+id         = "grid-bfs"
+title      = "Shortest path on a grid with BFS"
+topic      = "graphs"
+aliases    = ["grid pathfinding", "maze solver", "labyrint", "gitter korteste vej", "grid bfs", "flood fill", "2d grid", "robot grid", "shortest path in maze"]
+complexity = "O(R * C) time and space"
+notes      = "Every free cell is a vertex, each of the 4 (or 8) neighbours an edge of weight 1; the graph is implicit, no adjacency list needed. Weighted terrain -> Dijkstra / A*. Check bounds BEFORE indexing."
+pseudo = '''
+function gridBFS(grid, R, C, start, goal):
+    dist[r][c] = -1 for all cells
+    dist[start] = 0
+    Q = queue containing start
+    while Q is not empty:
+        (r, c) = Q.dequeue()
+        if (r, c) == goal: return dist[r][c]
+        for (dr, dc) in [(1,0), (-1,0), (0,1), (0,-1)]:
+            nr = r + dr;  nc = c + dc
+            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] is free and dist[nr][nc] == -1:
+                dist[nr][nc] = dist[r][c] + 1
+                Q.enqueue((nr, nc))
+    return -1                                    # unreachable
+'''
+cpp = '''
+int gridBFS(const std::vector<std::string>& g, std::pair<int,int> s, std::pair<int,int> t) {
+    int R = g.size(), C = g[0].size();
+    std::vector<std::vector<int>> dist(R, std::vector<int>(C, -1));
+    std::queue<std::pair<int,int>> q;
+    dist[s.first][s.second] = 0;
+    q.push(s);
+    const int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
+    while (!q.empty()) {
+        auto [r, c] = q.front(); q.pop();
+        if (std::make_pair(r, c) == t) return dist[r][c];
+        for (int k = 0; k < 4; k++) {
+            int nr = r + dr[k], nc = c + dc[k];
+            if (nr >= 0 && nr < R && nc >= 0 && nc < C && g[nr][nc] != '#' && dist[nr][nc] == -1) {
+                dist[nr][nc] = dist[r][c] + 1;
+                q.push({nr, nc});
+            }
+        }
+    }
+    return -1;
+}
+'''
+
+[[snippet]]
+id         = "floyd-warshall"
+title      = "Floyd-Warshall (all-pairs shortest paths)"
+topic      = "graphs"
+aliases    = ["floyd warshall", "all pairs shortest path", "APSP", "alle par korteste veje", "distance matrix", "transitive closure", "afstandsmatrix"]
+complexity = "time O(V^3); space O(V^2)"
+notes      = "k must be the OUTER loop. dist initialised from the weight matrix (0 on diagonal, INF if no edge). Handles negative edges (not negative cycles: dist[i][i] < 0 reveals one). Alternative: Dijkstra from every vertex, O(V (V+E) log V), better for sparse graphs. Exam 2024 Jan: meter data-loss matrix -> best collection point = row with smallest sum."
+pseudo = '''
+function FloydWarshall(W, n):
+    d = copy of W                # d[i][i] = 0, d[i][j] = INF if no edge
+    for k = 0 to n - 1:
+        for i = 0 to n - 1:
+            for j = 0 to n - 1:
+                if d[i][k] + d[k][j] < d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]
+    return d
+
+function bestCollector(d, n):    # vertex with smallest total distance to others
+    best = argmin over i of (sum over j of d[j][i])     # use d[i][j] if data flows out of i
+'''
+cpp = '''
+void floydWarshall(std::vector<std::vector<long long>>& d) {
+    const long long INF = LLONG_MAX / 4;
+    int n = d.size();
+    for (int k = 0; k < n; k++)
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++)
+                if (d[i][k] < INF && d[k][j] < INF && d[i][k] + d[k][j] < d[i][j])
+                    d[i][j] = d[i][k] + d[k][j];
+}
+'''
+
+[[snippet]]
+id         = "bidirectional-bfs"
+title      = "Bidirectional BFS (re-exam 2026, level by level)"
+topic      = "graphs"
+aliases    = ["bidirectional search", "two-way bfs", "tovejs søgning", "meet in the middle bfs", "BidirectionalBFS", "search from both ends"]
+complexity = "O(b^(d/2)) vertices discovered vs O(b^d) for plain BFS; worst case still O(V + E)"
+notes      = "Expand ONE FULL LEVEL from source, then one full level from target, THEN test for a meeting vertex; pick the meeting vertex with minimum distS + distT (stopping at the first touching vertex mid-level can give a longer path). source == target -> path [source]. JoinPaths(meeting, prevS, prevT) = path source->meeting via prevS + meeting->target via prevT reversed."
+pseudo = '''
+function BidirectionalBFS(G, source, target):
+    if source == target: return [source]
+    distS[all] = INF;  distT[all] = INF;  prevS[all] = null;  prevT[all] = null
+    distS[source] = 0;  distT[target] = 0
+    QS = queue with source;  QT = queue with target
+    while QS is not empty and QT is not empty:
+        expandLevel(QS, distS, prevS)
+        expandLevel(QT, distT, prevT)
+        best = null
+        for each vertex v:
+            if distS[v] < INF and distT[v] < INF:
+                if best == null or distS[v] + distT[v] < distS[best] + distT[best]:
+                    best = v
+        if best != null: return JoinPaths(best, prevS, prevT)
+    return EMPTY
+
+function expandLevel(Q, dist, prev):
+    for i = 1 to Q.size():                # exactly the current level
+        u = Q.dequeue()
+        for each v adjacent to u:
+            if dist[v] == INF:
+                dist[v] = dist[u] + 1
+                prev[v] = u
+                Q.enqueue(v)
+'''
+
+[[snippet]]
+id         = "multi-goal-dijkstra"
+title      = "Visit several goals: nearest-goal greedy with Dijkstra (exam 2026 Q4d)"
+topic      = "graphs"
+aliases    = ["multiple goals", "delivery robot", "traveling salesman heuristic", "TSP nearest neighbour", "nearest neighbour heuristic", "flere mål", "visit all goals", "DeliverToMultipleGoals", "approximate tsp", "travelling salesman"]
+complexity = "g Dijkstra runs: O(g (V + E) log V); result not optimal (NP-hard problem, nearest neighbour is a heuristic)"
+notes      = "Exam allows an approximate answer. From the current position repeatedly Dijkstra to every remaining goal (or one run from current node, read all dist), go to the closest, append path, repeat. Better: precompute pairwise goal distances then 2-opt, or exact DP over subsets O(2^g g^2) for tiny g. Handle unreachable goals (skip/report)."
+pseudo = '''
+function DeliverToMultipleGoals(Graph G, Node start, Set goals):
+    current = start
+    remaining = copy of goals
+    fullPath = [start]
+    totalCost = 0
+    while remaining is not empty:
+        best = null; bestPath = null; bestCost = INF
+        for each g in remaining:
+            (path, cost) = Dijkstra(G, current, g)
+            if cost < bestCost:
+                best = g; bestPath = path; bestCost = cost
+        if best == null: break                      # remaining goals unreachable
+        fullPath.append(bestPath without its first node)
+        totalCost = totalCost + bestCost
+        current = best
+        remaining.remove(best)
+    return (fullPath, totalCost)
+'''
+
+[[snippet]]
+id         = "graph-algorithm-choice"
+title      = "Which graph algorithm? BFS vs Dijkstra vs A* (and graph modelling checklist)"
+topic      = "graphs"
+aliases    = ["bfs vs dijkstra", "dijkstra vs a*", "choose algorithm", "vælg algoritme", "graph modelling", "model as graph", "modellering som graf", "nodes and edges", "directed or undirected", "edge weights meaning", "korteste vej valg"]
+complexity = "BFS O(V+E); Dijkstra O((V+E) log V); A* <= Dijkstra; Bellman-Ford O(VE); Floyd-Warshall O(V^3)"
+notes      = "Exam pattern: (a) vertices/edges/directed?/weights, (b) matrix vs list (sparse -> list), (c) algorithm trade-offs, (d) write/modify pseudocode. Always justify with graph features: weighted?, negative?, coordinates available?, size, dense/sparse."
+pseudo = '''
+MODEL: vertices = locations/stations/users;  edges = direct connection (road, track, follows);
+       directed if one-way / follower (A follows B != B follows A);  weight = distance, time, cost, data loss.
+       Line changes: split station into one vertex per (station, line); edge weight = travel time on a line,
+       transfer edge between the copies = change time (>= 0)  -> plain Dijkstra works.
+
+unweighted, fewest edges            -> BFS                      O(V+E)
+weighted, all weights >= 0          -> Dijkstra                 O((V+E) log V)
+weighted + goal + good heuristic    -> A*                       explores fewer vertices, optimal if h admissible
+negative edges                      -> Bellman-Ford             O(VE), detects negative cycles
+all pairs                           -> Floyd-Warshall / Dijkstra from each vertex
+DAG ordering, dependencies          -> topological sort
+reachability, components, cycles    -> DFS / BFS
+cheapest network connecting all     -> MST (Prim / Kruskal)
+Uniform grid, cost 1                -> BFS is already optimal; A* with Manhattan is faster in practice.
+'''

@@ -1,0 +1,56 @@
+# Exam toolkit (DOA) - quick start
+
+Python 3.11+, nothing to install. Run everything from the `exams` folder.
+
+1. `python tools/snip.py quick sort` : find code (any word order, Danish or English, typos ok).
+2. `python tools/snip.py quicksort --cpp -c` : only C++, copied to clipboard (`--pseudo` for pseudocode).
+3. `python tools/draw.py "bst 42 15 68 8 30"` : open the drawing editor pre-filled.
+
+On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
+Printed code is plain (tab stops removed), so selecting and pasting it is safe.
+
+## Search by alias (any order, ae/oe/aa = æ/ø/å, hyphens ignored)
+
+    python tools/snip.py hurtigsortering      # Danish name for quicksort
+    python tools/snip.py sort quick           # word order does not matter
+    python tools/snip.py bst slet             # BST delete
+    python tools/snip.py binaer soeg          # "binær søgning" typed without æ
+    python tools/snip.py --complexity heap    # one line per match
+
+Several matches give a numbered list: type the number, or repeat with `-n NUMBER`.
+
+## Add a snippet
+
+Write a `[[snippet]]` in `snippets/NN-name.toml`; format and rules are in `snippets/FORMAT.md`.
+Then `python tools/snip.py --check` (must say 0 errors) and `python tools/gen_vscode.py`.
+
+## Regenerate
+
+`python tools/gen_vscode.py` writes (idempotent):
+- `../.vscode/exam.code-snippets` (VS Code snippets),
+- `generated/CHEATSHEET.md` (everything by topic) and `generated/COMPLEXITY.md` (one table).
+
+Tests: `python -m unittest discover -s tests`.
+
+## VS Code
+
+Open the course folder (the one that contains `.vscode`) as the workspace. Type a prefix and press Tab or Enter
+in the suggestion list. Each snippet has many prefixes: id, aliases, with spaces/hyphens/underscores/none,
+Danish folded to ae/oe/aa, and word-order variants. Pseudocode uses the plain prefix (`quicksort`); the C++
+version has `.cpp` appended (`quicksort.cpp`), so the two never collide. Tab stops (`${1:int}`) are kept: Tab jumps between them.
+
+- In plain `.txt` files suggestions may not pop up on their own: press Ctrl+Space, or set the language mode
+  (bottom right) to C++, or set `"editor.snippetSuggestions": "top"` and `"editor.quickSuggestions": {"other": true}`
+  in settings.
+- Fallback that always works: run the command "Insert Snippet" (F1 / Ctrl+Shift+P), then type the prefix.
+  Bind a key: Ctrl+K Ctrl+S, search "Insert Snippet", assign a shortcut (or add to `keybindings.json`:
+  `{ "key": "ctrl+alt+s", "command": "editor.action.insertSnippet" }`).
+
+## Git push
+
+    git add -A && git commit -m "exam notes" && git push
+
+## Where things live
+
+- `draw/index.html` : drawing editor (trees, heaps, graphs, ...), opened by `tools/draw.py` or directly in a browser.
+- `notes/` : notes. `snippets/` : snippet sources. `generated/` : cheat sheet and complexity table (do not edit).

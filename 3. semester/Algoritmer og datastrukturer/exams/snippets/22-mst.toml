@@ -1,0 +1,274 @@
+# Minimum spanning trees
+
+[[snippet]]
+id         = "prim-pq"
+title      = "Prim's algorithm (priority queue)"
+topic      = "mst"
+aliases    = ["prim", "prims algorithm", "minimum spanning tree", "MST", "mindste udspændende træ", "minimalt udspændende træ", "udspændende træ", "spanning tree", "prim heap"]
+complexity = "O(E log V) with binary heap (lazy: O(E log E) = O(E log V)); space O(V + E)"
+notes      = "Grow ONE tree from a start vertex: always add the cheapest edge leaving the tree. Undirected, connected, weighted graph. If the graph is disconnected you get a spanning tree of the start's component only (count < V). Weights may be negative."
+pseudo = '''
+function Prim(G, start):
+    for each vertex v: inTree[v] = false
+    inTree[start] = true
+    M = empty edge set;  total = 0
+    PQ = priority queue of edges (w, u, v)
+    for each arc (start, v, w): PQ.insert((w, start, v))
+    while PQ is not empty and |M| < V - 1:
+        (w, u, v) = PQ.extract_min()
+        if inTree[v]: continue
+        inTree[v] = true
+        M.add((u, v));  total = total + w
+        for each arc (v, x, w2):
+            if not inTree[x]: PQ.insert((w2, v, x))
+    return (M, total)          # |M| < V - 1  =>  graph not connected
+'''
+cpp = '''
+long long prim(const std::vector<std::vector<std::pair<int,int>>>& adj, int start,
+               std::vector<std::pair<int,int>>& mst) {
+    int n = adj.size();
+    std::vector<bool> inTree(n, false);
+    using T = std::tuple<int,int,int>;                       // (w, from, to)
+    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;
+    inTree[start] = true;
+    for (auto [v, w] : adj[start]) pq.push({w, start, v});
+    long long total = 0;
+    while (!pq.empty() && (int)mst.size() < n - 1) {
+        auto [w, u, v] = pq.top(); pq.pop();
+        if (inTree[v]) continue;
+        inTree[v] = true;
+        mst.push_back({u, v});
+        total += w;
+        for (auto [x, w2] : adj[v])
+            if (!inTree[x]) pq.push({w2, v, x});
+    }
+    return total;
+}
+'''
+
+[[snippet]]
+id         = "prim-array"
+title      = "Prim's algorithm O(V^2) (key[] array, adjacency matrix)"
+topic      = "mst"
+aliases    = ["prim simple", "prim matrix", "prim array", "prim key parent", "prim O(V^2)", "prim uden heap", "prim dense graph", "exam prim"]
+complexity = "O(V^2); space O(V) (+ matrix O(V^2)); best for dense graphs"
+notes      = "key[v] = cheapest edge weight connecting v to the tree, parent[v] = the tree vertex it comes from. Each round: pick non-tree vertex with smallest key (linear scan), add it, update keys of its neighbours. Order of picking vertices = 'order added to MST' (exam 2026 Q3a). Ties: pick smallest index/alphabetical."
+pseudo = '''
+function PrimArray(W, n, start):              # W[u][v] = weight, INF if no edge
+    for v = 0 to n - 1: key[v] = INF; parent[v] = null; inTree[v] = false
+    key[start] = 0
+    for k = 1 to n:
+        u = non-tree vertex with smallest key[u]
+        if u does not exist or key[u] == INF: break      # disconnected
+        inTree[u] = true
+        for v = 0 to n - 1:
+            if not inTree[v] and W[u][v] < key[v]:
+                key[v] = W[u][v]
+                parent[v] = u
+    return parent                              # edges (parent[v], v) for v != start
+'''
+cpp = '''
+std::vector<int> primArray(const std::vector<std::vector<int>>& W, int start) {
+    const int INF = 1e9;
+    int n = W.size();
+    std::vector<int> key(n, INF), parent(n, -1);
+    std::vector<bool> inTree(n, false);
+    key[start] = 0;
+    for (int k = 0; k < n; k++) {
+        int u = -1;
+        for (int v = 0; v < n; v++)
+            if (!inTree[v] && (u == -1 || key[v] < key[u])) u = v;
+        if (u == -1 || key[u] == INF) break;
+        inTree[u] = true;
+        for (int v = 0; v < n; v++)
+            if (!inTree[v] && W[u][v] < key[v]) { key[v] = W[u][v]; parent[v] = u; }
+    }
+    return parent;
+}
+'''
+
+[[snippet]]
+id         = "kruskal"
+title      = "Kruskal's algorithm (sort edges + union-find)"
+topic      = "mst"
+aliases    = ["kruskal", "kruskals algorithm", "mst kruskal", "sort edges", "mindste udspændende træ kruskal", "cheapest edge first", "spanning forest"]
+complexity = "O(E log E) = O(E log V) (sorting dominates); union-find ~O(E alpha(V)); space O(V + E)"
+notes      = "Take edges in increasing weight; keep an edge iff its endpoints are in DIFFERENT components (else it closes a cycle). Stop after V-1 edges. On a disconnected graph it yields a minimum spanning FOREST. Good for sparse graphs / edge lists. needs: union-find."
+pseudo = '''
+function Kruskal(V, edges):
+    sort edges by weight ascending
+    for each vertex v: makeSet(v)
+    M = empty list;  total = 0
+    for each edge (u, v, w) in edges:
+        if find(u) != find(v):
+            union(u, v)
+            M.append((u, v, w));  total = total + w
+            if |M| == V - 1: break
+    return (M, total)
+'''
+cpp = '''
+struct DSU {
+    std::vector<int> p, r;
+    DSU(int n) : p(n), r(n, 0) { std::iota(p.begin(), p.end(), 0); }
+    int find(int x) { return p[x] == x ? x : p[x] = find(p[x]); }
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (r[a] < r[b]) std::swap(a, b);
+        p[b] = a;
+        if (r[a] == r[b]) r[a]++;
+        return true;
+    }
+};
+struct Ed { int u, v, w; };
+long long kruskal(int n, std::vector<Ed> edges, std::vector<Ed>& mst) {
+    std::sort(edges.begin(), edges.end(), [](const Ed& a, const Ed& b) { return a.w < b.w; });
+    DSU d(n);
+    long long total = 0;
+    for (auto& e : edges)
+        if (d.unite(e.u, e.v)) {
+            mst.push_back(e);
+            total += e.w;
+            if ((int)mst.size() == n - 1) break;
+        }
+    return total;
+}
+'''
+
+[[snippet]]
+id         = "union-find"
+title      = "Union-find / disjoint sets (path compression + union by rank)"
+topic      = "mst"
+aliases    = ["disjoint set", "disjoint sets", "DSU", "union find", "unionfind", "find union", "path compression", "unionering", "rank", "disjunkte mængder", "equivalence classes"]
+complexity = "find/union amortised O(alpha(n)) ~ O(1) with both optimisations (inverse Ackermann); only compression or only rank: O(log n); naive: O(n); space O(n)"
+notes      = "Representative = root of the tree. find compresses the path (all nodes on it point to root). union attaches the shorter tree under the taller (rank ~ height). Always union the ROOTS, not the arguments. Used by Kruskal, connected components, cycle detection."
+pseudo = '''
+function makeSet(x):
+    parent[x] = x
+    rank[x] = 0
+
+function find(x):
+    if parent[x] != x:
+        parent[x] = find(parent[x])          # path compression
+    return parent[x]
+
+function union(a, b):                        # returns false if already same set
+    ra = find(a);  rb = find(b)
+    if ra == rb: return false
+    if rank[ra] < rank[rb]: swap(ra, rb)
+    parent[rb] = ra                          # attach lower rank under higher
+    if rank[ra] == rank[rb]: rank[ra] = rank[ra] + 1
+    return true
+'''
+cpp = '''
+struct DSU {
+    std::vector<int> parent, rnk;
+    DSU(int n) : parent(n), rnk(n, 0) { std::iota(parent.begin(), parent.end(), 0); }
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);   // path compression
+        return parent[x];
+    }
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (rnk[a] < rnk[b]) std::swap(a, b);
+        parent[b] = a;
+        if (rnk[a] == rnk[b]) rnk[a]++;
+        return true;
+    }
+};
+'''
+
+[[snippet]]
+id         = "mst-properties"
+title      = "MST properties: cut, cycle, uniqueness, counting"
+topic      = "mst"
+aliases    = ["cut property", "cycle property", "mst unique", "mst uniqueness", "entydigt mst", "skæringsegenskab", "cyklusegenskab", "spanning tree facts", "number of edges in spanning tree", "mst correctness", "why does prim work"]
+complexity = "spanning tree has exactly V - 1 edges; adding any edge to a tree creates exactly one cycle"
+notes      = "Both Prim and Kruskal are greedy and correct because of the cut property. Also: MST minimises the SUM, not the longest path between two vertices; it is not a shortest-path tree (Dijkstra's tree differs). Different MSTs have the same total weight and the same sorted weight multiset."
+pseudo = '''
+Spanning tree : connected, acyclic subgraph containing ALL V vertices, exactly V - 1 edges.
+Cut property  : for any cut (S, V \ S), the cheapest edge crossing the cut belongs to some MST
+                (to EVERY MST if it is the unique cheapest).  -> justifies Prim and Kruskal.
+Cycle property: the heaviest edge on any cycle is not in any MST (if it is the unique heaviest).
+Uniqueness    : if all edge weights are distinct the MST is unique.
+                Equal weights may give several MSTs (same total weight). Unique MST can still exist with ties.
+Connectivity  : only a connected graph has a spanning tree; otherwise a spanning forest.
+Changing weights: adding the same constant to all weights, or squaring positive weights, keeps the MST.
+Prim vs Kruskal: Prim = one growing tree (dense, matrix); Kruskal = forest merging (sparse, edge list).
+Max spanning tree: negate weights or sort descending.
+'''
+
+[[snippet]]
+id         = "prim-degree-constrained"
+title      = "Degree-constrained Prim (max degree k) - exam 2026 Q3b"
+topic      = "mst"
+aliases    = ["degree k constrained", "degree constrained minimum spanning tree", "max degree mst", "grad begrænset mst", "modify prim", "modificer prim", "degree limit prim", "bounded degree spanning tree"]
+complexity = "O(E log V) like Prim; heuristic, not optimal (the exact problem is NP-hard for k >= 2, k = 2 is Hamiltonian path)"
+notes      = "Idea: keep deg[] of tree vertices. An edge (u, v) with u in the tree may only be taken while deg[u] < k (v is new, so deg[v] becomes 1; for k = 1 only V = 2 can succeed). Check the degree when the edge is POPPED, not when pushed, since deg[u] changes in between. May fail (count < V - 1): report failure. Exam asks for a modification only - state it in words plus changed lines. needs: prim-pq."
+pseudo = '''
+function PrimDegree(G, start, k):
+    for each vertex v: inTree[v] = false; deg[v] = 0
+    inTree[start] = true
+    M = empty edge set
+    PQ = priority queue of (w, u, v);  insert all arcs of start
+    while PQ is not empty and |M| < V - 1:
+        (w, u, v) = PQ.extract_min()
+        if inTree[v]: continue
+        if deg[u] >= k: continue            # u is saturated: skip this edge  (NEW)
+        inTree[v] = true
+        deg[u] = deg[u] + 1                 # (NEW)
+        deg[v] = deg[v] + 1                 # (NEW)
+        M.add((u, v))
+        for each arc (v, x, w2):
+            if not inTree[x]: PQ.insert((w2, v, x))
+    if |M| < V - 1: return FAILURE          # no tree found with this heuristic
+    return M
+
+# Array version (O(V^2)): when u reaches degree k, edges from u are no longer allowed, so
+# key[v] must be recomputed from the unsaturated tree vertices only (keys that came from u become invalid).
+'''
+cpp = '''
+bool primDegree(const std::vector<std::vector<std::pair<int,int>>>& adj, int start, int k,
+                std::vector<std::pair<int,int>>& mst) {
+    int n = adj.size();
+    std::vector<bool> inTree(n, false);
+    std::vector<int> deg(n, 0);
+    using T = std::tuple<int,int,int>;
+    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;
+    inTree[start] = true;
+    for (auto [v, w] : adj[start]) pq.push({w, start, v});
+    while (!pq.empty() && (int)mst.size() < n - 1) {
+        auto [w, u, v] = pq.top(); pq.pop();
+        if (inTree[v] || deg[u] >= k) continue;
+        inTree[v] = true;
+        deg[u]++; deg[v]++;
+        mst.push_back({u, v});
+        for (auto [x, w2] : adj[v])
+            if (!inTree[x]) pq.push({w2, v, x});
+    }
+    return (int)mst.size() == n - 1;
+}
+'''
+
+[[snippet]]
+id         = "mst-worked-prim"
+title      = "How to run Prim / Kruskal by hand (exam procedure)"
+topic      = "mst"
+aliases    = ["prim by hand", "prim trace", "kruskal by hand", "kruskal trace", "order added to mst", "apply prim to graph", "kør prim", "manuel prim", "highest degree in mst", "højeste grad"]
+complexity = "n/a (hand simulation)"
+notes      = "Write a table: step | vertex added | edge | total. Mark ties explicitly. Degree of vertex in MST = number of chosen edges touching it (exam 2026 Q3a asks for the max degree)."
+pseudo = '''
+PRIM from A (write each step):
+    step  tree set        candidate edges leaving tree (w)     chosen edge   
+    1     {A}             A-B 4, A-C 2                           A-C (2)
+    2     {A,C}           A-B 4, C-B 1, C-D 7                    C-B (1)
+    3     ...
+  Order added = A, C, B, ...    Total = sum of chosen weights.
+  Check: V - 1 edges, no cycle, every vertex reached.
+  Degree: count chosen edges per vertex; report the maximum.
+
+KRUSKAL: list all edges sorted by weight; go down the list;
+    accept if endpoints in different sets, otherwise write "skip (cycle)"; stop at V - 1 edges.
+Tie-breaking can change WHICH MST is found but never its total weight.
+'''

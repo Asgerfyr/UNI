@@ -1,0 +1,366 @@
+# Hashing: hash functions, chaining, open addressing, rehash, set/map ADT
+
+[[snippet]]
+id         = "hash-division"
+title      = "Hash function: division method (integers)"
+topic      = "hashing"
+aliases    = ["hash function", "hashfunktion", "modulo hash", "division method", "h(k) = k mod m", "key mod m", "integer hash"]
+complexity = "O(1)"
+notes      = "m should be prime, not close to a power of 2. Negative keys: make the result non-negative ((k % m) + m) % m. Multiplication method: floor(m * frac(k*A)), A ~ 0.618."
+pseudo = '''
+function hash(k, m):
+    return ((k mod m) + m) mod m
+'''
+cpp = '''
+int hash(int k, int m) {
+    return ((k % m) + m) % m;      // C++ % can be negative
+}
+'''
+
+[[snippet]]
+id         = "hash-string-horner"
+title      = "Hash function: string polynomial (Horner)"
+topic      = "hashing"
+aliases    = ["string hash", "polynomial hash", "horner", "horner's rule", "hash string", "streng hash", "djb2", "rolling hash base"]
+complexity = "O(length of string)"
+notes      = "h = s0*B^(L-1) + ... + s(L-1) via Horner, mod m at every step to avoid overflow. B = 31 or 33, m prime. Summing characters alone is a bad hash (anagrams collide)."
+pseudo = '''
+function hashString(s, m):
+    h = 0
+    for i = 0 to length(s) - 1:
+        h = (h * 31 + s[i]) mod m
+    return h
+'''
+cpp = '''
+size_t hashString(const std::string& s, size_t m) {
+    unsigned long long h = 0;
+    for (unsigned char c : s)
+        h = (h * 31 + c) % m;
+    return h;
+}
+'''
+
+[[snippet]]
+id         = "hash-chaining-insert"
+title      = "Hash table, separate chaining: insert"
+topic      = "hashing"
+aliases    = ["chaining", "separate chaining", "kædning", "kaedning", "hash table insert", "hashtabel indsaet", "buckets", "put"]
+complexity = "avg O(1 + n/m) = O(1) with load factor bounded; worst O(n) (all keys in one bucket)"
+notes      = "T = array of m lists. Search the bucket first to avoid duplicates (update value). Insert at the front of the bucket list = O(1). Rehash when n/m > ~1."
+pseudo = '''
+function insert(key, value):
+    i = hash(key) mod m
+    for node in T[i]:
+        if node.key == key:
+            node.value = value
+            return
+    T[i].push_front((key, value))
+    n = n + 1
+'''
+cpp = '''
+// std::vector<std::list<std::pair<int,int>>> T(m);  int n = 0;
+void insert(int key, int value) {
+    auto& bucket = T[hash(key, m)];
+    for (auto& kv : bucket)
+        if (kv.first == key) { kv.second = value; return; }
+    bucket.push_front({key, value});
+    n++;
+}
+'''
+
+[[snippet]]
+id         = "hash-chaining-find"
+title      = "Hash table, separate chaining: find"
+topic      = "hashing"
+aliases    = ["hash lookup", "hash search", "get", "contains hash", "hashtabel soeg", "hashtabel find", "lookup chaining"]
+complexity = "avg O(1 + n/m), worst O(n)"
+notes      = "Returns pointer/null here. Cost of unsuccessful search ~ load factor, successful ~ 1 + load/2."
+pseudo = '''
+function find(key):
+    i = hash(key) mod m
+    for node in T[i]:
+        if node.key == key:
+            return node.value
+    return null
+'''
+cpp = '''
+int* find(int key) {
+    for (auto& kv : T[hash(key, m)])
+        if (kv.first == key) return &kv.second;
+    return nullptr;
+}
+'''
+
+[[snippet]]
+id         = "hash-chaining-erase"
+title      = "Hash table, separate chaining: erase"
+topic      = "hashing"
+aliases    = ["hash delete", "hash remove", "hashtabel slet", "remove key", "delete key chaining"]
+complexity = "avg O(1 + n/m), worst O(n)"
+notes      = "No tombstones needed with chaining: just unlink from the bucket list."
+pseudo = '''
+function erase(key):
+    i = hash(key) mod m
+    for node in T[i]:
+        if node.key == key:
+            remove node from T[i]
+            n = n - 1
+            return true
+    return false
+'''
+cpp = '''
+bool erase(int key) {
+    auto& bucket = T[hash(key, m)];
+    for (auto it = bucket.begin(); it != bucket.end(); ++it) {
+        if (it->first == key) {
+            bucket.erase(it);
+            n--;
+            return true;
+        }
+    }
+    return false;
+}
+'''
+
+[[snippet]]
+id         = "hash-linear-probing-insert"
+title      = "Open addressing, linear probing: insert"
+topic      = "hashing"
+aliases    = ["open addressing", "linear probing", "lineaer probing", "aaben adressering", "probe sequence", "hash insert probing", "closed hashing"]
+complexity = "expected O(1/(1-a)) probes for load a = n/m < 1; worst O(m); needs n < m"
+notes      = "Probe i, i+1, i+2 ... mod m. States EMPTY / USED / DELETED. Remember the first DELETED slot but keep searching until EMPTY to rule out a duplicate. Primary clustering. Keep load < 0.5-0.7."
+pseudo = '''
+function insert(key):
+    i = hash(key) mod m
+    slot = -1                            # first reusable slot
+    for step = 0 to m - 1:
+        j = (i + step) mod m
+        if state[j] == EMPTY:
+            if slot == -1:
+                slot = j
+            break
+        if state[j] == DELETED:
+            if slot == -1:
+                slot = j
+        else if K[j] == key:
+            return                       # already present
+    if slot == -1:
+        error "table full"
+    K[slot] = key
+    state[slot] = USED
+    n = n + 1
+'''
+cpp = '''
+enum State { EMPTY, USED, DELETED };
+// std::vector<int> K(m); std::vector<State> state(m, EMPTY); int n = 0;
+void insert(int key) {
+    int i = hash(key, m), first = -1, slot = -1;
+    for (int step = 0; step < m; step++) {
+        int j = (i + step) % m;
+        if (state[j] == EMPTY) { slot = (first != -1) ? first : j; break; }
+        if (state[j] == DELETED) { if (first == -1) first = j; }
+        else if (K[j] == key) return;          // duplicate
+    }
+    if (slot == -1) slot = first;              // no EMPTY seen
+    if (slot == -1) throw std::runtime_error("table full");
+    K[slot] = key;
+    state[slot] = USED;
+    n++;
+}
+'''
+
+[[snippet]]
+id         = "hash-linear-probing-find"
+title      = "Open addressing, linear probing: find"
+topic      = "hashing"
+aliases    = ["probing search", "probing lookup", "open addressing find", "hash find probing", "soeg probing", "contains open addressing"]
+complexity = "expected O(1/(1-a)) unsuccessful, O((1/a) ln(1/(1-a))) successful (uniform probing); worst O(m)"
+notes      = "Stop at EMPTY (not at DELETED!). Loop at most m steps, otherwise a table without EMPTY slots loops forever. Returns index or -1."
+pseudo = '''
+function find(key):
+    i = hash(key) mod m
+    for step = 0 to m - 1:
+        j = (i + step) mod m
+        if state[j] == EMPTY:
+            return -1
+        if state[j] == USED and K[j] == key:
+            return j
+    return -1
+'''
+cpp = '''
+int find(int key) {
+    int i = hash(key, m);
+    for (int step = 0; step < m; step++) {
+        int j = (i + step) % m;
+        if (state[j] == EMPTY) return -1;
+        if (state[j] == USED && K[j] == key) return j;
+    }
+    return -1;
+}
+'''
+
+[[snippet]]
+id         = "hash-linear-probing-erase"
+title      = "Open addressing: erase with tombstones (DELETED)"
+topic      = "hashing"
+aliases    = ["tombstone", "tombstones", "lazy deletion", "markeret som slettet", "delete open addressing", "hash remove probing", "deleted marker"]
+complexity = "same as find: expected O(1/(1-a)), worst O(m)"
+notes      = "NEVER set the slot back to EMPTY: it would cut the probe chain and later finds would miss keys. Tombstones count towards the load when deciding to rehash. needs: hash-linear-probing-find"
+pseudo = '''
+function erase(key):
+    j = find(key)
+    if j == -1:
+        return false
+    state[j] = DELETED
+    n = n - 1
+    return true
+'''
+cpp = '''
+bool erase(int key) {
+    int j = find(key);
+    if (j == -1) return false;
+    state[j] = DELETED;
+    n--;
+    return true;
+}
+'''
+
+[[snippet]]
+id         = "hash-quadratic-probing"
+title      = "Quadratic probing: probe sequence"
+topic      = "hashing"
+aliases    = ["quadratic probing", "kvadratisk probing", "probe i^2", "secondary clustering", "quadratic probe sequence"]
+complexity = "same as open addressing: expected O(1) at load < 0.5; worst O(m)"
+notes      = "j = (h + c1*s + c2*s^2) mod m, typically h + s^2. Guaranteed to find a free slot only if m is prime and load < 0.5 (or m = 2^k with c1 = c2 = 1/2). Removes primary clustering, has secondary clustering."
+pseudo = '''
+# probe s = 0, 1, 2, ...
+function probe(key, s):
+    return (hash(key) + s * s) mod m
+# e.g. h = 5, m = 11: 5, 6, 9, 3, 10, 8, ...
+'''
+cpp = '''
+int probe(int key, int s, int m) {
+    return (hash(key, m) + s * s) % m;
+}
+'''
+
+[[snippet]]
+id         = "hash-double-hashing"
+title      = "Double hashing: probe sequence"
+topic      = "hashing"
+aliases    = ["double hashing", "dobbelt hashing", "second hash function", "h2", "double hash probe", "rehashing probe"]
+complexity = "expected O(1/(1-a)) probes; worst O(m); closest to uniform probing"
+notes      = "Step size h2(k) must never be 0 and must be coprime with m: use m prime and h2(k) = 1 + (k mod (m - 1)). No primary or secondary clustering."
+pseudo = '''
+function h2(key):
+    return 1 + (key mod (m - 1))
+
+function probe(key, s):
+    return (hash(key) + s * h2(key)) mod m
+'''
+cpp = '''
+int h2(int key, int m) { return 1 + (key % (m - 1)); }
+
+int probe(int key, int s, int m) {
+    return (hash(key, m) + s * h2(key, m)) % m;
+}
+'''
+
+[[snippet]]
+id         = "hash-rehash-load-factor"
+title      = "Load factor and rehash (resize hash table)"
+topic      = "hashing"
+aliases    = ["load factor", "belastningsfaktor", "rehash", "resize hash table", "grow table", "udvid hashtabel", "alpha", "lambda"]
+complexity = "rehash O(n + m) once, amortised O(1) per insert when m doubles"
+notes      = "load a = n/m. Rehash at a > 0.5-0.7 (open addressing, a < 1 required) or a > 1 (chaining). New m = next prime >= 2m. Must REinsert every key (hash depends on m). Rehash also clears tombstones."
+pseudo = '''
+function rehash():
+    old = T
+    m = nextPrime(2 * m)
+    T = new empty table of size m
+    n = 0
+    for each entry e in old:              # skip EMPTY and DELETED
+        insert(e.key, e.value)
+
+# in insert, before adding:
+#   if (n + 1) / m > maxLoad: rehash()
+'''
+cpp = '''
+void rehash() {
+    std::vector<int> oldK = K;
+    std::vector<State> oldS = state;
+    m = nextPrime(2 * m);
+    K.assign(m, 0);
+    state.assign(m, EMPTY);
+    n = 0;
+    for (size_t j = 0; j < oldK.size(); j++)
+        if (oldS[j] == USED) insert(oldK[j]);
+}
+'''
+
+[[snippet]]
+id         = "set-map-adt"
+title      = "Set / Dictionary (Map) ADT: operations and costs (note)"
+topic      = "hashing"
+aliases    = ["set", "map", "dictionary", "ordbog", "mængde", "maengde", "associative array", "symbol table", "key value", "hash set", "hash map", "tabel"]
+complexity = "hash table avg O(1) (worst O(n)); balanced BST O(log n); sorted array find O(log n) insert O(n); unsorted list O(n)"
+notes      = "Set: insert, contains, erase (no duplicates). Map: put(key,value), get(key), erase(key), keys unique. Hash = no order; BST (std::map/set) = ordered iteration, min/max, range queries."
+pseudo = '''
+# ADT Map<K,V>:   put(k,v)   get(k)   remove(k)   contains(k)   size()
+# ADT Set<K>:     insert(k)  contains(k)  remove(k)  size()
+#
+# Implementation      put/insert   get/contains   remove    ordered?
+# unsorted array/list O(1)*/O(n)   O(n)           O(n)      no      (*after find: O(n) to check dup)
+# sorted array        O(n)         O(log n)       O(n)      yes
+# hash table (avg)    O(1)         O(1)           O(1)      no
+# hash table (worst)  O(n)         O(n)           O(n)      no
+# balanced BST        O(log n)     O(log n)       O(log n)  yes
+'''
+
+[[snippet]]
+id         = "hash-collision-comparison"
+title      = "Collision handling: chaining vs probing (note)"
+topic      = "hashing"
+aliases    = ["collision", "kollision", "collision resolution", "chaining vs open addressing", "clustering", "sammenligning hashing", "linear vs quadratic vs double"]
+complexity = "see notes; load a = n/m"
+notes      = "Chaining: simple, a may exceed 1, deletion easy, extra pointers/cache misses. Open addressing: no pointers, cache friendly, a < 1, deletion needs tombstones."
+pseudo = '''
+# Scheme              clustering            needs         deletion   a limit
+# chaining            none                  list/bucket   easy       any (keep ~1)
+# linear probing      primary (long runs)   -             tombstone  < ~0.7
+# quadratic probing   secondary             m prime,      tombstone  < 0.5
+#                                           a < 0.5
+# double hashing      almost none           m prime, h2   tombstone  < ~0.8
+#                                           != 0
+# Expected probes at load a (uniform): unsuccessful 1/(1-a), successful (1/a) ln(1/(1-a))
+# Linear probing:                     unsuccessful ~ (1 + 1/(1-a)^2)/2
+# Perfect hashing / cuckoo: worst-case O(1) lookup (not usually exam)
+'''
+
+[[snippet]]
+id         = "std-unordered-map-set"
+title      = "C++ STL: unordered_map, unordered_set, map, set usage"
+topic      = "hashing"
+aliases    = ["std::unordered_map", "std::unordered_set", "std::map", "std::set", "hash map c++", "dictionary c++", "ordbog c++", "count frequency"]
+complexity = "unordered_*: avg O(1), worst O(n); map/set: O(log n)"
+notes      = "operator[] inserts a default value if the key is missing; use find/count/contains (C++20) to only test. map/set iterate in sorted order."
+cpp = '''
+#include <unordered_map>
+#include <unordered_set>
+#include <map>
+#include <set>
+
+std::unordered_map<std::string, int> freq;
+for (const std::string& w : words) freq[w]++;      // inserts 0 first
+auto it = freq.find("abc");
+if (it != freq.end()) std::cout << it->second;
+freq.erase("abc");
+for (const auto& [k, v] : freq) { /* unordered */ }
+
+std::unordered_set<int> seen;
+if (!seen.count(x)) seen.insert(x);                // or seen.insert(x).second
+bool has = seen.find(x) != seen.end();
+
+std::map<int, int> ordered;                        // red-black tree, sorted keys
+auto lo = ordered.lower_bound(5);                  // first key >= 5
+'''

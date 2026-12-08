@@ -1,0 +1,156 @@
+[[snippet]]
+id = "swap"
+title = "Swap two elements"
+topic = "basics"
+aliases = ["swap", "exchange", "byt", "ombyt", "bytte", "swap elements", "swap array elements"]
+complexity = "O(1) time, O(1) extra space"
+notes = "Needs a temporary variable. Used by sorting and heap code."
+pseudo = '''
+function swap(A, i, j):
+    tmp = A[i]
+    A[i] = A[j]
+    A[j] = tmp
+'''
+cpp = '''
+void swap(std::vector<${1:int}>& a, int i, int j) {
+    ${1:int} tmp = a[i];
+    a[i] = a[j];
+    a[j] = tmp;
+}
+'''
+
+[[snippet]]
+id = "linear-search"
+title = "Linear search"
+topic = "basics"
+aliases = ["sequential search", "linear find", "lineaer soegning", "lineær søgning", "sekventiel søgning", "find element"]
+complexity = "best O(1), avg O(n), worst O(n); extra space O(1)"
+notes = "Works on unsorted data. Returns index or -1 when not found."
+pseudo = '''
+function linearSearch(A, n, x):
+    for i = 0 to n - 1:
+        if A[i] == x:
+            return i
+    return -1
+'''
+cpp = '''
+int linearSearch(const std::vector<${1:int}>& a, ${1:int} x) {
+    for (int i = 0; i < (int)a.size(); i++) {
+        if (a[i] == x) return i;
+    }
+    return -1;
+}
+'''
+
+[[snippet]]
+id = "binary-search-iterative"
+title = "Binary search (iterative)"
+topic = "basics"
+aliases = ["binary search", "binær søgning", "binaer soegning", "halveringssøgning", "bisection", "binary search loop", "binær søgning iterativ"]
+complexity = "O(log n) time, O(1) extra space"
+notes = "Array must be sorted. Use lo + (hi - lo) / 2 to avoid overflow. Returns index or -1."
+pseudo = '''
+function binarySearch(A, n, x):
+    lo = 0
+    hi = n - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) / 2
+        if A[mid] == x:
+            return mid
+        else if A[mid] < x:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+'''
+cpp = '''
+int binarySearch(const std::vector<${1:int}>& a, ${1:int} x) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == x) return mid;
+        if (a[mid] < x) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+'''
+
+[[snippet]]
+id = "binary-search-recursive"
+title = "Binary search (recursive)"
+topic = "recursion"
+aliases = ["binær søgning rekursiv", "binaer soegning rekursiv", "recursive binary search", "rekursiv binær søgning"]
+complexity = "O(log n) time, O(log n) stack space"
+notes = "Array must be sorted. Call binarySearch(A, 0, n - 1, x). Returns index or -1."
+pseudo = '''
+function binarySearch(A, lo, hi, x):
+    if lo > hi:
+        return -1
+    mid = lo + (hi - lo) / 2
+    if A[mid] == x:
+        return mid
+    else if A[mid] < x:
+        return binarySearch(A, mid + 1, hi, x)
+    else:
+        return binarySearch(A, lo, mid - 1, x)
+'''
+cpp = '''
+int binarySearch(const std::vector<${1:int}>& a, int lo, int hi, ${1:int} x) {
+    if (lo > hi) return -1;
+    int mid = lo + (hi - lo) / 2;
+    if (a[mid] == x) return mid;
+    if (a[mid] < x) return binarySearch(a, mid + 1, hi, x);
+    return binarySearch(a, lo, mid - 1, x);
+}
+'''
+
+[[snippet]]
+id = "array-min"
+title = "Minimum of array"
+topic = "basics"
+aliases = ["min of array", "find min", "smallest element", "minimum", "mindste element", "find mindste", "findmin"]
+complexity = "O(n) time, O(1) extra space"
+notes = "Array must be non-empty. Returns the index of the smallest element."
+pseudo = '''
+function findMin(A, n):
+    m = 0
+    for i = 1 to n - 1:
+        if A[i] < A[m]:
+            m = i
+    return m
+'''
+cpp = '''
+int findMin(const std::vector<${1:int}>& a) {
+    int m = 0;
+    for (int i = 1; i < (int)a.size(); i++) {
+        if (a[i] < a[m]) m = i;
+    }
+    return m;
+}
+'''
+
+[[snippet]]
+id = "array-max"
+title = "Maximum of array"
+topic = "basics"
+aliases = ["max of array", "find max", "largest element", "maximum", "største element", "find største", "findmax"]
+complexity = "O(n) time, O(1) extra space"
+notes = "Array must be non-empty. Returns the index of the largest element."
+pseudo = '''
+function findMax(A, n):
+    m = 0
+    for i = 1 to n - 1:
+        if A[i] > A[m]:
+            m = i
+    return m
+'''
+cpp = '''
+int findMax(const std::vector<${1:int}>& a) {
+    int m = 0;
+    for (int i = 1; i < (int)a.size(); i++) {
+        if (a[i] > a[m]) m = i;
+    }
+    return m;
+}
+'''

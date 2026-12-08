@@ -1,0 +1,692 @@
+# Trees: terminology, traversals, BST, AVL, misc
+
+[[snippet]]
+id         = "tree-terminology"
+title      = "Tree terminology (height, depth, full/complete/perfect/balanced)"
+topic      = "trees"
+aliases    = ["tree definitions", "tree vocabulary", "træ begreber", "træterminologi", "height of tree", "højde af træ", "depth", "dybde", "level", "niveau", "full binary tree", "complete binary tree", "perfect binary tree", "balanced tree", "balanceret træ", "leaf", "blad", "root", "rod", "interior node", "indre knude"]
+complexity = "perfect tree: n = 2^(h+1) - 1 nodes; min height of n nodes = floor(log2 n); max height = n - 1"
+notes      = "Exam definition: height = number of EDGES on the longest path root->leaf (single node = 0, empty tree = -1). Always state which convention you use."
+pseudo = '''
+root          : node without parent
+leaf          : node without children
+interior node : node with >= 1 child
+depth(v)      : edges from root to v (root = 0)
+level(d)      : all nodes with depth d
+height(v)     : edges on longest path v -> leaf (leaf = 0)
+height(tree)  : height(root);  empty tree = -1
+degree(v)     : number of children
+binary tree   : every node has <= 2 children (left, right)
+full          : every node has 0 or 2 children
+perfect       : full AND all leaves on the same level, n = 2^(h+1) - 1
+complete      : all levels full except maybe last, last filled left to right (heap shape)
+balanced      : height O(log n); AVL: |h(left) - h(right)| <= 1 at EVERY node
+degenerate    : every node has <= 1 child (a linked list), h = n - 1
+'''
+
+[[snippet]]
+id         = "tree-node-struct"
+title      = "Binary tree node struct"
+topic      = "trees"
+aliases    = ["binary node", "treenode", "binary tree node", "binær knude", "knude struktur", "BinaryNode", "node struct"]
+complexity = "space O(n) for n nodes"
+notes      = "Initialise children to null/nullptr. Add height field for AVL, parent pointer only if needed (successor without searching from root)."
+pseudo = '''
+Node:
+    key
+    left   = null
+    right  = null
+'''
+cpp = '''
+struct Node {
+    ${1:int} key;
+    Node* left  = nullptr;
+    Node* right = nullptr;
+    Node(const ${1:int}& k) : key(k) {}
+};
+'''
+
+[[snippet]]
+id         = "tree-traversals-recursive"
+title      = "Tree traversals: preorder, inorder, postorder (recursive)"
+topic      = "trees"
+aliases    = ["preorder", "inorder", "postorder", "in-order", "pre-order", "post-order", "traversal", "gennemløb", "træ gennemløb", "dybde først træ", "depth first tree traversal", "visit order"]
+complexity = "time O(n); extra space O(h) call stack (O(n) worst case for degenerate tree)"
+notes      = "Preorder = node, L, R. Inorder = L, node, R (sorted order in a BST). Postorder = L, R, node (children before parent: delete tree, height, evaluate expression)."
+pseudo = '''
+function preorder(t):
+    if t == null: return
+    visit(t)
+    preorder(t.left)
+    preorder(t.right)
+
+function inorder(t):
+    if t == null: return
+    inorder(t.left)
+    visit(t)
+    inorder(t.right)
+
+function postorder(t):
+    if t == null: return
+    postorder(t.left)
+    postorder(t.right)
+    visit(t)
+'''
+cpp = '''
+void preorder(Node* t, std::vector<int>& out) {
+    if (!t) return;
+    out.push_back(t->key);
+    preorder(t->left, out);
+    preorder(t->right, out);
+}
+void inorder(Node* t, std::vector<int>& out) {
+    if (!t) return;
+    inorder(t->left, out);
+    out.push_back(t->key);
+    inorder(t->right, out);
+}
+void postorder(Node* t, std::vector<int>& out) {
+    if (!t) return;
+    postorder(t->left, out);
+    postorder(t->right, out);
+    out.push_back(t->key);
+}
+'''
+
+[[snippet]]
+id         = "tree-traversals-iterative"
+title      = "Inorder and preorder traversal with explicit stack"
+topic      = "trees"
+aliases    = ["iterative inorder", "iterative traversal", "stack traversal", "non-recursive traversal", "iterativt gennemløb", "iterativ inorder", "stak"]
+complexity = "time O(n); extra space O(h)"
+notes      = "Inorder: go left as far as possible, pop, visit, go right. Preorder: pop, visit, push right THEN left. Avoids stack overflow on deep trees."
+pseudo = '''
+function inorderIter(root):
+    S = empty stack
+    cur = root
+    while cur != null or S is not empty:
+        while cur != null:
+            S.push(cur)
+            cur = cur.left
+        cur = S.pop()
+        visit(cur)
+        cur = cur.right
+
+function preorderIter(root):
+    if root == null: return
+    S = stack containing root
+    while S is not empty:
+        t = S.pop()
+        visit(t)
+        if t.right != null: S.push(t.right)
+        if t.left != null:  S.push(t.left)
+'''
+cpp = '''
+void inorderIter(Node* root, std::vector<int>& out) {
+    std::stack<Node*> s;
+    Node* cur = root;
+    while (cur || !s.empty()) {
+        while (cur) { s.push(cur); cur = cur->left; }
+        cur = s.top(); s.pop();
+        out.push_back(cur->key);
+        cur = cur->right;
+    }
+}
+void preorderIter(Node* root, std::vector<int>& out) {
+    if (!root) return;
+    std::stack<Node*> s;
+    s.push(root);
+    while (!s.empty()) {
+        Node* t = s.top(); s.pop();
+        out.push_back(t->key);
+        if (t->right) s.push(t->right);
+        if (t->left)  s.push(t->left);
+    }
+}
+'''
+
+[[snippet]]
+id         = "tree-level-order"
+title      = "Level-order traversal (BFS on a tree)"
+topic      = "trees"
+aliases    = ["level order", "breadth first tree", "bredde først træ", "niveau gennemløb", "BFS tree", "queue traversal", "kø"]
+complexity = "time O(n); extra space O(w), w = max width (up to O(n))"
+notes      = "Uses a queue. To process level by level, take size = Q.size() at the start of each round."
+pseudo = '''
+function levelOrder(root):
+    if root == null: return
+    Q = queue containing root
+    while Q is not empty:
+        t = Q.dequeue()
+        visit(t)
+        if t.left != null:  Q.enqueue(t.left)
+        if t.right != null: Q.enqueue(t.right)
+'''
+cpp = '''
+void levelOrder(Node* root, std::vector<int>& out) {
+    if (!root) return;
+    std::queue<Node*> q;
+    q.push(root);
+    while (!q.empty()) {
+        Node* t = q.front(); q.pop();
+        out.push_back(t->key);
+        if (t->left)  q.push(t->left);
+        if (t->right) q.push(t->right);
+    }
+}
+'''
+
+[[snippet]]
+id         = "bst-insert"
+title      = "BST insert"
+topic      = "trees"
+aliases    = ["binary search tree insert", "binært søgetræ indsæt", "BST insertion", "indsættelse", "add to bst", "tree insert"]
+complexity = "avg O(log n) (random order), worst O(n) (sorted input -> degenerate); best O(1) into empty tree"
+notes      = "Parameter by reference (Node*&) so the new node is linked in. Duplicates ignored here. The insertion ORDER decides the shape; first key is the root."
+pseudo = '''
+function insert(t, x):            # returns new subtree root
+    if t == null:
+        return new Node(x)
+    if x < t.key:
+        t.left = insert(t.left, x)
+    else if x > t.key:
+        t.right = insert(t.right, x)
+    return t
+'''
+cpp = '''
+void insert(Node*& t, const int& x) {
+    if (!t) { t = new Node(x); return; }
+    if (x < t->key)      insert(t->left, x);
+    else if (t->key < x) insert(t->right, x);
+    // equal: already present, do nothing
+}
+'''
+
+[[snippet]]
+id         = "bst-find"
+title      = "BST search / contains"
+topic      = "trees"
+aliases    = ["binary search tree find", "bst search", "binært søgetræ søg", "lookup", "contains", "opslag", "find in tree"]
+complexity = "avg O(log n), worst O(h) = O(n) for degenerate tree; best O(1); space O(1) iterative"
+notes      = "Cost is the height h, not n. Iterative version needs no stack."
+pseudo = '''
+function find(t, x):
+    while t != null:
+        if x < t.key:
+            t = t.left
+        else if x > t.key:
+            t = t.right
+        else:
+            return t
+    return null
+'''
+cpp = '''
+Node* find(Node* t, const int& x) {
+    while (t) {
+        if (x < t->key)      t = t->left;
+        else if (t->key < x) t = t->right;
+        else return t;
+    }
+    return nullptr;
+}
+'''
+
+[[snippet]]
+id         = "bst-min-max"
+title      = "BST findMin / findMax"
+topic      = "trees"
+aliases    = ["minimum in bst", "maximum in bst", "smallest", "largest", "mindste", "største", "leftmost", "rightmost", "findMin", "findMax"]
+complexity = "O(h): avg O(log n), worst O(n); space O(1)"
+notes      = "Min = follow left until null; max = follow right. Needed by bst-delete (inorder successor = findMin of right subtree)."
+pseudo = '''
+function findMin(t):
+    if t == null: return null
+    while t.left != null:
+        t = t.left
+    return t
+
+function findMax(t):
+    if t == null: return null
+    while t.right != null:
+        t = t.right
+    return t
+'''
+cpp = '''
+Node* findMin(Node* t) {
+    if (!t) return nullptr;
+    while (t->left) t = t->left;
+    return t;
+}
+Node* findMax(Node* t) {
+    if (!t) return nullptr;
+    while (t->right) t = t->right;
+    return t;
+}
+'''
+
+[[snippet]]
+id         = "bst-successor"
+title      = "BST inorder successor / predecessor (no parent pointers)"
+topic      = "trees"
+aliases    = ["successor", "predecessor", "efterfølger", "forgænger", "inorder successor", "next larger key", "næste større"]
+complexity = "O(h): avg O(log n), worst O(n); space O(1)"
+notes      = "Successor = smallest key strictly greater than x. If node has right subtree it is findMin(right); else the lowest ancestor where we went left. Predecessor is the mirror image."
+pseudo = '''
+function successor(root, x):
+    s = null
+    t = root
+    while t != null:
+        if x < t.key:
+            s = t
+            t = t.left
+        else:
+            t = t.right
+    return s
+
+function predecessor(root, x):
+    p = null
+    t = root
+    while t != null:
+        if x > t.key:
+            p = t
+            t = t.right
+        else:
+            t = t.left
+    return p
+'''
+cpp = '''
+Node* successor(Node* root, int x) {
+    Node* s = nullptr;
+    while (root) {
+        if (x < root->key) { s = root; root = root->left; }
+        else root = root->right;
+    }
+    return s;
+}
+Node* predecessor(Node* root, int x) {
+    Node* p = nullptr;
+    while (root) {
+        if (x > root->key) { p = root; root = root->right; }
+        else root = root->left;
+    }
+    return p;
+}
+'''
+
+[[snippet]]
+id         = "bst-delete"
+title      = "BST delete (leaf, one child, two children)"
+topic      = "trees"
+aliases    = ["binary search tree remove", "bst remove", "slet fra træ", "slet knude", "fjern knude", "delete node", "remove node bst", "two children", "to børn", "inorder successor replacement"]
+complexity = "avg O(log n), worst O(n) (findMin + recursive delete: still one root-to-leaf path); space O(h) recursion"
+notes      = "Leaf: remove. One child: replace node by its child. Two children: copy key of inorder successor (findMin(right)) - or predecessor (findMax(left)) - into node, then delete that key from the subtree (it has <= 1 child). needs: bst-min-max. Matches the lecture remove() cases 1-5."
+pseudo = '''
+function remove(t, x):            # returns new subtree root
+    if t == null: return null                     # case 1: not found
+    if x < t.key:
+        t.left = remove(t.left, x)                # case 2
+    else if x > t.key:
+        t.right = remove(t.right, x)              # case 3
+    else if t.left != null and t.right != null:   # case 4: two children
+        t.key = findMin(t.right).key
+        t.right = remove(t.right, t.key)
+    else:                                         # case 5: 0 or 1 child
+        if t.left != null: return t.left
+        return t.right                            # may be null (leaf)
+    return t
+'''
+cpp = '''
+void remove(const int& x, Node*& t) {
+    if (!t) return;                                   // case 1
+    if (x < t->key)      remove(x, t->left);          // case 2
+    else if (t->key < x) remove(x, t->right);         // case 3
+    else if (t->left && t->right) {                   // case 4
+        t->key = findMin(t->right)->key;
+        remove(t->key, t->right);
+    } else {                                          // case 5
+        Node* old = t;
+        t = t->left ? t->left : t->right;
+        delete old;
+    }
+}
+'''
+
+[[snippet]]
+id         = "bst-height"
+title      = "Tree height (edges) and depth"
+topic      = "trees"
+aliases    = ["height of tree", "højde", "depth of node", "dybde", "tree height recursion", "compute height", "max depth"]
+complexity = "time O(n) (visits every node); space O(h)"
+notes      = "Convention from the exams: height counts EDGES, so empty tree = -1, single node = 0. With node-counting convention return 0 for null instead."
+pseudo = '''
+function height(t):
+    if t == null: return -1
+    return 1 + max(height(t.left), height(t.right))
+'''
+cpp = '''
+int height(Node* t) {
+    if (!t) return -1;
+    return 1 + std::max(height(t->left), height(t->right));
+}
+'''
+
+[[snippet]]
+id         = "tree-count-nodes"
+title      = "Count nodes / leaves / sum in a tree"
+topic      = "trees"
+aliases    = ["size of tree", "number of nodes", "antal knuder", "count leaves", "antal blade", "tree size", "recursive count"]
+complexity = "time O(n); space O(h)"
+notes      = "Typical postorder recursion: answer = combine(answer(left), answer(right)) + own contribution. Same shape for sum, max, contains."
+pseudo = '''
+function countNodes(t):
+    if t == null: return 0
+    return 1 + countNodes(t.left) + countNodes(t.right)
+
+function countLeaves(t):
+    if t == null: return 0
+    if t.left == null and t.right == null: return 1
+    return countLeaves(t.left) + countLeaves(t.right)
+'''
+cpp = '''
+int countNodes(Node* t) {
+    if (!t) return 0;
+    return 1 + countNodes(t->left) + countNodes(t->right);
+}
+int countLeaves(Node* t) {
+    if (!t) return 0;
+    if (!t->left && !t->right) return 1;
+    return countLeaves(t->left) + countLeaves(t->right);
+}
+'''
+
+[[snippet]]
+id         = "bst-is-valid"
+title      = "Check whether a binary tree is a BST"
+topic      = "trees"
+aliases    = ["validate bst", "is bst", "isBST", "er søgetræ", "bst property check", "verify binary search tree", "valid bst"]
+complexity = "time O(n); space O(h)"
+notes      = "Common mistake: only comparing a node with its direct children. Pass (lo, hi) bounds down. Alternative: inorder traversal must be strictly increasing. Unique keys assumed (use <= / >= if duplicates allowed on one side)."
+pseudo = '''
+function isBST(t, lo, hi):        # call isBST(root, -inf, +inf)
+    if t == null: return true
+    if t.key <= lo or t.key >= hi: return false
+    return isBST(t.left, lo, t.key) and isBST(t.right, t.key, hi)
+'''
+cpp = '''
+bool isBST(Node* t, long long lo = LLONG_MIN, long long hi = LLONG_MAX) {
+    if (!t) return true;
+    if (t->key <= lo || t->key >= hi) return false;
+    return isBST(t->left, lo, t->key) && isBST(t->right, t->key, hi);
+}
+'''
+
+[[snippet]]
+id         = "bst-build-order"
+title      = "Build a BST from a sequence (worked example, order decides shape)"
+topic      = "trees"
+aliases    = ["construct bst", "draw bst", "insert sequence", "degenerate tree", "skewed tree", "worst case bst", "opbyg søgetræ", "tegn træ", "indsættelsesrækkefølge", "insertion order", "forcing tree shape"]
+complexity = "balanced: height ~ log2 n; sorted input: height n - 1, ops O(n); n inserts: avg O(n log n), worst O(n^2)"
+notes      = "Insert left to right; first element is the root; each key goes left if smaller, right if larger. Sorted (or reverse sorted) input gives a degenerate tree. To force a shape: root first, then each chain in the direction wanted (descending for left chain, ascending for right chain)."
+pseudo = '''
+Exam 2026: insert [42, 15, 68, 8, 30, 20, 25]
+            42
+          /    \
+        15      68
+       /  \
+      8    30
+          /
+        20
+          \
+           25
+height = 4 (path 42-15-30-20-25).   Absolute worst case: height = n - 1 (degenerate, = linked list).
+
+Force "left of root only left children, right of root only right children":
+    42, 68, 30, 25, 20, 15, 8     (left chain 42>30>25>20>15>8 descending; 68 is the only right key)
+Strictly right-leaning tree (re-exam, no left children): any ascending order, e.g. 15, 25, 35, 50, 65, 75, 85.
+Perfect/min-height tree from sorted keys: insert middle first, then middles of the halves (50 25 75 15 35 65 85).
+
+Delete 15 (two children: 8 and 30) in the first tree:
+    successor = findMin(right subtree) = 20 (it has right child 25)
+    copy 20 into node; remove old 20 -> 30.left = 25
+    result: 42 -> (20 -> (8, 30 -> (25, -)), 68)
+    predecessor variant: 8 replaces 15, leaf 8 removed.
+'''
+
+[[snippet]]
+id         = "avl-balance-factor"
+title      = "AVL tree: height, balance factor, when to rotate"
+topic      = "trees"
+aliases    = ["AVL", "AVL tree", "avl træ", "balance factor", "balancefaktor", "self-balancing tree", "selvbalancerende", "height balanced", "update height", "rebalance"]
+complexity = "height always O(log n) (<= 1.44 log2 n); find/insert/delete O(log n)"
+notes      = "Invariant: at every node |h(left) - h(right)| <= 1, h(null) = -1. After insert/delete go back up and fix the FIRST unbalanced node. Insert: at most ONE rotation (single or double) restores balance. Delete: may need a rotation at every level up to the root (O(log n))."
+pseudo = '''
+function height(n):  return -1 if n == null else n.height
+function update(n):  n.height = 1 + max(height(n.left), height(n.right))
+function balance(n): return height(n.left) - height(n.right)
+
+Case table (n = lowest unbalanced node):
+    balance(n) > 1  and balance(n.left)  >= 0 :  LL  -> rotateRight(n)
+    balance(n) > 1  and balance(n.left)  <  0 :  LR  -> rotateLeft(n.left), rotateRight(n)
+    balance(n) < -1 and balance(n.right) <= 0 :  RR  -> rotateLeft(n)
+    balance(n) < -1 and balance(n.right) >  0 :  RL  -> rotateRight(n.right), rotateLeft(n)
+'''
+cpp = '''
+struct AvlNode {
+    int key; int height = 0;
+    AvlNode *left = nullptr, *right = nullptr;
+    AvlNode(int k) : key(k) {}
+};
+int height(AvlNode* n)  { return n ? n->height : -1; }
+void update(AvlNode* n) { n->height = 1 + std::max(height(n->left), height(n->right)); }
+int balance(AvlNode* n) { return height(n->left) - height(n->right); }
+'''
+
+[[snippet]]
+id         = "avl-rotations"
+title      = "AVL rotations: single (LL, RR) and double (LR, RL)"
+topic      = "trees"
+aliases    = ["rotate left", "rotate right", "single rotation", "double rotation", "enkelt rotation", "dobbelt rotation", "LL rotation", "RR rotation", "LR rotation", "RL rotation", "left-right", "right-left", "tree rotation"]
+complexity = "each rotation O(1)"
+notes      = "LL (left-left heavy) = rotateRight(n). RR = rotateLeft(n). LR = rotateLeft(n.left) then rotateRight(n). RL = rotateRight(n.right) then rotateLeft(n). Rotations preserve the BST inorder order. Update heights bottom-up (old root first). needs: avl-balance-factor."
+pseudo = '''
+function rotateRight(y):          # LL case, y = unbalanced node
+    x = y.left
+    y.left = x.right
+    x.right = y
+    update(y)
+    update(x)
+    return x                      # new subtree root
+
+function rotateLeft(x):           # RR case
+    y = x.right
+    x.right = y.left
+    y.left = x
+    update(x)
+    update(y)
+    return y
+
+function rotateLeftRight(n):      # LR case
+    n.left = rotateLeft(n.left)
+    return rotateRight(n)
+
+function rotateRightLeft(n):      # RL case
+    n.right = rotateRight(n.right)
+    return rotateLeft(n)
+'''
+cpp = '''
+AvlNode* rotateRight(AvlNode* y) {
+    AvlNode* x = y->left;
+    y->left = x->right;
+    x->right = y;
+    update(y); update(x);
+    return x;
+}
+AvlNode* rotateLeft(AvlNode* x) {
+    AvlNode* y = x->right;
+    x->right = y->left;
+    y->left = x;
+    update(x); update(y);
+    return y;
+}
+AvlNode* rotateLeftRight(AvlNode* n) { n->left  = rotateLeft(n->left);   return rotateRight(n); }
+AvlNode* rotateRightLeft(AvlNode* n) { n->right = rotateRight(n->right); return rotateLeft(n); }
+'''
+
+[[snippet]]
+id         = "avl-insert"
+title      = "AVL insert with rebalancing"
+topic      = "trees"
+aliases    = ["avl insertion", "avl tilføj", "insert into avl", "avl indsæt", "balance tree after insert", "rebalance"]
+complexity = "O(log n) worst case; at most one single/double rotation per insert"
+notes      = "Insert like a BST, then on the way back up call rebalance(). needs: avl-rotations, avl-balance-factor. Exam 2025: max ONE rotation (single or double) after an insert."
+pseudo = '''
+function rebalance(n):
+    update(n)
+    if balance(n) > 1:
+        if balance(n.left) < 0: n.left = rotateLeft(n.left)     # LR -> LL
+        return rotateRight(n)
+    if balance(n) < -1:
+        if balance(n.right) > 0: n.right = rotateRight(n.right) # RL -> RR
+        return rotateLeft(n)
+    return n
+
+function insert(n, x):
+    if n == null: return new Node(x)      # height 0
+    if x < n.key:   n.left  = insert(n.left, x)
+    else if x > n.key: n.right = insert(n.right, x)
+    else: return n                         # duplicate
+    return rebalance(n)
+'''
+cpp = '''
+AvlNode* rebalance(AvlNode* n) {
+    update(n);
+    if (balance(n) > 1) {
+        if (balance(n->left) < 0) n->left = rotateLeft(n->left);
+        return rotateRight(n);
+    }
+    if (balance(n) < -1) {
+        if (balance(n->right) > 0) n->right = rotateRight(n->right);
+        return rotateLeft(n);
+    }
+    return n;
+}
+AvlNode* insert(AvlNode* n, int x) {
+    if (!n) return new AvlNode(x);
+    if (x < n->key)      n->left  = insert(n->left, x);
+    else if (n->key < x) n->right = insert(n->right, x);
+    else return n;
+    return rebalance(n);
+}
+'''
+
+[[snippet]]
+id         = "avl-delete"
+title      = "AVL delete (notes + code)"
+topic      = "trees"
+aliases    = ["avl remove", "avl slet", "delete from avl", "avl deletion", "rebalance after delete"]
+complexity = "O(log n); may need up to O(log n) rotations (one per level)"
+notes      = "Delete as in a BST (two children: copy inorder successor, delete it from right subtree), then rebalance at EVERY node on the way back up. Tie (balance of heavy child == 0) -> single rotation. needs: avl-insert (rebalance), bst-min-max."
+pseudo = '''
+function remove(n, x):
+    if n == null: return null
+    if x < n.key:   n.left  = remove(n.left, x)
+    else if x > n.key: n.right = remove(n.right, x)
+    else:
+        if n.left == null:  return n.right
+        if n.right == null: return n.left
+        n.key = findMin(n.right).key
+        n.right = remove(n.right, n.key)
+    return rebalance(n)
+'''
+cpp = '''
+AvlNode* findMin(AvlNode* n) { while (n->left) n = n->left; return n; }
+AvlNode* remove(AvlNode* n, int x) {
+    if (!n) return nullptr;
+    if (x < n->key)      n->left  = remove(n->left, x);
+    else if (n->key < x) n->right = remove(n->right, x);
+    else {
+        if (!n->left || !n->right) {
+            AvlNode* c = n->left ? n->left : n->right;
+            delete n;
+            return c;
+        }
+        n->key = findMin(n->right)->key;
+        n->right = remove(n->right, n->key);
+    }
+    return rebalance(n);
+}
+'''
+
+[[snippet]]
+id         = "left-child-right-sibling"
+title      = "Left-child right-sibling representation (n-ary tree as binary tree)"
+topic      = "trees"
+aliases    = ["LCRS", "first child next sibling", "n-ary tree", "general tree", "generelt træ", "venstre barn højre søskende", "multiway tree", "tree with many children"]
+complexity = "space O(n); visit all children of v: O(deg(v)); traversal O(n)"
+notes      = "Every node gets exactly 2 pointers regardless of its number of children. Preorder of the LCRS binary tree = preorder of the original tree; the right pointer is NOT a child edge but a sibling edge."
+pseudo = '''
+Node:
+    value
+    firstChild  = null      # = left
+    nextSibling = null      # = right
+
+function addChild(parent, c):
+    c.nextSibling = parent.firstChild
+    parent.firstChild = c
+
+function countNodes(t):             # works on the whole sibling chain
+    if t == null: return 0
+    return 1 + countNodes(t.firstChild) + countNodes(t.nextSibling)
+
+function forEachChild(v):
+    c = v.firstChild
+    while c != null:
+        visit(c)
+        c = c.nextSibling
+'''
+cpp = '''
+struct GNode {
+    int value;
+    GNode* firstChild  = nullptr;
+    GNode* nextSibling = nullptr;
+};
+void addChild(GNode* parent, GNode* c) {
+    c->nextSibling = parent->firstChild;
+    parent->firstChild = c;
+}
+int countNodes(GNode* t) {
+    if (!t) return 0;
+    return 1 + countNodes(t->firstChild) + countNodes(t->nextSibling);
+}
+'''
+
+[[snippet]]
+id         = "tree-from-preorder-inorder"
+title      = "Rebuild a binary tree from preorder + inorder"
+topic      = "trees"
+aliases    = ["reconstruct tree", "construct tree from traversals", "genopbyg træ", "preorder and inorder", "tree from traversal", "build tree from traversals"]
+complexity = "O(n) with a hash map key->inorder index (O(n^2) with linear search); space O(n)"
+notes      = "Preorder's first element is the root; its position in inorder splits left/right subtree (left size = k). Needs distinct keys. Preorder alone (or inorder alone) does NOT determine the tree; preorder+postorder does not either unless the tree is full. Postorder variant: root = LAST element."
+pseudo = '''
+function build(pre, preLo, inLo, inHi):     # inorder range [inLo, inHi]
+    if inLo > inHi: return null
+    root = new Node(pre[preLo])
+    k = index of pre[preLo] in inorder      # position in inorder
+    leftSize = k - inLo
+    root.left  = build(pre, preLo + 1,            inLo,  k - 1)
+    root.right = build(pre, preLo + 1 + leftSize, k + 1, inHi)
+    return root
+'''
+cpp = '''
+Node* build(const std::vector<int>& pre, int preLo,
+            const std::unordered_map<int,int>& inPos, int inLo, int inHi) {
+    if (inLo > inHi) return nullptr;
+    Node* root = new Node(pre[preLo]);
+    int k = inPos.at(pre[preLo]);          // inPos: key -> index in inorder
+    int leftSize = k - inLo;
+    root->left  = build(pre, preLo + 1, inPos, inLo, k - 1);
+    root->right = build(pre, preLo + 1 + leftSize, inPos, k + 1, inHi);
+    return root;
+}
+// call: build(pre, 0, inPos, 0, n - 1)
+'''

@@ -1,0 +1,706 @@
+# Algorithm design techniques
+
+[[snippet]]
+id         = "design-techniques-overview"
+title      = "Algorithm design techniques: when to use which"
+topic      = "design"
+aliases    = ["design paradigms", "algorithm design", "algoritmedesign", "algoritmeteknikker", "which technique", "problem solving strategy", "brute force vs greedy vs dp", "optimization problem", "optimeringsproblem"]
+complexity = "see individual techniques"
+notes      = "Exam hint: for optimisation problems an approximate answer beats none. Start with brute force (correct but slow), then say how to improve. Always state complexity and whether the result is optimal."
+pseudo = '''
+Brute force       try every candidate / all subsets / permutations        simple, correct, O(2^n) or O(n!)
+Divide & conquer  split into independent subproblems, solve, combine      merge sort, binary search, max subarray
+Greedy            take the locally best choice, never undo                needs greedy-choice + optimal substructure
+                                                                           (activity selection, Huffman, MST, Dijkstra)
+Dynamic prog.     OVERLAPPING subproblems + optimal substructure; store    knapsack, LCS, edit distance, coin change
+Backtracking      build solution step by step, undo (backtrack) on dead    n-queens, subset sum, sudoku
+                  ends, prune with constraints
+Branch & bound    backtracking for optimisation + bound to cut branches   TSP, integer programming
+Approximation /   fast, not guaranteed optimal; give a quality bound if    nearest neighbour TSP, greedy set cover
+ heuristic        possible
+Decide: independent subproblems -> D&C;  overlapping -> DP;  local choice provably safe -> greedy;
+        small n or no structure -> brute force/backtracking;  NP-hard and big -> heuristic/approximation.
+'''
+
+[[snippet]]
+id         = "brute-force-subsets"
+title      = "Brute force: enumerate all subsets / permutations"
+topic      = "design"
+aliases    = ["brute force", "exhaustive search", "udtømmende søgning", "all subsets", "power set", "potensmængde", "permutations", "permutationer", "bitmask", "generate and test"]
+complexity = "subsets: O(2^n * n); permutations: O(n! * n)"
+notes      = "Baseline for NP-hard problems (TSP, subset sum, knapsack). Fine for n <= ~20 (subsets) or n <= ~10 (permutations). Say it is correct but exponential, then improve."
+pseudo = '''
+function allSubsets(A, n):
+    for mask = 0 to 2^n - 1:
+        subset = { A[i] : bit i of mask is 1 }
+        process(subset)
+
+function bruteForceTSP(dist, n):            # fix city 0 as start
+    best = INF
+    for each permutation p of cities 1..n-1:
+        cost = dist[0][p[0]] + sum dist[p[i]][p[i+1]] + dist[p[n-2]][0]
+        best = min(best, cost)
+    return best
+'''
+cpp = '''
+void allSubsets(const std::vector<int>& a) {
+    int n = a.size();
+    for (long long mask = 0; mask < (1LL << n); mask++) {
+        std::vector<int> subset;
+        for (int i = 0; i < n; i++)
+            if (mask >> i & 1) subset.push_back(a[i]);
+        // process(subset);
+    }
+}
+int bruteForceTSP(const std::vector<std::vector<int>>& d) {
+    int n = d.size();
+    std::vector<int> p(n - 1);
+    std::iota(p.begin(), p.end(), 1);
+    int best = INT_MAX;
+    do {
+        int cost = d[0][p[0]];
+        for (int i = 0; i + 1 < n - 1; i++) cost += d[p[i]][p[i + 1]];
+        cost += d[p[n - 2]][0];
+        best = std::min(best, cost);
+    } while (std::next_permutation(p.begin(), p.end()));
+    return best;
+}
+'''
+
+[[snippet]]
+id         = "divide-and-conquer-template"
+title      = "Divide and conquer template"
+topic      = "design"
+aliases    = ["divide and conquer", "del og hersk", "divide conquer combine", "D&C", "split and merge", "recursive divide"]
+complexity = "T(n) = a T(n/b) + f(n): see master theorem. merge sort: O(n log n); binary search: O(log n)"
+notes      = "Three steps: divide, conquer (recurse on subproblems, base case = trivial size), combine. State the recurrence and solve it. Subproblems must be independent (else DP)."
+pseudo = '''
+function solve(problem):
+    if size(problem) <= BASE:
+        return solveDirectly(problem)         # base case
+    (p1, p2) = divide(problem)                # e.g. halves
+    r1 = solve(p1)
+    r2 = solve(p2)
+    return combine(r1, r2)                    # cost f(n)
+
+# merge sort: a = 2, b = 2, f(n) = n  ->  T(n) = 2T(n/2) + n = O(n log n)
+# binary search: a = 1, b = 2, f(n) = 1  ->  O(log n)
+'''
+
+[[snippet]]
+id         = "max-subarray-dc"
+title      = "Maximum subarray (divide and conquer, plus Kadane)"
+topic      = "design"
+aliases    = ["maximum subarray", "max subarray sum", "kadane", "største delsum", "maksimal delsekvens", "maximum sum contiguous subarray", "max contiguous sum"]
+complexity = "divide and conquer: T(n) = 2T(n/2) + O(n) = O(n log n); Kadane O(n) time, O(1) space; brute force O(n^2)"
+notes      = "Best subarray is entirely left, entirely right, or crosses the midpoint (best suffix of left half + best prefix of right half). Non-empty subarray assumed; all-negative arrays return the largest element."
+pseudo = '''
+function maxSub(A, lo, hi):
+    if lo == hi: return A[lo]
+    mid = (lo + hi) / 2
+    left  = maxSub(A, lo, mid)
+    right = maxSub(A, mid + 1, hi)
+    s = 0;  bl = -INF
+    for i = mid down to lo:  s = s + A[i];  bl = max(bl, s)
+    s = 0;  br = -INF
+    for j = mid + 1 to hi:   s = s + A[j];  br = max(br, s)
+    return max(left, right, bl + br)
+
+function kadane(A):                       # O(n)
+    best = A[0];  cur = A[0]
+    for i = 1 to n - 1:
+        cur = max(A[i], cur + A[i])
+        best = max(best, cur)
+    return best
+'''
+cpp = '''
+int maxSub(const std::vector<int>& a, int lo, int hi) {
+    if (lo == hi) return a[lo];
+    int mid = lo + (hi - lo) / 2;
+    int best = std::max(maxSub(a, lo, mid), maxSub(a, mid + 1, hi));
+    int s = 0, bl = INT_MIN, br = INT_MIN;
+    for (int i = mid; i >= lo; i--)     { s += a[i]; bl = std::max(bl, s); }
+    s = 0;
+    for (int j = mid + 1; j <= hi; j++) { s += a[j]; br = std::max(br, s); }
+    return std::max(best, bl + br);
+}
+int kadane(const std::vector<int>& a) {
+    int best = a[0], cur = a[0];
+    for (size_t i = 1; i < a.size(); i++) {
+        cur = std::max(a[i], cur + a[i]);
+        best = std::max(best, cur);
+    }
+    return best;
+}
+'''
+
+[[snippet]]
+id         = "count-inversions"
+title      = "Count inversions (merge sort) + closest pair idea"
+topic      = "design"
+aliases    = ["inversions", "inversioner", "count inversions", "merge sort count", "closest pair of points", "tætteste par", "closest pair", "divide and conquer examples"]
+complexity = "inversions O(n log n) time, O(n) space (brute force O(n^2)); closest pair O(n log n)"
+notes      = "Inversion = pair i < j with A[i] > A[j]. While merging, if the right element goes first, it forms an inversion with ALL remaining left elements (mid - i + 1). Closest pair idea: sort by x, split in halves, d = min(dLeft, dRight), then check only points within d of the dividing line, sorted by y, each against its next <= 7 neighbours -> O(n log n)."
+pseudo = '''
+function sortCount(A, tmp, lo, hi):
+    if lo >= hi: return 0
+    mid = (lo + hi) / 2
+    c = sortCount(A, tmp, lo, mid) + sortCount(A, tmp, mid + 1, hi)
+    i = lo;  j = mid + 1;  k = lo
+    while i <= mid and j <= hi:
+        if A[i] <= A[j]:
+            tmp[k] = A[i];  i = i + 1
+        else:
+            tmp[k] = A[j];  j = j + 1
+            c = c + (mid - i + 1)                  # A[i..mid] all > A[j]
+        k = k + 1
+    while i <= mid: tmp[k] = A[i]; i = i + 1; k = k + 1
+    while j <= hi:  tmp[k] = A[j]; j = j + 1; k = k + 1
+    copy tmp[lo..hi] back into A[lo..hi]
+    return c
+'''
+cpp = '''
+long long sortCount(std::vector<int>& a, std::vector<int>& tmp, int lo, int hi) {
+    if (lo >= hi) return 0;
+    int mid = lo + (hi - lo) / 2;
+    long long c = sortCount(a, tmp, lo, mid) + sortCount(a, tmp, mid + 1, hi);
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) {
+        if (a[i] <= a[j]) tmp[k++] = a[i++];
+        else { tmp[k++] = a[j++]; c += mid - i + 1; }
+    }
+    while (i <= mid) tmp[k++] = a[i++];
+    while (j <= hi)  tmp[k++] = a[j++];
+    std::copy(tmp.begin() + lo, tmp.begin() + hi + 1, a.begin() + lo);
+    return c;
+}
+'''
+
+[[snippet]]
+id         = "greedy-template"
+title      = "Greedy algorithm template (and when it is correct)"
+topic      = "design"
+aliases    = ["greedy", "grådig algoritme", "grådige algoritmer", "greedy choice property", "exchange argument", "greedy strategy", "local optimum"]
+complexity = "usually dominated by the sort: O(n log n)"
+notes      = "Correct only if (1) greedy-choice property (a locally best choice is part of SOME optimal solution) and (2) optimal substructure. Prove by exchange argument; disprove with a counterexample (e.g. coin change {1,3,4}). Greedy is a good fast approximation when not optimal."
+pseudo = '''
+function greedy(items):
+    sort items by the greedy criterion
+    solution = empty
+    for each item in sorted order:
+        if item is feasible together with solution:
+            add item to solution
+    return solution
+
+# Greedy = optimal:   activity selection (earliest finish), Huffman, Kruskal, Prim, Dijkstra, fractional knapsack
+# Greedy != optimal:  0/1 knapsack, coin change with arbitrary coins, TSP nearest neighbour, graph colouring
+'''
+
+[[snippet]]
+id         = "activity-selection"
+title      = "Activity selection / interval scheduling (greedy)"
+topic      = "design"
+aliases    = ["interval scheduling", "activity selection problem", "aktivitetsvalg", "schedule meetings", "meeting rooms", "maximum non-overlapping intervals", "earliest finish time", "intervalplanlægning"]
+complexity = "O(n log n) for the sort + O(n) scan; space O(n)"
+notes      = "Sort by FINISH time, take every activity that starts at or after the last chosen finish. Sorting by start time or by duration is NOT optimal. Maximises the NUMBER of activities."
+pseudo = '''
+function selectActivities(acts):              # acts = list of (start, finish)
+    sort acts by finish ascending
+    chosen = empty list
+    lastFinish = -INF
+    for each (s, f) in acts:
+        if s >= lastFinish:
+            chosen.append((s, f))
+            lastFinish = f
+    return chosen
+'''
+cpp = '''
+std::vector<std::pair<int,int>> selectActivities(std::vector<std::pair<int,int>> acts) {   // (start, finish)
+    std::sort(acts.begin(), acts.end(),
+              [](auto& a, auto& b) { return a.second < b.second; });
+    std::vector<std::pair<int,int>> chosen;
+    int last = INT_MIN;
+    for (auto& [s, f] : acts)
+        if (s >= last) { chosen.push_back({s, f}); last = f; }
+    return chosen;
+}
+'''
+
+[[snippet]]
+id         = "coin-change-greedy"
+title      = "Coin change: greedy and its pitfall"
+topic      = "design"
+aliases    = ["greedy coin change", "making change", "vekselpenge", "mønter", "coin problem", "greedy counterexample", "canonical coin system"]
+complexity = "O(k) after coins sorted descending (k = number of denominations); O(amount / smallest coin) steps"
+notes      = "Greedy is optimal for canonical systems (e.g. 1,2,5,10,20,50) but NOT in general: coins {1,3,4}, amount 6 -> greedy 4+1+1 = 3 coins, optimal 3+3 = 2 coins. Use the DP (coin-change-dp) when optimality is needed. Greedy may fail to find any solution (coins {5,4}, amount 8 needs 4+4, greedy takes 5 then stuck)."
+pseudo = '''
+function greedyChange(coins, amount):         # coins sorted descending
+    count = 0
+    for each c in coins:
+        count = count + amount / c            # integer division
+        amount = amount mod c
+    if amount != 0: return FAIL
+    return count
+'''
+cpp = '''
+int greedyChange(std::vector<int> coins, int amount) {     // returns -1 on failure
+    std::sort(coins.rbegin(), coins.rend());
+    int count = 0;
+    for (int c : coins) { count += amount / c; amount %= c; }
+    return amount == 0 ? count : -1;
+}
+'''
+
+[[snippet]]
+id         = "fractional-knapsack"
+title      = "Fractional knapsack (greedy by value/weight)"
+topic      = "design"
+aliases    = ["knapsack greedy", "fractional knapsack", "brøk rygsæk", "rygsækproblem greedy", "value per weight", "continuous knapsack"]
+complexity = "O(n log n) time (sort), O(n) space"
+notes      = "Items may be split, so take highest value/weight first and a fraction of the last. Greedy is NOT optimal for the 0/1 knapsack (items indivisible) - use DP there."
+pseudo = '''
+function fractionalKnapsack(items, W):       # items = (value, weight)
+    sort items by value / weight descending
+    total = 0
+    for each (v, w) in items:
+        if W == 0: break
+        take = min(w, W)
+        total = total + v * (take / w)
+        W = W - take
+    return total
+'''
+cpp = '''
+double fractionalKnapsack(std::vector<std::pair<double,double>> items, double W) {   // (value, weight)
+    std::sort(items.begin(), items.end(),
+              [](auto& a, auto& b) { return a.first / a.second > b.first / b.second; });
+    double total = 0;
+    for (auto& [v, w] : items) {
+        if (W <= 0) break;
+        double take = std::min(w, W);
+        total += v * (take / w);
+        W -= take;
+    }
+    return total;
+}
+'''
+
+[[snippet]]
+id         = "huffman"
+title      = "Huffman coding (greedy, priority queue)"
+topic      = "design"
+aliases    = ["huffman", "huffman tree", "huffman kode", "prefix code", "optimal prefix code", "compression", "komprimering", "huffmantræ"]
+complexity = "O(n log n) for n distinct symbols; space O(n)"
+notes      = "Repeatedly merge the two least frequent trees into one whose frequency is the sum; frequent symbols end up near the root = short codes. Codes: left edge 0, right edge 1; symbols are LEAVES so no code is a prefix of another. Total bits = sum freq * depth."
+pseudo = '''
+function Huffman(symbols, freq):
+    PQ = min-priority queue of leaf nodes (freq[s], s)
+    while PQ.size() > 1:
+        a = PQ.extract_min()
+        b = PQ.extract_min()
+        PQ.insert(new Node(freq = a.freq + b.freq, left = a, right = b))
+    return PQ.extract_min()              # root
+
+function assignCodes(t, code):
+    if t is leaf: codeOf[t.symbol] = code (use "0" if the tree is a single leaf)
+    else:
+        assignCodes(t.left,  code + "0")
+        assignCodes(t.right, code + "1")
+'''
+cpp = '''
+struct HNode {
+    int freq; char sym; HNode *l = nullptr, *r = nullptr;
+    HNode(int f, char s) : freq(f), sym(s) {}
+    HNode(HNode* a, HNode* b) : freq(a->freq + b->freq), sym(0), l(a), r(b) {}
+};
+struct Cmp { bool operator()(HNode* a, HNode* b) const { return a->freq > b->freq; } };
+HNode* huffman(const std::map<char,int>& freq) {
+    std::priority_queue<HNode*, std::vector<HNode*>, Cmp> pq;
+    for (auto& [s, f] : freq) pq.push(new HNode(f, s));
+    while (pq.size() > 1) {
+        HNode* a = pq.top(); pq.pop();
+        HNode* b = pq.top(); pq.pop();
+        pq.push(new HNode(a, b));
+    }
+    return pq.top();                                   // assumes freq not empty
+}
+void assignCodes(HNode* t, const std::string& code, std::map<char,std::string>& out) {
+    if (!t->l && !t->r) { out[t->sym] = code.empty() ? "0" : code; return; }
+    assignCodes(t->l, code + "0", out);
+    assignCodes(t->r, code + "1", out);
+}
+'''
+
+[[snippet]]
+id         = "dp-memoization-template"
+title      = "Dynamic programming: top-down (memoisation) template"
+topic      = "design"
+aliases    = ["memoization", "memoisation", "memo", "top-down dp", "dynamic programming", "dynamisk programmering", "caching recursion", "overlapping subproblems", "memoiseret rekursion"]
+complexity = "time = (#distinct states) x (work per state); space = #states (+ recursion depth)"
+notes      = "Recipe: 1) define state (what do the parameters mean?) 2) recurrence 3) base cases 4) answer = which state 5) cache. Needs optimal substructure AND overlapping subproblems. Use a sentinel (-1) for 'not computed'."
+pseudo = '''
+memo = table filled with UNKNOWN
+
+function f(state):
+    if state is a base case: return base value
+    if memo[state] != UNKNOWN: return memo[state]
+    result = combine( f(smaller state 1), f(smaller state 2), ... )     # recurrence
+    memo[state] = result
+    return result
+'''
+cpp = '''
+std::vector<long long> memo(n + 1, -1);
+std::function<long long(int)> f = [&](int i) -> long long {
+    if (i <= 1) return i;                       // base case
+    if (memo[i] != -1) return memo[i];
+    return memo[i] = f(i - 1) + f(i - 2);       // recurrence
+};
+'''
+
+[[snippet]]
+id         = "dp-tabulation-template"
+title      = "Dynamic programming: bottom-up (tabulation) template + Fibonacci"
+topic      = "design"
+aliases    = ["tabulation", "bottom-up dp", "dp table", "fibonacci", "fibonacci dynamic programming", "dp tabel", "iterative dp", "fib"]
+complexity = "Fibonacci: naive recursion O(2^n), memo/table O(n) time, O(n) space, rolling variables O(1) space"
+notes      = "Fill the table in an order where every dependency is already computed. If row i only needs row i-1, keep two rows (space optimisation). Bottom-up avoids recursion depth limits."
+pseudo = '''
+function fibTable(n):
+    if n <= 1: return n
+    prev = 0;  cur = 1
+    for i = 2 to n:
+        next = prev + cur
+        prev = cur
+        cur = next
+    return cur
+
+# general shape:
+#   dp[base states] = known values
+#   for states in dependency order:  dp[s] = combine(dp[smaller states])
+#   return dp[goal state]
+'''
+cpp = '''
+long long fibTable(int n) {
+    if (n <= 1) return n;
+    long long prev = 0, cur = 1;
+    for (int i = 2; i <= n; i++) {
+        long long next = prev + cur;
+        prev = cur;
+        cur = next;
+    }
+    return cur;
+}
+'''
+
+[[snippet]]
+id         = "knapsack-01"
+title      = "0/1 knapsack (dynamic programming)"
+topic      = "design"
+aliases    = ["knapsack", "0-1 knapsack", "rygsækproblemet", "rygsæk", "subset sum dp", "knapsack dp", "zero one knapsack"]
+complexity = "O(n * W) time, O(W) space (1-D) - pseudo-polynomial; the problem is NP-hard"
+notes      = "dp[w] = best value with capacity w. Loop capacity DOWNWARDS so each item is used at most once (upwards = unbounded knapsack). 2-D table dp[i][w] needed if you must recover WHICH items. Greedy by value/weight is not optimal here."
+pseudo = '''
+function knapsack(value, weight, n, W):
+    dp[0..W] = 0
+    for i = 0 to n - 1:
+        for w = W down to weight[i]:
+            dp[w] = max(dp[w], dp[w - weight[i]] + value[i])
+    return dp[W]
+
+# 2-D recurrence: dp[i][w] = dp[i-1][w]                                  if weight[i] > w
+#                          = max(dp[i-1][w], dp[i-1][w-weight[i]] + value[i])  otherwise
+'''
+cpp = '''
+int knapsack(const std::vector<int>& value, const std::vector<int>& weight, int W) {
+    std::vector<int> dp(W + 1, 0);
+    for (size_t i = 0; i < value.size(); i++)
+        for (int w = W; w >= weight[i]; w--)
+            dp[w] = std::max(dp[w], dp[w - weight[i]] + value[i]);
+    return dp[W];
+}
+'''
+
+[[snippet]]
+id         = "lcs"
+title      = "Longest common subsequence (LCS)"
+topic      = "design"
+aliases    = ["longest common subsequence", "længste fælles delsekvens", "LCS", "common subsequence", "diff", "sequence alignment"]
+complexity = "O(m * n) time and space (O(min(m,n)) space if only the length is needed)"
+notes      = "Subsequence (not necessarily contiguous) - NOT the same as longest common substring (reset to 0 on mismatch). dp[i][j] = LCS length of X[0..i-1], Y[0..j-1]. Recover the string by walking back from dp[m][n]."
+pseudo = '''
+function LCS(X, Y):
+    m = length(X);  n = length(Y)
+    dp[0..m][0..n] = 0
+    for i = 1 to m:
+        for j = 1 to n:
+            if X[i-1] == Y[j-1]:
+                dp[i][j] = dp[i-1][j-1] + 1
+            else:
+                dp[i][j] = max(dp[i-1][j], dp[i][j-1])
+    return dp[m][n]
+'''
+cpp = '''
+int lcs(const std::string& x, const std::string& y) {
+    int m = x.size(), n = y.size();
+    std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1, 0));
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            dp[i][j] = (x[i-1] == y[j-1]) ? dp[i-1][j-1] + 1
+                                          : std::max(dp[i-1][j], dp[i][j-1]);
+    return dp[m][n];
+}
+'''
+
+[[snippet]]
+id         = "edit-distance"
+title      = "Edit distance (Levenshtein)"
+topic      = "design"
+aliases    = ["levenshtein", "levenshtein distance", "edit distance", "redigeringsafstand", "string distance", "spell checker", "stavekontrol", "minimum edits"]
+complexity = "O(m * n) time and space (O(n) space with two rows)"
+notes      = "Operations: insert, delete, substitute (each cost 1). dp[i][j] = distance between X[0..i-1] and Y[0..j-1]; first row/column = i or j (all inserts / deletes). Edit distance of empty strings = 0."
+pseudo = '''
+function editDistance(X, Y):
+    m = length(X);  n = length(Y)
+    for i = 0 to m: dp[i][0] = i
+    for j = 0 to n: dp[0][j] = j
+    for i = 1 to m:
+        for j = 1 to n:
+            cost = 0 if X[i-1] == Y[j-1] else 1
+            dp[i][j] = min(dp[i-1][j] + 1,            # delete
+                           dp[i][j-1] + 1,            # insert
+                           dp[i-1][j-1] + cost)       # substitute / match
+    return dp[m][n]
+'''
+cpp = '''
+int editDistance(const std::string& x, const std::string& y) {
+    int m = x.size(), n = y.size();
+    std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1));
+    for (int i = 0; i <= m; i++) dp[i][0] = i;
+    for (int j = 0; j <= n; j++) dp[0][j] = j;
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            dp[i][j] = std::min({dp[i-1][j] + 1, dp[i][j-1] + 1,
+                                 dp[i-1][j-1] + (x[i-1] == y[j-1] ? 0 : 1)});
+    return dp[m][n];
+}
+'''
+
+[[snippet]]
+id         = "coin-change-dp"
+title      = "Coin change: minimum number of coins (dynamic programming)"
+topic      = "design"
+aliases    = ["min coins", "minimum coins", "coin change dp", "mønt problem dp", "fewest coins", "mindste antal mønter", "change making"]
+complexity = "O(amount * k) time, O(amount) space (k = number of denominations)"
+notes      = "dp[a] = fewest coins making amount a; dp[0] = 0; INF = impossible. Correct for ANY coin system (unlike greedy). To count the NUMBER OF WAYS use dp[a] += dp[a - c] with the coin loop OUTSIDE."
+pseudo = '''
+function minCoins(coins, amount):
+    dp[0] = 0
+    dp[1..amount] = INF
+    for a = 1 to amount:
+        for each c in coins:
+            if c <= a and dp[a - c] != INF:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    if dp[amount] == INF: return -1
+    return dp[amount]
+'''
+cpp = '''
+int minCoins(const std::vector<int>& coins, int amount) {
+    const int INF = 1e9;
+    std::vector<int> dp(amount + 1, INF);
+    dp[0] = 0;
+    for (int a = 1; a <= amount; a++)
+        for (int c : coins)
+            if (c <= a && dp[a - c] != INF) dp[a] = std::min(dp[a], dp[a - c] + 1);
+    return dp[amount] == INF ? -1 : dp[amount];
+}
+'''
+
+[[snippet]]
+id         = "lis"
+title      = "Longest increasing subsequence (LIS)"
+topic      = "design"
+aliases    = ["longest increasing subsequence", "længste voksende delsekvens", "LIS", "increasing subsequence", "patience sorting"]
+complexity = "DP: O(n^2) time, O(n) space; binary-search (tails) version: O(n log n)"
+notes      = "dp[i] = length of the longest strictly increasing subsequence ENDING at i. Answer = max over i (not dp[n-1]). Empty array -> 0. For non-strict use upper_bound."
+pseudo = '''
+function LIS(A):
+    n = length(A)
+    if n == 0: return 0
+    dp[0..n-1] = 1
+    best = 1
+    for i = 1 to n - 1:
+        for j = 0 to i - 1:
+            if A[j] < A[i] and dp[j] + 1 > dp[i]:
+                dp[i] = dp[j] + 1
+        best = max(best, dp[i])
+    return best
+
+# O(n log n): tails[k] = smallest tail of an increasing subsequence of length k+1;
+#             for x in A: binary search first tails[k] >= x, replace it (or append if none)
+'''
+cpp = '''
+int lis(const std::vector<int>& a) {
+    std::vector<int> tails;
+    for (int x : a) {
+        auto it = std::lower_bound(tails.begin(), tails.end(), x);
+        if (it == tails.end()) tails.push_back(x); else *it = x;
+    }
+    return tails.size();                                 // O(n log n)
+}
+int lisDP(const std::vector<int>& a) {
+    int n = a.size(), best = n ? 1 : 0;
+    std::vector<int> dp(n, 1);
+    for (int i = 1; i < n; i++) {
+        for (int j = 0; j < i; j++)
+            if (a[j] < a[i]) dp[i] = std::max(dp[i], dp[j] + 1);
+        best = std::max(best, dp[i]);
+    }
+    return best;                                         // O(n^2)
+}
+'''
+
+[[snippet]]
+id         = "backtracking-template"
+title      = "Backtracking template (choose, explore, un-choose)"
+topic      = "design"
+aliases    = ["backtracking", "tilbagesporing", "recursive search", "pruning", "beskæring", "constraint satisfaction", "choose explore unchoose", "depth first search solution space", "sudoku"]
+complexity = "worst case exponential in the number of decisions (e.g. O(2^n) subsets, O(n!) permutations); pruning cuts it in practice"
+notes      = "Build the solution one decision at a time; the moment a partial solution violates a constraint, stop and undo (prune). Always UNDO state after the recursive call. Counting vs finding one solution: return bool / counter."
+pseudo = '''
+function solve(partial):
+    if isComplete(partial):
+        report(partial);  return true         # or collect and continue
+    for each candidate c in candidates(partial):
+        if isValid(partial, c):                # prune here
+            apply(partial, c)                  # choose
+            if solve(partial): return true     # explore
+            undo(partial, c)                   # un-choose (backtrack)
+    return false
+'''
+
+[[snippet]]
+id         = "n-queens"
+title      = "N-queens (backtracking)"
+topic      = "design"
+aliases    = ["n queens", "eight queens", "8 queens", "dronningeproblemet", "queens problem", "n dronninger", "place queens"]
+complexity = "worst case O(n!) (far fewer nodes in practice thanks to pruning); space O(n)"
+notes      = "One queen per row; try each column; conflicts via column and the two diagonals (r + c and r - c + n - 1). Returns the number of solutions (n = 8: 92; n = 1: 1; n = 2,3: 0)."
+pseudo = '''
+function queens(r, n):                       # place row r
+    if r == n: return 1
+    count = 0
+    for c = 0 to n - 1:
+        if not col[c] and not diag1[r + c] and not diag2[r - c + n - 1]:
+            col[c] = diag1[r + c] = diag2[r - c + n - 1] = true      # choose
+            count = count + queens(r + 1, n)
+            col[c] = diag1[r + c] = diag2[r - c + n - 1] = false     # undo
+    return count
+'''
+cpp = '''
+int queens(int r, int n, std::vector<bool>& col, std::vector<bool>& d1, std::vector<bool>& d2) {
+    if (r == n) return 1;
+    int count = 0;
+    for (int c = 0; c < n; c++) {
+        if (col[c] || d1[r + c] || d2[r - c + n - 1]) continue;
+        col[c] = d1[r + c] = d2[r - c + n - 1] = true;
+        count += queens(r + 1, n, col, d1, d2);
+        col[c] = d1[r + c] = d2[r - c + n - 1] = false;
+    }
+    return count;
+}
+// call: queens(0, n, vector<bool>(n), vector<bool>(2*n), vector<bool>(2*n))
+'''
+
+[[snippet]]
+id         = "subset-sum-backtracking"
+title      = "Subset sum (backtracking, non-negative numbers)"
+topic      = "design"
+aliases    = ["subset sum", "delmængde sum", "subset sum problem", "sum of subset", "partition problem", "include exclude recursion"]
+complexity = "O(2^n) time, O(n) recursion depth; DP alternative O(n * target) pseudo-polynomial; NP-complete"
+notes      = "Per element two choices: include or exclude. Pruning target < 0 is only valid for NON-NEGATIVE numbers. target == 0 returns true at once (empty subset), so ask for non-empty if needed."
+pseudo = '''
+function subsetSum(A, i, target):
+    if target == 0: return true
+    if i == length(A) or target < 0: return false
+    return subsetSum(A, i + 1, target - A[i])      # include A[i]
+        or subsetSum(A, i + 1, target)             # exclude A[i]
+'''
+cpp = '''
+bool subsetSum(const std::vector<int>& a, size_t i, int target) {
+    if (target == 0) return true;
+    if (i == a.size() || target < 0) return false;
+    return subsetSum(a, i + 1, target - a[i]) || subsetSum(a, i + 1, target);
+}
+'''
+
+[[snippet]]
+id         = "branch-and-bound"
+title      = "Branch and bound (notes)"
+topic      = "design"
+aliases    = ["branch and bound", "B&B", "grenbegrænsning", "bounding", "lower bound", "upper bound", "pruning optimisation", "best first search tree"]
+complexity = "worst case still exponential; quality depends on the bound"
+notes      = "Backtracking for OPTIMISATION: keep the best complete solution found so far; abandon (prune) a partial solution if its optimistic bound (lower bound for min, upper bound for max) is no better. Good initial solution (greedy/heuristic) prunes more. Typical: TSP, knapsack, job assignment."
+pseudo = '''
+best = INF                                   # e.g. cost of a greedy solution
+function search(partial, cost):
+    if cost + lowerBound(partial) >= best: return        # prune
+    if isComplete(partial):
+        best = cost;  bestSolution = copy(partial);  return
+    for each choice c (cheapest bound first):
+        search(partial + c, cost + cost(c))
+'''
+
+[[snippet]]
+id         = "approx-tsp-nearest-neighbour"
+title      = "Approximation / heuristic: nearest-neighbour TSP"
+topic      = "design"
+aliases    = ["nearest neighbour", "nearest neighbor", "TSP", "travelling salesman", "traveling salesman problem", "den handelsrejsendes problem", "approximation algorithm", "approksimation", "heuristic", "heuristik", "approximate solution"]
+complexity = "O(n^2) time; tour up to O(log n) times optimal (no constant bound); MST-doubling gives 2-approximation for METRIC TSP; exact TSP is NP-hard (O(n!) or O(2^n n^2) DP)"
+notes      = "Exam rule: an approximate answer is better than no algorithm. For optimisation problems say: 'this is a heuristic, not optimal, because ...'. Improve with 2-opt. Nearest neighbour = greedy."
+pseudo = '''
+function nearestNeighbourTour(dist, n, start):
+    visited[0..n-1] = false
+    tour = [start];  visited[start] = true;  cur = start;  total = 0
+    for k = 1 to n - 1:
+        next = unvisited city with minimum dist[cur][next]
+        visited[next] = true
+        tour.append(next);  total = total + dist[cur][next]
+        cur = next
+    total = total + dist[cur][start]            # return home (omit for a path)
+    return (tour, total)
+'''
+cpp = '''
+std::pair<std::vector<int>, int> nearestNeighbourTour(const std::vector<std::vector<int>>& d, int start) {
+    int n = d.size();
+    std::vector<bool> vis(n, false);
+    std::vector<int> tour{start};
+    vis[start] = true;
+    int cur = start, total = 0;
+    for (int k = 1; k < n; k++) {
+        int next = -1;
+        for (int j = 0; j < n; j++)
+            if (!vis[j] && (next == -1 || d[cur][j] < d[cur][next])) next = j;
+        vis[next] = true;
+        tour.push_back(next);
+        total += d[cur][next];
+        cur = next;
+    }
+    total += d[cur][start];
+    return {tour, total};
+}
+'''
+
+[[snippet]]
+id         = "p-np-notes"
+title      = "P, NP, NP-complete, NP-hard in a few lines"
+topic      = "design"
+aliases    = ["P vs NP", "NP complete", "NP-hard", "NP hard", "np-komplet", "polynomial time", "polynomiel tid", "intractable", "decision problem", "reduction", "reduktion", "complexity classes", "kompleksitetsklasser"]
+complexity = "P: polynomial time; NP: verifiable in polynomial time; NP-hard: at least as hard as everything in NP"
+notes      = "Practical consequence: for NP-hard problems (TSP, knapsack, subset sum, graph colouring, Hamiltonian path, degree-constrained MST) expect no known polynomial algorithm -> use brute force for small n, DP/B&B, or an approximation/heuristic. Pseudo-polynomial = polynomial in the NUMERIC VALUE (knapsack O(nW))."
+pseudo = '''
+P            : decision problems solvable in polynomial time (sorting, shortest path, MST, 2-colouring)
+NP           : solution can be VERIFIED in polynomial time (P is a subset of NP; P = NP is open)
+NP-complete  : in NP and every NP problem reduces to it (SAT, subset sum, Hamiltonian cycle, 3-colouring, decision-TSP)
+NP-hard      : at least as hard as NP-complete, need not be in NP (optimisation TSP)
+To show X is NP-hard: reduce a known NP-hard problem A to X in polynomial time (A <=p X).
+Exponential growth: n = 20 -> 2^n ~ 10^6, n! ~ 2*10^18.
+'''

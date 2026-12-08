@@ -1,0 +1,334 @@
+# String searching and complexity analysis
+
+[[snippet]]
+id         = "kmp-prefix"
+title      = "KMP prefix function (failure function, pi array, exam style with -1)"
+topic      = "strings"
+aliases    = ["KMP", "knuth morris pratt", "prefix function", "failure function", "pi array", "præfiksfunktion", "fejlfunktion", "longest prefix suffix", "LPS", "border array", "prefix table"]
+complexity = "O(m) time, O(m) space (m = pattern length); amortised: k only decreases as often as it increased"
+notes      = "pi[i] = length of the longest proper prefix of P[0..i-1] that is also a suffix of it; pi[0] = -1 (exam 2024 convention, array has m+1 entries). Exam 2024: P = abaa gives pi = -1, 0, 0, 1, 1. Many books use lps[i] without the -1 shift (lps[i] = pi[i+1])."
+pseudo = '''
+function computePrefix(P):               # m = length(P), pi[0..m]
+    pi[0] = -1
+    for i = 1 to m:
+        k = pi[i - 1]
+        while k != -1 and P[k] != P[i - 1]:
+            k = pi[k]                    # fall back
+        pi[i] = k + 1
+    return pi
+'''
+cpp = '''
+std::vector<int> computePrefix(const std::string& p) {
+    int m = p.size();
+    std::vector<int> pi(m + 1);
+    pi[0] = -1;
+    for (int i = 1; i <= m; i++) {
+        int k = pi[i - 1];
+        while (k != -1 && p[k] != p[i - 1]) k = pi[k];
+        pi[i] = k + 1;
+    }
+    return pi;
+}
+'''
+
+[[snippet]]
+id         = "kmp-search"
+title      = "KMP string search"
+topic      = "strings"
+aliases    = ["KMP search", "knuth morris pratt search", "pattern matching", "string matching", "strengsøgning", "mønstergenkendelse", "substring search", "find pattern in text", "find alle forekomster"]
+complexity = "O(n + m) time (preprocessing O(m) + scan O(n)), O(m) extra space; naive worst O(n * m)"
+notes      = "Text pointer s NEVER moves back; on mismatch the pattern pointer k falls back via pi. After a full match (k == m) fall back too, so overlapping matches are found. Returns 0-based start indices. Empty pattern: handle separately. needs: kmp-prefix. Exam 2024: show k/s steps in a table."
+pseudo = '''
+function KMP(T, P):                      # n = length(T), m = length(P)
+    pi = computePrefix(P)
+    matches = empty list
+    k = 0                                # chars of P matched
+    for s = 0 to n - 1:
+        while k != -1 and (k == m or P[k] != T[s]):
+            k = pi[k]
+        k = k + 1
+        if k == m:
+            matches.append(s - m + 1)    # match ends at s
+    return matches
+'''
+cpp = '''
+std::vector<int> kmp(const std::string& t, const std::string& p) {
+    std::vector<int> matches;
+    int n = t.size(), m = p.size();
+    if (m == 0) return matches;
+    std::vector<int> pi = computePrefix(p);
+    int k = 0;
+    for (int s = 0; s < n; s++) {
+        while (k != -1 && (k == m || p[k] != t[s])) k = pi[k];
+        k++;
+        if (k == m) matches.push_back(s - m + 1);
+    }
+    return matches;
+}
+'''
+
+[[snippet]]
+id         = "naive-string-search"
+title      = "Naive (brute force) string search"
+topic      = "strings"
+aliases    = ["naive string matching", "brute force string search", "naiv strengsøgning", "simple pattern matching", "sliding window pattern", "naiive search"]
+complexity = "worst O((n - m + 1) * m) = O(n m) (e.g. T = aaaa...a, P = aaab); best O(n) / O(m) if first char mismatches or match at front; space O(1)"
+notes      = "Slide the pattern over the text one step at a time, compare left to right. On random text it is nearly linear; KMP/Rabin-Karp guarantee O(n + m) / expected O(n + m)."
+pseudo = '''
+function naiveSearch(T, P):
+    for i = 0 to n - m:
+        j = 0
+        while j < m and T[i + j] == P[j]:
+            j = j + 1
+        if j == m: report match at i
+'''
+cpp = '''
+std::vector<int> naiveSearch(const std::string& t, const std::string& p) {
+    std::vector<int> matches;
+    int n = t.size(), m = p.size();
+    for (int i = 0; i + m <= n; i++) {
+        int j = 0;
+        while (j < m && t[i + j] == p[j]) j++;
+        if (j == m) matches.push_back(i);
+    }
+    return matches;
+}
+'''
+
+[[snippet]]
+id         = "rabin-karp"
+title      = "Rabin-Karp (rolling hash string search)"
+topic      = "strings"
+aliases    = ["rabin karp", "rolling hash", "rullende hash", "hash string search", "karp rabin", "polynomial hash", "multiple pattern search"]
+complexity = "expected O(n + m); worst O(n * m) (many hash collisions / spurious hits); space O(1)"
+notes      = "Compare hash of the pattern with the hash of each text window; on equal hashes VERIFY character by character (collisions). Rolling update: drop leading char, shift, add new char, all mod Q. Good for many patterns of equal length (2-D matching, plagiarism)."
+pseudo = '''
+function RabinKarp(T, P):                # base B, prime modulus Q
+    h = B^(m-1) mod Q
+    p = hash(P);  t = hash(T[0..m-1])    # hash(S) = (S[0]*B^(m-1) + ... + S[m-1]) mod Q
+    for i = 0 to n - m:
+        if p == t and T[i..i+m-1] == P:  # verify!
+            report match at i
+        if i < n - m:
+            t = ((t - T[i] * h) * B + T[i + m]) mod Q      # keep t non-negative
+'''
+cpp = '''
+std::vector<int> rabinKarp(const std::string& t, const std::string& p) {
+    std::vector<int> matches;
+    int n = t.size(), m = p.size();
+    if (m == 0 || m > n) return matches;
+    const long long B = 256, Q = 1000000007LL;
+    long long h = 1, hp = 0, ht = 0;
+    for (int i = 0; i < m - 1; i++) h = h * B % Q;             // B^(m-1)
+    for (int i = 0; i < m; i++) {
+        hp = (hp * B + (unsigned char)p[i]) % Q;
+        ht = (ht * B + (unsigned char)t[i]) % Q;
+    }
+    for (int i = 0; i + m <= n; i++) {
+        if (hp == ht && t.compare(i, m, p) == 0) matches.push_back(i);
+        if (i + m < n)
+            ht = ((ht - (unsigned char)t[i] * h % Q + Q) * B + (unsigned char)t[i + m]) % Q;
+    }
+    return matches;
+}
+'''
+
+[[snippet]]
+id         = "big-o-definitions"
+title      = "Big-O, Omega, Theta definitions"
+topic      = "complexity"
+aliases    = ["big O", "big oh", "omega", "theta", "asymptotic notation", "asymptotisk notation", "O notation", "definition of big o", "upper bound", "øvre grænse", "lower bound", "nedre grænse", "tight bound", "little o"]
+complexity = "n/a"
+notes      = "Big-O is an UPPER bound, NOT automatically the worst case: 'best case is O(n)' is meaningful. Say worst-case Theta when exact. Drop constants and lower-order terms: 3n^2 + 5n + 7 = O(n^2). Different logarithm bases differ by a constant, so O(log n) needs no base."
+pseudo = '''
+f(n) = O(g(n))      :  exist c > 0, n0 such that  f(n) <= c * g(n)   for all n >= n0     (at most)
+f(n) = Omega(g(n))  :  exist c > 0, n0 such that  f(n) >= c * g(n)   for all n >= n0     (at least)
+f(n) = Theta(g(n))  :  both O(g) and Omega(g)                                             (exactly, same growth)
+
+Example: 3n^2 + 5n + 7 <= 15 n^2 for n >= 1  =>  O(n^2);  also >= 3n^2 => Omega(n^2) => Theta(n^2).
+Rules: O(f) + O(g) = O(max(f, g));   O(f) * O(g) = O(f * g);   constants vanish;
+       sequential blocks ADD, nested blocks MULTIPLY.
+'''
+
+[[snippet]]
+id         = "growth-rates"
+title      = "Common growth rates, ordered"
+topic      = "complexity"
+aliases    = ["growth rate", "vækstrate", "order of growth", "complexity classes order", "faster growing", "log n vs n", "ranking of functions", "common complexities", "komplekse tider"]
+complexity = "1 < log n < sqrt n < n < n log n < n^2 < n^3 < 2^n < n! < n^n"
+notes      = "n = 1000: log n ~ 10, n log n ~ 10^4, n^2 = 10^6, n^3 = 10^9, 2^n ~ 10^301. Examples: O(1) array index / hash avg; O(log n) binary search, BST (balanced); O(n) scan; O(n log n) merge/heap sort; O(n^2) bubble/insertion; O(2^n) subsets; O(n!) permutations. Polynomial vs exponential is the key divide."
+pseudo = '''
+O(1)        constant      array access, push on stack, hash lookup (avg)
+O(log n)    logarithmic   binary search, balanced BST, heap push/pop
+O(n)        linear        scan, linked list find, BFS on a path
+O(n log n)  linearithmic  merge sort, heap sort, quicksort (avg), Kruskal
+O(n^2)      quadratic     two nested loops, bubble/insertion/selection sort
+O(n^3)      cubic         triple loop, Floyd-Warshall, naive matrix multiply
+O(2^n)      exponential   all subsets, naive Fibonacci, brute-force knapsack
+O(n!)       factorial     all permutations, brute-force TSP
+'''
+
+[[snippet]]
+id         = "loop-analysis-patterns"
+title      = "Loop analysis patterns (how to count iterations)"
+topic      = "complexity"
+aliases    = ["analyse loops", "analyser løkker", "nested loops", "indlejrede løkker", "count iterations", "antal iterationer", "triangular loop", "n(n-1)/2", "logarithmic loop", "halving loop", "doubling loop", "loop complexity", "dependent inner loop"]
+complexity = "see patterns"
+notes      = "Count how often the INNERMOST statement runs as a function of n, then simplify. Write the exact sum first (e.g. n(n-1)/2), then the Big-O. Check what the loop variable does (+1, *2, /2) and what the exit condition is. Early return changes best case, not worst."
+pseudo = '''
+for i = 0 to n - 1:  body                         n iterations              -> O(n)
+for i = 0 to n - 1: for j = 0 to n - 1: body      n * n                     -> O(n^2)
+for i = 0 to n - 1: for j = 0 to m - 1: body      n * m                     -> O(n m)   (two variables!)
+for i = 0 to n - 1: for j = i + 1 to n - 1: body  (n-1) + (n-2) + ... + 0
+                                                  = n(n-1)/2                -> O(n^2)
+for i = 0 to n - 1: for j = 0 to i: body          1 + 2 + ... + n = n(n+1)/2 -> O(n^2)
+while n > 1: n = n / 2                            floor(log2 n) iterations  -> O(log n)
+for (i = 1; i < n; i = i * 2)                     doubling: log2 n          -> O(log n)
+for i = 0 to n - 1: (inner loop doubling)         n * log n                 -> O(n log n)
+for i = 1 to n: for j = 1; j <= i; j = j * 2      sum of log i              -> O(n log n)
+i = 1; while i * i <= n: i = i + 1                sqrt n                    -> O(sqrt n)
+two loops one after another                       n + m                     -> O(max) / O(n + m)
+loop calling an O(n) function (e.g. getNodeAt)    n * n                     -> O(n^2)
+recursion that halves + linear work               see master theorem        -> O(n log n)
+'''
+
+[[snippet]]
+id         = "amortised-analysis"
+title      = "Amortised analysis (dynamic array push_back)"
+topic      = "complexity"
+aliases    = ["amortized", "amortiseret", "amortiseret analyse", "dynamic array", "vector push_back", "resize doubling", "accounting method", "aggregate method", "amortised O(1)", "array doubling"]
+complexity = "push_back: worst O(n) (one resize), amortised O(1); n pushes total O(n)"
+notes      = "Amortised = average cost per operation over a WORST-CASE sequence (no randomness, no probability). Doubling: copies happen at sizes 1, 2, 4, ..., so total copies < 2n. Growing by a constant (+10) gives O(n) amortised per push (total O(n^2)). Also: union-find, hash table rehash, queue from two stacks."
+pseudo = '''
+function push_back(x):
+    if size == capacity:
+        newArr = new array of 2 * capacity       # O(size) copy
+        copy all elements to newArr
+        arr = newArr;  capacity = 2 * capacity
+    arr[size] = x
+    size = size + 1
+
+Aggregate: n pushes cost  n  +  (1 + 2 + 4 + ... + n/2)  <  n + n  =  2n   =>   2n / n = O(1) amortised.
+Accounting: charge 3 per push: 1 pays the write, 2 saved as credit to pay copying this element and one old element at the next resize.
+'''
+
+[[snippet]]
+id         = "how-to-answer-complexity"
+title      = "How to write a complexity answer"
+topic      = "complexity"
+aliases    = ["complexity answer", "kompleksitet svar", "algorithm analysis answer", "analyse algorithm exam", "begrund kompleksitet", "justify big o", "algoritmeanalyse", "time complexity analysis steps"]
+complexity = "n/a"
+notes      = "Examiners reward: the cost measure, the exact count, the Big-O, the justification, best/worst case, and assumptions (e.g. size is maintained, array access O(1)). One sentence per step is enough."
+pseudo = '''
+1. Define n (size of what?) and what counts as one step (comparison, node visit, pointer move).
+2. State the cost of each helper function FIRST (e.g. getNodeAt = O(n)) - answer the sub-question explicitly.
+3. Count how often the loops run: exact expression (n(n-1)/2), then simplify.
+4. Combine: sequential = add, nested/called per iteration = multiply.
+5. Give WORST case (and best / average if asked or if different) and say which input triggers it
+   (sorted input, all elements equal, target absent, list of length n, ...).
+6. Justify in one or two sentences; state assumptions (singly linked, head pointer only, size known).
+7. Compare alternatives if asked (O(n^2) vs O(n): why - one traversal vs repeated traversals).
+8. Space complexity if asked: extra memory beyond the input (recursion depth counts).
+Template: "Worst case is O(...) because the outer loop runs n times and each iteration calls X which is O(n); this happens when ..."
+'''
+
+[[snippet]]
+id         = "recurrence-master-theorem"
+title      = "Recurrence cheat sheet and Master theorem"
+topic      = "complexity"
+aliases    = ["master theorem", "mestersætningen", "recurrence relation", "rekursionsligning", "solve recurrence", "T(n)", "recursion tree", "rekursionstræ", "substitution method", "divide and conquer complexity"]
+complexity = "T(n) = a T(n/b) + Theta(n^d): d < log_b a -> n^(log_b a); d = log_b a -> n^d log n; d > log_b a -> n^d"
+notes      = "Master theorem needs equal-size subproblems (a >= 1, b > 1). For T(n) = T(n-1) + ... use unrolling / recursion tree instead (master theorem does not apply). Recursion depth = space complexity of the call stack."
+pseudo = '''
+Master theorem  T(n) = a*T(n/b) + f(n),  f(n) = Theta(n^d):
+    compare d with log_b(a):
+    d < log_b a :  T = Theta(n^(log_b a))      work dominated by leaves
+    d = log_b a :  T = Theta(n^d * log n)      every level equal
+    d > log_b a :  T = Theta(f(n)) = Theta(n^d)  work dominated by root
+
+T(n) = T(n/2) + 1           = O(log n)        binary search
+T(n) = T(n/2) + n           = O(n)            quickselect (avg)
+T(n) = 2T(n/2) + 1          = O(n)            tree traversal
+T(n) = 2T(n/2) + n          = O(n log n)      merge sort, max subarray D&C
+T(n) = 3T(n/2) + n          = O(n^1.585)      Karatsuba
+T(n) = 4T(n/2) + n          = O(n^2)
+T(n) = T(n-1) + 1           = O(n)            linear recursion (list length, factorial)
+T(n) = T(n-1) + n           = O(n^2)          quicksort worst, insertion sort
+T(n) = 2T(n-1) + 1          = O(2^n)          Towers of Hanoi, naive subsets
+T(n) = T(n-1) + T(n-2) + 1  = O(phi^n) ~ O(1.62^n)   naive Fibonacci
+'''
+
+[[snippet]]
+id         = "space-complexity-notes"
+title      = "Space complexity notes"
+topic      = "complexity"
+aliases    = ["space complexity", "memory complexity", "pladskompleksitet", "lagerkompleksitet", "auxiliary space", "in-place", "extra memory", "recursion stack space", "hukommelse"]
+complexity = "see notes"
+notes      = "Space = extra memory beyond the input, including the recursion stack (depth x frame size). In place = O(1) extra. Say whether the input storage is counted."
+pseudo = '''
+iterative loop over array                    O(1)
+recursion depth d                            O(d):  linear recursion O(n), halving recursion O(log n)
+DFS recursion                                O(V) worst;  BFS queue O(V)
+merge sort                                   O(n) buffer + O(log n) stack
+quicksort                                    O(log n) stack (if recursing on the smaller part first), worst O(n)
+heap sort, insertion/selection/bubble        O(1)
+adjacency list                               O(V + E);  adjacency matrix  O(V^2)
+DP table                                     O(states); often reducible (previous row only: LCS O(min(m, n)), knapsack O(W))
+hash table                                   O(n)
+BST / AVL                                    O(n) nodes;  AVL height field = O(1) per node
+'''
+
+[[snippet]]
+id         = "worked-analysis-2026-removeall"
+title      = "Worked analysis: removeAll on linked list (exam 2026 Q1) and re-exam duplicates"
+topic      = "complexity"
+aliases    = ["removeAll", "getNodeAt", "deleteNodeAt", "analyse this code", "analyser kode", "linked list complexity", "hægtet liste kompleksitet", "containsDuplicates", "fetchNode", "exam 2026 question 1", "index based traversal", "singly linked list tail", "worked example complexity"]
+complexity = "removeAll_A O(n^2); removeAll_B O(n); last element singly (head only) O(n) vs doubly with tail O(1); containsDuplicates_V1 O(n^3), V2 O(n^2)"
+notes      = "Key insight: an index-based helper restarts from head every call, so a loop calling it multiplies cost. Pointer-based single pass is O(n). In B note the inner scan must be a separate pass after the head loop (indentation in the PDF is ambiguous): each iteration either advances or deletes a node, so at most n iterations."
+pseudo = '''
+EXAM 2026 Q1 (singly linked list, head only, size known)
+a) getNodeAt(index):    worst O(n)  - walks min(index, n) links, O(index) in general; index 0 -> O(1)
+   deleteNodeAt(index): worst O(n)  - index == 0 is O(1); otherwise getNodeAt(index - 1) = O(index), rest O(1)
+   removeAll_A: while index < size: getNodeAt(index) O(index) + maybe deleteNodeAt(index) O(index).
+      Every iteration either deletes (size - 1) or index + 1, so exactly n iterations in total,
+      each O(n)  =>  O(n) * O(n) = O(n^2) worst case, e.g. nothing matches (iteration k costs ~k, sum ~ n^2/2).
+      (If ALL match, index stays 0 and each iteration is O(1): that case is O(n) - best case.)
+b) removeAll_B: head loop removes leading matches (<= n pointer steps), then ONE traversal with current/current.next:
+      each step either unlinks one node or advances by one, so total <= n steps, each O(1)  =>  O(n).
+      Single pass, no restarts. Space O(1).
+c) Last element: singly list with only head: walk to the end = O(n).
+   Doubly list with tail pointer: tail is stored => O(1).   Cause: direct access to the end via tail pointer.
+
+RE-EXAM 2026 Q1
+   fetchNode(i): O(n) (walk i links).
+   containsDuplicates_V1: outer i = 0..n-1 (fetchNode(i) = O(i)); inner j = i+1..n-1 each fetchNode(j) = O(j)
+      => sum over i, j>i of j ~ n^3/6  =>  O(n^3)   (n^2 pairs x O(n) lookup each)
+   containsDuplicates_V2: pairs (current, runner) = n(n-1)/2, each O(1) pointer step  =>  O(n^2); V2 is a factor n faster.
+      (Hash set would give O(n) expected.)
+   Delete LAST element: singly + tail ref: need predecessor of tail -> walk from head, O(n); doubly + tail: tail.prev, O(1).
+'''
+
+[[snippet]]
+id         = "worked-analysis-2025-funcs"
+title      = "Worked analysis: funcA / funcB / funcC (exam 2025) and cocktail sort (exam 2024)"
+topic      = "complexity"
+aliases    = ["funcA funcB funcC", "exam 2025 algorithm analysis", "myAlgorithm", "cocktail shaker sort", "bidirectional bubble sort", "bubble sort analysis", "trace algorithm", "what does this function do", "hvad gør funktionen", "exam 2024 question 1"]
+complexity = "funcA O(n); funcB Theta(n^2); funcC O(n^2) worst (all even), O(n) best (all odd); cocktail sort O(n^2) worst, O(n) best"
+notes      = "Answer pattern for these tasks: (a) trace with the given input, (b) one-sentence purpose, (c) Big-O + which input is worst case. For {3, 5, 2}: funcA = 10, funcB = 20, funcC = 3."
+pseudo = '''
+funcA(values): sum of all elements.     n iterations                       -> O(n) always.
+funcB(values): sum over ALL pairs i < j of (values[i] + values[j]).
+      inner iterations: (n-1) + (n-2) + ... + 0 = n(n-1)/2                 -> Theta(n^2), independent of values.
+      {3,5,2}: (3+5) + (3+2) + (5+2) = 8 + 5 + 7 = 20
+funcC(values): for each EVEN element at index i it counts i + 1 steps (j = 0..i).
+      worst: all even -> 1 + 2 + ... + n = n(n+1)/2                        -> O(n^2)
+      best: all odd -> only the n parity tests                             -> O(n)
+      {3,5,2}: only index 2 is even -> j = 0,1,2 -> count = 3
+funcA({3,5,2}) = 3 + 5 + 2 = 10
+
+MyAlgorithm 2024 = cocktail shaker sort (bidirectional bubble sort): each pass of the for loop moves the
+largest element right AND the smallest left; stops when a whole pass swaps nothing.
+      A = [2,4,3,7,1]. Worst case input: reverse sorted. Passes ~ n/2 + 1, each pass ~ 2(n-1) comparisons
+      -> about n^2 comparisons: O(n^2). Best case (already sorted): one pass, O(n).
+      Optimisations: shrink the range after each pass; stop the for loop at n/2; neither changes worst-case O(n^2).
+'''

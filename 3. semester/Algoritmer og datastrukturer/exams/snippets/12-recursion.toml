@@ -1,0 +1,360 @@
+# Recursion: templates, classic recursive functions, recurrences, backtracking
+
+[[snippet]]
+id         = "recursion-template"
+title      = "Recursion template (base case + recursive case)"
+topic      = "recursion"
+aliases    = ["recursion", "rekursion", "base case", "basistilfaelde", "recursive case", "rekursivt kald", "recursive function", "divide and conquer template"]
+complexity = "time = (number of calls) * (work per call); stack space = recursion depth"
+notes      = "1) base case(s) that stop, 2) recursive call on a strictly smaller input, 3) combine. Missing/unreachable base case = stack overflow. Check n = 0, empty and single element."
+pseudo = '''
+function solve(input):
+    if input is small enough:         # base case
+        return directAnswer
+    parts = split(input)              # strictly smaller
+    results = [solve(p) for p in parts]
+    return combine(results)
+'''
+cpp = '''
+Result solve(Input in) {
+    if (isSmall(in)) return directAnswer(in);   // base case
+    Result r1 = solve(smaller1(in));
+    Result r2 = solve(smaller2(in));
+    return combine(r1, r2);
+}
+'''
+
+[[snippet]]
+id         = "factorial"
+title      = "Factorial (recursive)"
+topic      = "recursion"
+aliases    = ["fakultet", "n!", "factorial recursive", "rekursiv fakultet"]
+complexity = "time O(n), space O(n) (stack); T(n) = T(n-1) + O(1)"
+notes      = "0! = 1. Overflows long long for n > 20. Not tail recursive as written (multiplication after the call)."
+pseudo = '''
+function factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+'''
+cpp = '''
+long long factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+'''
+
+[[snippet]]
+id         = "fibonacci-naive"
+title      = "Fibonacci (naive recursion)"
+topic      = "recursion"
+aliases    = ["fib", "fibonacci", "fibonaccitallene", "exponential recursion", "naive fibonacci", "overlapping subproblems"]
+complexity = "time O(2^n) (really Theta(phi^n), phi ~ 1.618), space O(n) stack; T(n) = T(n-1) + T(n-2) + O(1)"
+notes      = "fib(0) = 0, fib(1) = 1. Recomputes the same subproblems; fix with memoisation (O(n)) or iteration."
+pseudo = '''
+function fib(n):
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+'''
+cpp = '''
+long long fib(int n) {
+    if (n <= 1) return n;
+    return fib(n - 1) + fib(n - 2);
+}
+'''
+
+[[snippet]]
+id         = "fibonacci-memo"
+title      = "Fibonacci (memoised) and iterative"
+topic      = "recursion"
+aliases    = ["fib memo", "memoization", "memoisering", "top-down dynamic programming", "dynamic programming fibonacci", "fib iterative", "cache"]
+complexity = "time O(n), space O(n) memo (iterative: O(1) space)"
+notes      = "Memo array initialised to -1 (= not computed). Each n computed once, so 2n calls total. Iterative version is bottom-up."
+pseudo = '''
+function fib(n, memo):
+    if n <= 1:
+        return n
+    if memo[n] != -1:
+        return memo[n]
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
+    return memo[n]
+
+function fibIter(n):
+    a = 0
+    b = 1
+    for i = 2 to n:
+        c = a + b
+        a = b
+        b = c
+    return (n == 0) ? 0 : b
+'''
+cpp = '''
+long long fib(int n, std::vector<long long>& memo) {   // memo(n + 1, -1)
+    if (n <= 1) return n;
+    if (memo[n] != -1) return memo[n];
+    return memo[n] = fib(n - 1, memo) + fib(n - 2, memo);
+}
+
+long long fibIter(int n) {
+    long long a = 0, b = 1;
+    for (int i = 2; i <= n; i++) { long long c = a + b; a = b; b = c; }
+    return n == 0 ? 0 : b;
+}
+'''
+
+[[snippet]]
+id         = "power-fast"
+title      = "Power by repeated squaring"
+topic      = "recursion"
+aliases    = ["exponentiation", "x^n", "potens", "fast power", "fast exponentiation", "square and multiply", "pow", "hurtig potens"]
+complexity = "O(log n) multiplications; T(n) = T(n/2) + O(1); naive x*x*... is O(n)"
+notes      = "Compute the half power ONCE (two calls would make it O(n)). n >= 0 only; for negative n use 1/power(x, -n). Use modulo inside for modular power."
+pseudo = '''
+function power(x, n):
+    if n == 0:
+        return 1
+    half = power(x, n div 2)
+    if n mod 2 == 0:
+        return half * half
+    else:
+        return half * half * x
+'''
+cpp = '''
+long long power(long long x, int n) {
+    if (n == 0) return 1;
+    long long half = power(x, n / 2);
+    if (n % 2 == 0) return half * half;
+    return half * half * x;
+}
+'''
+
+[[snippet]]
+id         = "gcd-euclid"
+title      = "GCD (Euclid's algorithm)"
+topic      = "recursion"
+aliases    = ["greatest common divisor", "stoerste fælles divisor", "stoerste faelles divisor", "euclid", "euklid", "gcd", "sfd", "hcf"]
+complexity = "O(log min(a, b)) steps; space O(log) recursive / O(1) iterative"
+notes      = "gcd(a, 0) = a. Order of a, b does not matter (first step swaps). lcm(a, b) = a / gcd(a, b) * b. Tail recursive."
+pseudo = '''
+function gcd(a, b):
+    if b == 0:
+        return a
+    return gcd(b, a mod b)
+'''
+cpp = '''
+int gcd(int a, int b) {
+    if (b == 0) return a;
+    return gcd(b, a % b);
+}
+
+int gcdIter(int a, int b) {
+    while (b != 0) { int t = a % b; a = b; b = t; }
+    return a;
+}
+'''
+
+[[snippet]]
+id         = "sum-array-recursive"
+title      = "Sum of array (recursive: linear and divide and conquer)"
+topic      = "recursion"
+aliases    = ["recursive sum", "rekursiv sum", "sum array", "recursive array processing", "max of array recursive", "divide and conquer sum"]
+complexity = "linear version: time O(n), stack O(n); halving version: time O(n), stack O(log n); T(n) = 2T(n/2) + O(1)"
+notes      = "Same pattern for max/min/count: change base value and combine. Halving keeps the stack shallow (fewer stack overflows)."
+pseudo = '''
+function sum(A, i):
+    if i == length(A):
+        return 0
+    return A[i] + sum(A, i + 1)
+
+function sumRange(A, lo, hi):          # inclusive
+    if lo > hi:
+        return 0
+    if lo == hi:
+        return A[lo]
+    mid = (lo + hi) div 2
+    return sumRange(A, lo, mid) + sumRange(A, mid + 1, hi)
+'''
+cpp = '''
+long long sum(const std::vector<int>& a, int i) {
+    if (i == (int)a.size()) return 0;
+    return a[i] + sum(a, i + 1);
+}
+
+long long sumRange(const std::vector<int>& a, int lo, int hi) {
+    if (lo > hi) return 0;
+    if (lo == hi) return a[lo];
+    int mid = lo + (hi - lo) / 2;
+    return sumRange(a, lo, mid) + sumRange(a, mid + 1, hi);
+}
+'''
+
+[[snippet]]
+id         = "recurrence-solving-notes"
+title      = "Common recurrences and their solutions (note)"
+topic      = "recursion"
+aliases    = ["recurrence", "rekursionsligning", "recurrence relation", "recursion tree", "rekursionstrae", "substitution method", "unrolling", "T(n)", "solve recurrence"]
+complexity = "see table"
+notes      = "Unroll: write T(n) = T(n-1) + c = T(n-2) + 2c = ... = T(0) + n*c. Tree: cost per level * number of levels. Always state base case and cost per call."
+pseudo = '''
+# Recurrence                    Solution          Example
+# T(n) = T(n-1) + O(1)          O(n)              factorial, linear sum, list traversal
+# T(n) = T(n-1) + O(n)          O(n^2)            selection sort, quicksort worst case
+# T(n) = T(n/2) + O(1)          O(log n)          binary search, fast power
+# T(n) = T(n/2) + O(n)          O(n)              quickselect avg  (n + n/2 + n/4 + ...)
+# T(n) = 2T(n/2) + O(1)         O(n)              tree traversal (balanced), D&C sum
+# T(n) = 2T(n/2) + O(n)         O(n log n)        merge sort, quicksort best/avg
+# T(n) = 2T(n-1) + O(1)         O(2^n)            towers of Hanoi, subsets
+# T(n) = T(n-1) + T(n-2) + O(1) O(phi^n) ~ 1.62^n naive fibonacci
+# T(n) = n * T(n-1)             O(n!)             permutations
+# Recursion tree: level k has a^k calls, cost f(n/b^k) each; sum over log_b(n) levels.
+'''
+
+[[snippet]]
+id         = "master-theorem"
+title      = "Master theorem (note)"
+topic      = "recursion"
+aliases    = ["master theorem", "master method", "mastersaetningen", "T(n) = aT(n/b) + f(n)", "divide and conquer recurrence", "master"]
+complexity = "T(n) = a*T(n/b) + Theta(n^d)"
+notes      = "Compare a (number of subproblems) with b^d (shrinkage of work). Needs equal-sized subproblems and a >= 1, b > 1. Does not apply to T(n-1) types or unequal splits."
+pseudo = '''
+# T(n) = a * T(n/b) + Theta(n^d),   a >= 1, b > 1, d >= 0
+#
+# case 1: d > log_b(a)   (a < b^d)  -> T(n) = Theta(n^d)            work dominated by the root
+# case 2: d = log_b(a)   (a = b^d)  -> T(n) = Theta(n^d * log n)    every level same cost
+# case 3: d < log_b(a)   (a > b^d)  -> T(n) = Theta(n^(log_b a))    dominated by the leaves
+#
+# examples
+# binary search      a=1 b=2 d=0   a = b^d  -> Theta(log n)
+# merge sort         a=2 b=2 d=1   a = b^d  -> Theta(n log n)
+# D&C sum            a=2 b=2 d=0   a > b^d  -> Theta(n)
+# quickselect avg    a=1 b=2 d=1   a < b^d  -> Theta(n)
+# Karatsuba          a=3 b=2 d=1   a > b^d  -> Theta(n^1.585)
+# Strassen           a=7 b=2 d=2   a > b^d  -> Theta(n^2.807)
+'''
+
+[[snippet]]
+id         = "tower-of-hanoi"
+title      = "Towers of Hanoi"
+topic      = "recursion"
+aliases    = ["hanoi", "tower of hanoi", "hanoi tårnene", "hanois taarne", "move disks", "tårnet i hanoi", "towers of hanoi"]
+complexity = "2^n - 1 moves => O(2^n) time, O(n) stack; T(n) = 2T(n-1) + 1"
+notes      = "Move n-1 discs out of the way, move the biggest, move n-1 back on top. Minimum number of moves is exactly 2^n - 1."
+pseudo = '''
+function hanoi(n, from, to, via):
+    if n == 0:
+        return
+    hanoi(n - 1, from, via, to)
+    print "move disc", n, "from", from, "to", to
+    hanoi(n - 1, via, to, from)
+'''
+cpp = '''
+void hanoi(int n, char from, char to, char via) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to);
+    std::cout << "move disc " << n << " from " << from << " to " << to << "\n";
+    hanoi(n - 1, via, to, from);
+}
+'''
+
+[[snippet]]
+id         = "permutations-backtracking"
+title      = "Generate all permutations (swap backtracking)"
+topic      = "recursion"
+aliases    = ["permutations", "permutationer", "backtracking", "all orderings", "n!", "generate permutations", "next permutation"]
+complexity = "O(n * n!) time (n! leaves, copying/printing n each), O(n) stack"
+notes      = "Fix position k, try every remaining element there (swap in), recurse, swap back (undo = backtrack). Duplicate values give duplicate permutations (use a set or sort + skip equal)."
+pseudo = '''
+function permute(A, k):
+    if k == length(A):
+        output A
+        return
+    for i = k to length(A) - 1:
+        swap(A[k], A[i])
+        permute(A, k + 1)
+        swap(A[k], A[i])
+'''
+cpp = '''
+void permute(std::vector<int>& a, int k) {
+    if (k == (int)a.size()) {
+        for (int x : a) std::cout << x << " ";
+        std::cout << "\n";
+        return;
+    }
+    for (int i = k; i < (int)a.size(); i++) {
+        std::swap(a[k], a[i]);
+        permute(a, k + 1);
+        std::swap(a[k], a[i]);
+    }
+}
+'''
+
+[[snippet]]
+id         = "subsets-backtracking"
+title      = "Generate all subsets (include/exclude)"
+topic      = "recursion"
+aliases    = ["subsets", "delmaengder", "power set", "potensmængde", "potensmaengde", "include exclude", "combinations", "backtracking subsets", "2^n"]
+complexity = "O(n * 2^n) time, O(n) stack"
+notes      = "For each element two choices: skip or take. Also the skeleton for subset-sum / knapsack by brute force (prune when the partial sum is too large)."
+pseudo = '''
+function subsets(A, i, current):
+    if i == length(A):
+        output current
+        return
+    subsets(A, i + 1, current)           # exclude A[i]
+    current.append(A[i])                 # include A[i]
+    subsets(A, i + 1, current)
+    current.removeLast()                 # undo
+'''
+cpp = '''
+void subsets(const std::vector<int>& a, int i, std::vector<int>& cur) {
+    if (i == (int)a.size()) {
+        for (int x : cur) std::cout << x << " ";
+        std::cout << "\n";
+        return;
+    }
+    subsets(a, i + 1, cur);              // exclude
+    cur.push_back(a[i]);                 // include
+    subsets(a, i + 1, cur);
+    cur.pop_back();
+}
+'''
+
+[[snippet]]
+id         = "tail-recursion-vs-iteration"
+title      = "Tail recursion vs iteration"
+topic      = "recursion"
+aliases    = ["tail recursion", "halerekursion", "tail call", "recursion to loop", "convert recursion to iteration", "accumulator", "stack overflow"]
+complexity = "same time; recursive O(n) stack, loop O(1) (C++ may, not must, optimise tail calls)"
+notes      = "Tail call = the recursive call is the LAST thing done. Add an accumulator parameter, then turn the call into: update parameters, jump to top (loop). Non-tail recursion (tree traversal) needs an explicit stack to convert."
+pseudo = '''
+# not tail recursive: multiplication happens after the call
+function fact(n):
+    if n <= 1: return 1
+    return n * fact(n - 1)
+
+# tail recursive with accumulator
+function factTail(n, acc):
+    if n <= 1: return acc
+    return factTail(n - 1, acc * n)
+
+# iterative equivalent
+function factIter(n):
+    acc = 1
+    while n > 1:
+        acc = acc * n
+        n = n - 1
+    return acc
+'''
+cpp = '''
+long long factTail(int n, long long acc = 1) {
+    if (n <= 1) return acc;
+    return factTail(n - 1, acc * n);
+}
+
+long long factIter(int n) {
+    long long acc = 1;
+    while (n > 1) { acc *= n; n--; }
+    return acc;
+}
+'''

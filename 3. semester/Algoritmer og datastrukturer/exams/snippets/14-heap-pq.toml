@@ -1,0 +1,376 @@
+# Binary heap and priority queue
+
+[[snippet]]
+id         = "heap-index-formulas"
+title      = "Binary heap in an array: index formulas"
+topic      = "heap"
+aliases    = ["heap", "hob", "binary heap", "binaer hob", "parent left right", "heap array representation", "heap indices", "complete binary tree array", "heap property"]
+complexity = "height floor(log2 n); parent/left/right O(1)"
+notes      = "Complete binary tree stored level by level. Min-heap: A[parent] <= A[child]; max-heap: >=. Leaves are indices n/2 .. n-1 (0-based). Only the root is the guaranteed min/max; siblings are unordered."
+pseudo = '''
+# 0-based (C++ vectors)
+parent(i) = (i - 1) div 2
+left(i)   = 2 * i + 1
+right(i)  = 2 * i + 2
+
+# 1-based (CLRS, textbook figures)
+parent(i) = i div 2
+left(i)   = 2 * i
+right(i)  = 2 * i + 1
+
+# node i has a left child iff 2i+1 < n ; internal nodes are 0 .. n/2 - 1
+# level k holds up to 2^k nodes; height = floor(log2 n)
+'''
+cpp = '''
+inline int parent(int i) { return (i - 1) / 2; }
+inline int left(int i)   { return 2 * i + 1; }
+inline int right(int i)  { return 2 * i + 2; }
+'''
+
+[[snippet]]
+id         = "heap-sift-up"
+title      = "Heap: sift-up (bubble up), min-heap"
+topic      = "heap"
+aliases    = ["sift up", "bubble up", "percolate up", "swim", "heapify up", "op i hoben", "siftUp", "upheap"]
+complexity = "O(log n) worst, O(1) best (already in place)"
+notes      = "Swap with the parent while the parent is larger. For a max-heap flip the comparison. Used by insert and decrease-key."
+pseudo = '''
+function siftUp(A, i):
+    while i > 0 and A[(i - 1) div 2] > A[i]:
+        swap(A[i], A[(i - 1) div 2])
+        i = (i - 1) div 2
+'''
+cpp = '''
+void siftUp(std::vector<int>& a, int i) {
+    while (i > 0 && a[(i - 1) / 2] > a[i]) {
+        std::swap(a[i], a[(i - 1) / 2]);
+        i = (i - 1) / 2;
+    }
+}
+'''
+
+[[snippet]]
+id         = "heap-sift-down"
+title      = "Heap: sift-down (heapify), min-heap"
+topic      = "heap"
+aliases    = ["sift down", "bubble down", "percolate down", "sink", "heapify", "min-heapify", "max-heapify", "ned i hoben", "siftDown", "downheap", "trickle down"]
+complexity = "O(log n) worst (O(height of node)), O(1) best; iterative O(1) space"
+notes      = "Swap with the SMALLER child (min-heap) until both children are >= it. n = current heap size (not vector size). For a max-heap pick the larger child (see heapsort)."
+pseudo = '''
+function siftDown(A, i, n):
+    while true:
+        l = 2 * i + 1
+        r = 2 * i + 2
+        smallest = i
+        if l < n and A[l] < A[smallest]: smallest = l
+        if r < n and A[r] < A[smallest]: smallest = r
+        if smallest == i:
+            break
+        swap(A[i], A[smallest])
+        i = smallest
+'''
+cpp = '''
+void siftDown(std::vector<int>& a, int i, int n) {
+    while (true) {
+        int l = 2 * i + 1, r = 2 * i + 2, smallest = i;
+        if (l < n && a[l] < a[smallest]) smallest = l;
+        if (r < n && a[r] < a[smallest]) smallest = r;
+        if (smallest == i) break;
+        std::swap(a[i], a[smallest]);
+        i = smallest;
+    }
+}
+'''
+
+[[snippet]]
+id         = "heap-insert"
+title      = "Heap: insert (push)"
+topic      = "heap"
+aliases    = ["heap push", "insert into heap", "indsaet i hob", "add to priority queue", "enqueue pq", "heap add", "offer"]
+complexity = "O(log n) worst, O(1) average for random input; amortised with dynamic array"
+notes      = "Append at the end (keeps the tree complete), then sift-up. needs: heap-sift-up"
+pseudo = '''
+function insert(x):
+    A[n] = x
+    n = n + 1
+    siftUp(A, n - 1)
+'''
+cpp = '''
+void insert(std::vector<int>& a, int x) {   // a.size() is the heap size
+    a.push_back(x);
+    siftUp(a, (int)a.size() - 1);
+}
+'''
+
+[[snippet]]
+id         = "heap-peek"
+title      = "Heap: peek (find-min / find-max)"
+topic      = "heap"
+aliases    = ["peek", "top", "find min", "find max", "get min", "minimum", "front of priority queue", "findMin"]
+complexity = "O(1)"
+notes      = "The root A[0] is the min (min-heap) or max (max-heap). Empty heap: error."
+pseudo = '''
+function peek():
+    if n == 0:
+        error "heap empty"
+    return A[0]
+'''
+cpp = '''
+int peek(const std::vector<int>& a) {
+    if (a.empty()) throw std::runtime_error("heap empty");
+    return a[0];
+}
+'''
+
+[[snippet]]
+id         = "heap-extract-min"
+title      = "Heap: extract-min (pop), extract-max for max-heap"
+topic      = "heap"
+aliases    = ["extract min", "extract max", "delete min", "deleteMin", "pop heap", "remove root", "dequeue pq", "udtag minimum", "poll", "remove min"]
+complexity = "O(log n) worst, avg also ~O(log n) (the last element is usually large and sinks to the bottom)"
+notes      = "Take the root, move the LAST element to the root, shrink, sift-down. Handle size 1 (no sift) and empty. needs: heap-sift-down"
+pseudo = '''
+function extractMin():
+    if n == 0:
+        error "heap empty"
+    min = A[0]
+    n = n - 1
+    A[0] = A[n]
+    if n > 0:
+        siftDown(A, 0, n)
+    return min
+'''
+cpp = '''
+int extractMin(std::vector<int>& a) {
+    if (a.empty()) throw std::runtime_error("heap empty");
+    int mn = a[0];
+    a[0] = a.back();
+    a.pop_back();
+    if (!a.empty()) siftDown(a, 0, (int)a.size());
+    return mn;
+}
+'''
+
+[[snippet]]
+id         = "heap-build-heap"
+title      = "Heap: build-heap (bottom-up heapify), O(n)"
+topic      = "heap"
+aliases    = ["build heap", "buildHeap", "make heap", "heapify array", "floyd", "byg hob", "bottom-up heap construction", "build max heap", "make_heap"]
+complexity = "O(n) (not O(n log n)); inserting n elements one by one is O(n log n)"
+notes      = "Sift down every internal node from the last one (n/2 - 1) up to the root. Leaves are already heaps. Order matters: go from the bottom up. See heap-build-proof for why O(n)."
+pseudo = '''
+function buildHeap(A, n):
+    for i = n div 2 - 1 down to 0:
+        siftDown(A, i, n)
+'''
+cpp = '''
+void buildHeap(std::vector<int>& a) {
+    int n = a.size();
+    for (int i = n / 2 - 1; i >= 0; i--)
+        siftDown(a, i, n);
+}
+'''
+
+[[snippet]]
+id         = "heap-build-proof"
+title      = "Why build-heap is O(n) (proof sketch, note)"
+topic      = "heap"
+aliases    = ["build heap proof", "build heap O(n)", "heap construction analysis", "bevis build heap", "sum h / 2^h", "heap analysis"]
+complexity = "O(n) total"
+notes      = "Few nodes are high; most are near the bottom where sifting is cheap. Contrast with n insertions: each up to O(log n) => O(n log n) bound (tight for sorted input)."
+pseudo = '''
+# A node of height h costs at most h swaps in siftDown.
+# A heap with n nodes has at most ceil(n / 2^(h+1)) nodes of height h.
+#
+# total <= sum_{h=0}^{floor(log n)} ceil(n / 2^(h+1)) * O(h)
+#        = O( n * sum_{h>=0} h / 2^h )
+#        = O( n * 2 )          because sum_{h>=0} h / 2^h = 2
+#        = O(n)
+#
+# n/2 leaves cost 0, n/4 nodes cost 1, n/8 nodes cost 2, ...
+# insert-based build: depth-based, n/2 nodes cost log n each => Theta(n log n)
+'''
+
+[[snippet]]
+id         = "heap-class-min"
+title      = "Min-heap class (complete, C++)"
+topic      = "heap"
+aliases    = ["heap class", "min heap implementation", "priority queue implementation", "heap struct", "MinHeap", "implement priority queue", "hob klasse"]
+complexity = "push O(log n), top O(1), pop O(log n), build from vector O(n), size/empty O(1); space O(n)"
+notes      = "Self-contained: copy this when asked to implement a priority queue/heap. Store pairs or a struct with operator< for (priority, item)."
+cpp = '''
+class MinHeap {
+    std::vector<int> a;
+    void siftUp(int i) {
+        while (i > 0 && a[(i - 1) / 2] > a[i]) {
+            std::swap(a[i], a[(i - 1) / 2]);
+            i = (i - 1) / 2;
+        }
+    }
+    void siftDown(int i) {
+        int n = a.size();
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, s = i;
+            if (l < n && a[l] < a[s]) s = l;
+            if (r < n && a[r] < a[s]) s = r;
+            if (s == i) break;
+            std::swap(a[i], a[s]);
+            i = s;
+        }
+    }
+public:
+    bool empty() const { return a.empty(); }
+    int size() const { return a.size(); }
+    int top() const { return a.at(0); }
+    void push(int x) { a.push_back(x); siftUp(a.size() - 1); }
+    int pop() {
+        int mn = a.at(0);
+        a[0] = a.back();
+        a.pop_back();
+        if (!a.empty()) siftDown(0);
+        return mn;
+    }
+};
+'''
+
+[[snippet]]
+id         = "priority-queue-adt"
+title      = "Priority queue ADT (operations and costs, note)"
+topic      = "heap"
+aliases    = ["priority queue", "prioritetskø", "prioritetsko", "PQ", "pq adt", "min priority queue", "max priority queue", "abstract priority queue"]
+complexity = "binary heap: insert O(log n), min O(1), extractMin O(log n), decreaseKey O(log n), build O(n)"
+notes      = "ADT: insert(x, priority), peek/min(), extractMin(), isEmpty(), size(); optional decreaseKey(item, newPriority), remove(item), merge. Used in Dijkstra, Prim, Huffman, event simulation, heapsort."
+pseudo = '''
+# ADT PriorityQueue
+#   insert(item, priority)
+#   peek()           -> item with smallest priority (no removal)
+#   extractMin()     -> remove and return it
+#   isEmpty(), size()
+#   decreaseKey(item, newPriority)     # optional, needs handle/index to the item
+#
+# implementation        insert     peek    extractMin   build from n   decreaseKey
+# unsorted array/list   O(1)       O(n)    O(n)         O(n)           O(1) given handle
+# sorted array          O(n)       O(1)    O(1)*        O(n log n)     O(n)           (* sorted descending, pop_back)
+# sorted linked list    O(n)       O(1)    O(1)         O(n log n)     O(n)
+# binary heap           O(log n)   O(1)    O(log n)     O(n)           O(log n)
+# balanced BST          O(log n)   O(log n)  O(log n)   O(n log n)     O(log n)
+# Fibonacci heap        O(1)       O(1)    O(log n) am. O(n)           O(1) amortised
+'''
+
+[[snippet]]
+id         = "std-priority-queue"
+title      = "C++ std::priority_queue (max-heap, min-heap, comparator)"
+topic      = "heap"
+aliases    = ["std::priority_queue", "priority_queue", "min heap c++", "greater<int>", "pq c++", "prioritetskø c++", "stl heap", "make_heap push_heap pop_heap", "dijkstra priority queue"]
+complexity = "push O(log n), top O(1), pop O(log n), construct from range O(n)"
+notes      = "Default is a MAX-heap. Min-heap: third template arg std::greater. Custom comparator: comp(a, b) true means a has LOWER priority (sinks below b). No decrease-key: push again, skip stale entries when popped."
+cpp = '''
+#include <queue>
+#include <functional>
+
+std::priority_queue<int> maxPQ;                                     // largest on top
+std::priority_queue<int, std::vector<int>, std::greater<int>> minPQ;
+minPQ.push(5); minPQ.push(1);
+int smallest = minPQ.top();   minPQ.pop();                          // pop returns void
+while (!minPQ.empty()) { /* ... */ }
+
+// (distance, node) pairs: smallest distance first (Dijkstra / Prim)
+using P = std::pair<int, int>;
+std::priority_queue<P, std::vector<P>, std::greater<P>> pq;
+pq.push({0, source});
+auto [d, u] = pq.top();  pq.pop();
+if (d > dist[u]) continue;                                          // stale entry
+
+// custom comparator: lowest cost first
+struct Task { int cost; std::string name; };
+auto cmp = [](const Task& a, const Task& b) { return a.cost > b.cost; };
+std::priority_queue<Task, std::vector<Task>, decltype(cmp)> tq(cmp);
+'''
+
+[[snippet]]
+id         = "heap-decrease-key"
+title      = "Heap: decrease-key / change-key (note)"
+topic      = "heap"
+aliases    = ["decrease key", "decreaseKey", "change priority", "update priority", "mindsk noegle", "lazy deletion pq", "increase key", "heap update"]
+complexity = "O(log n) given the index (sift-up for decrease in a min-heap, sift-down for increase); finding the item by value is O(n) unless you keep a position map"
+notes      = "std::priority_queue has no decrease-key: push a new (smaller) entry and ignore stale ones when popped (lazy deletion), heap size grows up to O(E)."
+pseudo = '''
+function decreaseKey(A, i, newValue):      # min-heap, newValue <= A[i]
+    if newValue > A[i]:
+        error "new key is larger"
+    A[i] = newValue
+    siftUp(A, i)
+
+function changeKey(A, i, newValue, n):     # either direction
+    old = A[i]
+    A[i] = newValue
+    if newValue < old: siftUp(A, i)
+    else: siftDown(A, i, n)
+
+# keep pos[item] = index in A, update it on every swap, to find items in O(1)
+'''
+
+[[snippet]]
+id         = "d-ary-heap-note"
+title      = "d-ary heap (note)"
+topic      = "heap"
+aliases    = ["d-ary heap", "d-aer hob", "ternary heap", "4-ary heap", "d-heap", "wider heap", "d-ary"]
+complexity = "height log_d n; insert/siftUp O(log_d n); extractMin/siftDown O(d * log_d n)"
+notes      = "Wide heaps favour many insert/decrease-key operations (Prim/Dijkstra on dense graphs: choose d ~ m/n) and are more cache-friendly. d = 2 is the binary heap."
+pseudo = '''
+# 0-based d-ary heap
+parent(i)   = (i - 1) div d
+child(i, c) = d * i + c + 1          # c = 0 .. d-1
+# siftDown: compare the node with all d children (d comparisons per level)
+# siftUp:   one comparison per level
+# Dijkstra with d-ary heap: O(E log_d V + V * d * log_d V), best at d = max(2, E/V)
+'''
+
+[[snippet]]
+id         = "heap-vs-array-costs"
+title      = "Heap vs sorted array vs unsorted array (note)"
+topic      = "heap"
+aliases    = ["heap vs array", "heap versus sorted array", "which priority queue implementation", "pq comparison", "heap sammenligning", "sorted vs unsorted", "choose data structure for min"]
+complexity = "see table"
+notes      = "Heap = balanced compromise: both insert and extractMin O(log n). Use unsorted for many inserts + few extracts, sorted for the reverse. A heap does NOT support efficient search or ordered iteration (O(n))."
+pseudo = '''
+#                 insert     findMin   extractMin   search(x)   build n items
+# unsorted array  O(1)       O(n)      O(n)         O(n)        O(n)
+# sorted array    O(n)       O(1)      O(1) or O(n) O(log n)    O(n log n)
+#                                      (O(1) if min is at the end, else shift)
+# binary heap     O(log n)   O(1)      O(log n)     O(n)        O(n)
+#
+# n inserts + n extractMin:
+#   unsorted O(n^2)   sorted O(n^2)   heap O(n log n)  (= heapsort)
+'''
+
+[[snippet]]
+id         = "heap-top-k"
+title      = "k largest elements using a heap"
+topic      = "heap"
+aliases    = ["top k", "k largest", "k stoerste", "k største", "kth largest", "k smallest elements", "keep k best", "streaming top k"]
+complexity = "O(n log k) time, O(k) space; vs sorting O(n log n)"
+notes      = "Keep a MIN-heap of size k: the root is the smallest of the current top k, replace it if a new element is bigger. For k smallest use a max-heap. For n < k just returns everything."
+pseudo = '''
+function kLargest(A, k):
+    H = empty min-heap
+    for x in A:
+        if size(H) < k:
+            H.insert(x)
+        else if x > H.peek():
+            H.extractMin()
+            H.insert(x)
+    return H            # contains the k largest, unordered
+'''
+cpp = '''
+std::vector<int> kLargest(const std::vector<int>& a, int k) {
+    std::priority_queue<int, std::vector<int>, std::greater<int>> h;
+    for (int x : a) {
+        if ((int)h.size() < k) h.push(x);
+        else if (!h.empty() && x > h.top()) { h.pop(); h.push(x); }
+    }
+    std::vector<int> res;
+    while (!h.empty()) { res.push_back(h.top()); h.pop(); }
+    return res;            // ascending order
+}
+'''
