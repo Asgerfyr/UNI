@@ -8,24 +8,30 @@ aliases    = ["KMP", "knuth morris pratt", "prefix function", "failure function"
 complexity = "O(m) time, O(m) space (m = pattern length); amortised: k only decreases as often as it increased"
 notes      = "pi[i] = length of the longest proper prefix of P[0..i-1] that is also a suffix of it; pi[0] = -1 (exam 2024 convention, array has m+1 entries). Exam 2024: P = abaa gives pi = -1, 0, 0, 1, 1. Many books use lps[i] without the -1 shift (lps[i] = pi[i+1])."
 pseudo = '''
+# KMP prefix (failure) function, exam convention with -1.
+# Input: pattern P of length m. Output: pi[0..m]; pi[i] = length of the longest proper prefix of
+# P[0..i-1] that is also a suffix of it (a "border"); pi[0] = -1 marks "nothing to fall back to".
+# Data flow: pi[i] is built from pi[i-1] by trying to extend the previous border, else shorten it.
 function computePrefix(P):               # m = length(P), pi[0..m]
-    pi[0] = -1
-    for i = 1 to m:
-        k = pi[i - 1]
-        while k != -1 and P[k] != P[i - 1]:
+    pi[0] = -1                           # base: empty prefix has no border; -1 stops the while loop
+    for i = 1 to m:                      # compute the border of P[0..i-1]
+        k = pi[i - 1]                    # border length of the previous prefix: candidate to extend
+        while k != -1 and P[k] != P[i - 1]:     # next char of the border differs from the new char
             k = pi[k]                    # fall back
-        pi[i] = k + 1
+        pi[i] = k + 1                    # border extended by the matching char (k = -1 gives 0)
     return pi
 '''
 cpp = '''
+// KMP prefix function with -1 convention. Input: pattern p (length m). Returns pi of size m + 1.
+// pi[i] = length of the longest proper prefix of p[0..i-1] that is also its suffix; pi[0] = -1.
 std::vector<int> computePrefix(const std::string& p) {
     int m = p.size();
     std::vector<int> pi(m + 1);
-    pi[0] = -1;
+    pi[0] = -1;                                              // base: sentinel, no further fallback possible
     for (int i = 1; i <= m; i++) {
-        int k = pi[i - 1];
-        while (k != -1 && p[k] != p[i - 1]) k = pi[k];
-        pi[i] = k + 1;
+        int k = pi[i - 1];                                   // border of the previous prefix, to be extended
+        while (k != -1 && p[k] != p[i - 1]) k = pi[k];       // cannot extend: fall back to a shorter border
+        pi[i] = k + 1;                                       // extend by one (k = -1 gives 0)
     }
     return pi;
 }
@@ -39,29 +45,35 @@ aliases    = ["KMP search", "knuth morris pratt search", "pattern matching", "st
 complexity = "O(n + m) time (preprocessing O(m) + scan O(n)), O(m) extra space; naive worst O(n * m)"
 notes      = "Text pointer s NEVER moves back; on mismatch the pattern pointer k falls back via pi. After a full match (k == m) fall back too, so overlapping matches are found. Returns 0-based start indices. Empty pattern: handle separately. needs: kmp-prefix. Exam 2024: show k/s steps in a table."
 pseudo = '''
+# KMP search: find all occurrences of pattern P in text T in O(n + m).
+# Input: text T (length n), pattern P (length m). Output: list of 0-based start positions of matches.
+# Data flow: s scans T left to right and never goes back; k = number of pattern chars currently matched.
+# On a mismatch k falls back via pi instead of restarting the comparison.
 function KMP(T, P):                      # n = length(T), m = length(P)
-    pi = computePrefix(P)
+    pi = computePrefix(P)                # failure table of the pattern (see kmp-prefix)
     matches = empty list
     k = 0                                # chars of P matched
-    for s = 0 to n - 1:
-        while k != -1 and (k == m or P[k] != T[s]):
-            k = pi[k]
-        k = k + 1
-        if k == m:
+    for s = 0 to n - 1:                  # s = index of the current text char
+        while k != -1 and (k == m or P[k] != T[s]):    # full match already, or mismatch
+            k = pi[k]                    # shorten the match (k == m: allows overlapping matches)
+        k = k + 1                        # T[s] matches P[k] now (or k restarted from -1 to 0)
+        if k == m:                       # whole pattern matched
             matches.append(s - m + 1)    # match ends at s
     return matches
 '''
 cpp = '''
+// KMP search. Input: text t, pattern p. Returns the 0-based start indices of all (overlapping) matches.
+// s scans t once; k = number of pattern characters matched so far; mismatches fall back through pi.
 std::vector<int> kmp(const std::string& t, const std::string& p) {
     std::vector<int> matches;
     int n = t.size(), m = p.size();
-    if (m == 0) return matches;
-    std::vector<int> pi = computePrefix(p);
-    int k = 0;
+    if (m == 0) return matches;                              // empty pattern: handled as "no matches" here
+    std::vector<int> pi = computePrefix(p);                  // needs the kmp-prefix snippet
+    int k = 0;                                               // length of the current partial match
     for (int s = 0; s < n; s++) {
-        while (k != -1 && (k == m || p[k] != t[s])) k = pi[k];
-        k++;
-        if (k == m) matches.push_back(s - m + 1);
+        while (k != -1 && (k == m || p[k] != t[s])) k = pi[k];   // fall back after a full match or mismatch
+        k++;                                                 // extend the match with t[s]
+        if (k == m) matches.push_back(s - m + 1);            // full match ends at s
     }
     return matches;
 }
@@ -75,21 +87,26 @@ aliases    = ["naive string matching", "brute force string search", "naiv streng
 complexity = "worst O((n - m + 1) * m) = O(n m) (e.g. T = aaaa...a, P = aaab); best O(n) / O(m) if first char mismatches or match at front; space O(1)"
 notes      = "Slide the pattern over the text one step at a time, compare left to right. On random text it is nearly linear; KMP/Rabin-Karp guarantee O(n + m) / expected O(n + m)."
 pseudo = '''
+# Naive string search: try every alignment of the pattern against the text.
+# Input: text T (length n), pattern P (length m). Output: reports every start index i where P occurs.
+# Data flow: i = alignment (start in T); j = number of pattern chars matched at this alignment.
 function naiveSearch(T, P):
-    for i = 0 to n - m:
-        j = 0
-        while j < m and T[i + j] == P[j]:
+    for i = 0 to n - m:                      # last alignment where P still fits inside T
+        j = 0                                # nothing matched yet at this alignment
+        while j < m and T[i + j] == P[j]:    # compare left to right, stop at first mismatch
             j = j + 1
-        if j == m: report match at i
+        if j == m: report match at i         # all m chars matched
 '''
 cpp = '''
+// Naive string search. Input: text t, pattern p. Returns all 0-based start indices of matches.
+// i = alignment of p in t; j = how many characters matched at that alignment.
 std::vector<int> naiveSearch(const std::string& t, const std::string& p) {
     std::vector<int> matches;
     int n = t.size(), m = p.size();
-    for (int i = 0; i + m <= n; i++) {
+    for (int i = 0; i + m <= n; i++) {                       // only alignments where p fits in t
         int j = 0;
-        while (j < m && t[i + j] == p[j]) j++;
-        if (j == m) matches.push_back(i);
+        while (j < m && t[i + j] == p[j]) j++;               // extend the match until mismatch or end of p
+        if (j == m) matches.push_back(i);                    // whole pattern matched at i
     }
     return matches;
 }
@@ -103,31 +120,37 @@ aliases    = ["rabin karp", "rolling hash", "rullende hash", "hash string search
 complexity = "expected O(n + m); worst O(n * m) (many hash collisions / spurious hits); space O(1)"
 notes      = "Compare hash of the pattern with the hash of each text window; on equal hashes VERIFY character by character (collisions). Rolling update: drop leading char, shift, add new char, all mod Q. Good for many patterns of equal length (2-D matching, plagiarism)."
 pseudo = '''
+# Rabin-Karp: compare a hash of the pattern with the hash of each text window, verify on equal hashes.
+# Input: text T (length n), pattern P (length m), base B, prime modulus Q. Output: reports match positions.
+# Data flow: t = hash of the window T[i..i+m-1]; moving the window one step updates t in O(1) (rolling).
 function RabinKarp(T, P):                # base B, prime modulus Q
-    h = B^(m-1) mod Q
+    h = B^(m-1) mod Q                    # weight of the leading char, needed to remove it from the hash
     p = hash(P);  t = hash(T[0..m-1])    # hash(S) = (S[0]*B^(m-1) + ... + S[m-1]) mod Q
-    for i = 0 to n - m:
+    for i = 0 to n - m:                  # i = start of the current window
         if p == t and T[i..i+m-1] == P:  # verify!
-            report match at i
-        if i < n - m:
+            report match at i            # equal hashes may be a collision, so compare the characters
+        if i < n - m:                    # a next window exists
             t = ((t - T[i] * h) * B + T[i + m]) mod Q      # keep t non-negative
+            # remove leading char T[i], shift by B, append T[i+m]
 '''
 cpp = '''
+// Rabin-Karp. Input: text t, pattern p. Returns all 0-based start indices of matches (expected O(n + m)).
+// hp = hash of p, ht = hash of the current window of t, both mod Q with base B.
 std::vector<int> rabinKarp(const std::string& t, const std::string& p) {
     std::vector<int> matches;
     int n = t.size(), m = p.size();
-    if (m == 0 || m > n) return matches;
-    const long long B = 256, Q = 1000000007LL;
+    if (m == 0 || m > n) return matches;                     // nothing to search for / pattern too long
+    const long long B = 256, Q = 1000000007LL;               // base = alphabet size, Q = large prime
     long long h = 1, hp = 0, ht = 0;
     for (int i = 0; i < m - 1; i++) h = h * B % Q;             // B^(m-1)
-    for (int i = 0; i < m; i++) {
+    for (int i = 0; i < m; i++) {                            // hash of p and of the first window t[0..m-1]
         hp = (hp * B + (unsigned char)p[i]) % Q;
         ht = (ht * B + (unsigned char)t[i]) % Q;
     }
-    for (int i = 0; i + m <= n; i++) {
-        if (hp == ht && t.compare(i, m, p) == 0) matches.push_back(i);
-        if (i + m < n)
-            ht = ((ht - (unsigned char)t[i] * h % Q + Q) * B + (unsigned char)t[i + m]) % Q;
+    for (int i = 0; i + m <= n; i++) {                       // i = window start
+        if (hp == ht && t.compare(i, m, p) == 0) matches.push_back(i);   // equal hashes: verify (collisions)
+        if (i + m < n)                                       // roll the window one char to the right
+            ht = ((ht - (unsigned char)t[i] * h % Q + Q) * B + (unsigned char)t[i + m]) % Q;   // drop t[i], add t[i+m]; +Q keeps it non-negative
     }
     return matches;
 }
@@ -200,12 +223,14 @@ aliases    = ["amortized", "amortiseret", "amortiseret analyse", "dynamic array"
 complexity = "push_back: worst O(n) (one resize), amortised O(1); n pushes total O(n)"
 notes      = "Amortised = average cost per operation over a WORST-CASE sequence (no randomness, no probability). Doubling: copies happen at sizes 1, 2, 4, ..., so total copies < 2n. Growing by a constant (+10) gives O(n) amortised per push (total O(n^2)). Also: union-find, hash table rehash, queue from two stacks."
 pseudo = '''
+# Dynamic array push_back: append x; when the array is full, double its capacity first.
+# Input: value x. Side effect: arr / size / capacity updated. One push is O(n) worst case but O(1) amortised.
 function push_back(x):
-    if size == capacity:
+    if size == capacity:                          # array full: resize needed (rare)
         newArr = new array of 2 * capacity       # O(size) copy
-        copy all elements to newArr
-        arr = newArr;  capacity = 2 * capacity
-    arr[size] = x
+        copy all elements to newArr              # costs size steps; paid for by earlier cheap pushes
+        arr = newArr;  capacity = 2 * capacity   # doubling makes the next resize twice as far away
+    arr[size] = x                                # normal push: O(1) write
     size = size + 1
 
 Aggregate: n pushes cost  n  +  (1 + 2 + 4 + ... + n/2)  <  n + n  =  2n   =>   2n / n = O(1) amortised.

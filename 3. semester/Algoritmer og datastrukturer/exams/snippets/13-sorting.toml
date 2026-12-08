@@ -8,29 +8,35 @@ aliases    = ["boblesortering", "bubble sort", "bubblesort", "sinking sort", "sw
 complexity = "best O(n) (already sorted, with swapped flag), avg O(n^2), worst O(n^2); space O(1); stable"
 notes      = "After pass i the i largest are in place, so inner loop shrinks. Without the swapped flag best case is also O(n^2). Up to O(n^2) swaps."
 pseudo = '''
+# Bubble sort with early exit.  Input: array A.  Sorts A ascending IN PLACE; returns nothing.
+# Data flow: each pass bubbles the largest unsorted element to the end by swapping neighbours.
+# Invariant: after pass i, A[n-i-1..n-1] holds the i+1 largest elements in final place.
 function bubbleSort(A):
     n = length(A)
-    for i = 0 to n - 2:
-        swapped = false
-        for j = 0 to n - 2 - i:
-            if A[j] > A[j + 1]:
+    for i = 0 to n - 2:               # at most n-1 passes
+        swapped = false               # did this pass change anything?
+        for j = 0 to n - 2 - i:       # compare pairs in the unsorted part only
+            if A[j] > A[j + 1]:       # neighbours out of order (strict > keeps it stable)
                 swap(A[j], A[j + 1])
                 swapped = true
-        if not swapped:
+        if not swapped:               # no swap => already sorted, stop early (best case O(n))
             break
 '''
 cpp = '''
+// Bubble sort with early exit.  Input: vector a.  Sorts a ascending in place; returns nothing.
+// Data flow: each pass bubbles the largest unsorted element to the end by swapping neighbours.
+// Invariant: after pass i, a[n-i-1..n-1] holds the i+1 largest elements in final place.
 void bubbleSort(std::vector<int>& a) {
     int n = a.size();
-    for (int i = 0; i < n - 1; i++) {
-        bool swapped = false;
-        for (int j = 0; j < n - 1 - i; j++) {
-            if (a[j] > a[j + 1]) {
+    for (int i = 0; i < n - 1; i++) {           // at most n-1 passes
+        bool swapped = false;                   // did this pass change anything?
+        for (int j = 0; j < n - 1 - i; j++) {   // unsorted part only
+            if (a[j] > a[j + 1]) {              // out of order (strict > keeps it stable)
                 std::swap(a[j], a[j + 1]);
                 swapped = true;
             }
         }
-        if (!swapped) break;
+        if (!swapped) break;                    // no swaps => sorted, stop early
     }
 }
 '''
@@ -43,23 +49,29 @@ aliases    = ["udvalgssortering", "selection sort", "selectionsort", "find minim
 complexity = "best/avg/worst O(n^2) comparisons, exactly n-1 swaps O(n); space O(1); not stable"
 notes      = "Always n(n-1)/2 comparisons, no early exit. Few writes: good when writes are expensive. Swap over distance breaks stability."
 pseudo = '''
+# Selection sort.  Input: array A.  Sorts A ascending IN PLACE; returns nothing.
+# Data flow: repeatedly find the minimum of the unsorted suffix and swap it to the front.
+# Invariant: A[0..i-1] holds the i smallest elements, sorted, in final place.
 function selectionSort(A):
     n = length(A)
-    for i = 0 to n - 2:
-        m = i
-        for j = i + 1 to n - 1:
+    for i = 0 to n - 2:               # position i receives the next smallest element
+        m = i                         # m = index of the smallest seen so far in A[i..]
+        for j = i + 1 to n - 1:       # scan the rest of the unsorted part
             if A[j] < A[m]:
-                m = j
-        swap(A[i], A[m])
+                m = j                 # new minimum found
+        swap(A[i], A[m])              # place it at i (at most one swap per pass)
 '''
 cpp = '''
+// Selection sort.  Input: vector a.  Sorts a ascending in place; returns nothing.
+// Data flow: repeatedly find the minimum of the unsorted suffix and swap it to the front.
+// Invariant: a[0..i-1] holds the i smallest elements, sorted, in final place.
 void selectionSort(std::vector<int>& a) {
     int n = a.size();
-    for (int i = 0; i < n - 1; i++) {
-        int m = i;
-        for (int j = i + 1; j < n; j++)
-            if (a[j] < a[m]) m = j;
-        std::swap(a[i], a[m]);
+    for (int i = 0; i < n - 1; i++) {           // position i receives the next smallest
+        int m = i;                              // index of the smallest seen so far in a[i..]
+        for (int j = i + 1; j < n; j++)         // scan the rest of the unsorted part
+            if (a[j] < a[m]) m = j;             // new minimum found
+        std::swap(a[i], a[m]);                  // place it at i (one swap per pass)
     }
 }
 '''
@@ -72,25 +84,31 @@ aliases    = ["indsaetningssortering", "insertion sort", "insertionsort", "card 
 complexity = "best O(n) (sorted), avg O(n^2), worst O(n^2) (reverse sorted); space O(1); stable; O(n + inversions)"
 notes      = "Best for small or nearly sorted arrays (used inside hybrid sorts, e.g. cutoff ~16). Use > (not >=) to keep it stable. j must be signed (can reach -1)."
 pseudo = '''
+# Insertion sort.  Input: array A.  Sorts A ascending IN PLACE; returns nothing.
+# Data flow: grows a sorted prefix; each new element is shifted left into its place.
+# Invariant: at the start of iteration i, A[0..i-1] is sorted.
 function insertionSort(A):
-    for i = 1 to length(A) - 1:
-        key = A[i]
-        j = i - 1
-        while j >= 0 and A[j] > key:
+    for i = 1 to length(A) - 1:       # A[0] alone is sorted, so start at 1
+        key = A[i]                    # element to insert into the sorted prefix
+        j = i - 1                     # j scans the prefix from right to left
+        while j >= 0 and A[j] > key:  # shift bigger elements one step right (> keeps stable)
             A[j + 1] = A[j]
             j = j - 1
-        A[j + 1] = key
+        A[j + 1] = key                # j + 1 is the gap where key belongs
 '''
 cpp = '''
+// Insertion sort.  Input: vector a.  Sorts a ascending in place; returns nothing.
+// Data flow: grows a sorted prefix; each new element is shifted left into its place.
+// Invariant: at the start of iteration i, a[0..i-1] is sorted.
 void insertionSort(std::vector<int>& a) {
-    for (int i = 1; i < (int)a.size(); i++) {
-        int key = a[i];
-        int j = i - 1;
-        while (j >= 0 && a[j] > key) {
+    for (int i = 1; i < (int)a.size(); i++) {   // a[0] alone is sorted, so start at 1
+        int key = a[i];                         // element to insert into the sorted prefix
+        int j = i - 1;                          // signed: can reach -1
+        while (j >= 0 && a[j] > key) {          // shift bigger elements right (> keeps stable)
             a[j + 1] = a[j];
             j--;
         }
-        a[j + 1] = key;
+        a[j + 1] = key;                         // j + 1 is the gap where key belongs
     }
 }
 '''
@@ -103,31 +121,37 @@ aliases    = ["shellsort", "shell sort", "diminishing increment", "gap insertion
 complexity = "gap n/2, n/4, ..., 1: worst O(n^2); better gap sequences (Knuth 3k+1) O(n^1.5), Sedgewick O(n^(4/3)); space O(1); not stable"
 notes      = "Gapped insertion sort; the last pass (gap 1) is plain insertion sort on an almost-sorted array."
 pseudo = '''
+# Shell sort (gaps n/2, n/4, ..., 1).  Input: array A.  Sorts A ascending IN PLACE.
+# Data flow: gapped insertion sort; after a pass with gap g, every g-th element chain is
+# sorted.  Large gaps move far-off elements quickly; the final gap 1 pass is plain insertion sort.
 function shellSort(A):
     n = length(A)
-    gap = n div 2
+    gap = n div 2                     # first distance between compared elements
     while gap > 0:
-        for i = gap to n - 1:
-            tmp = A[i]
+        for i = gap to n - 1:         # insertion sort on the chains i, i-gap, i-2*gap, ...
+            tmp = A[i]                # element to insert
             j = i
-            while j >= gap and A[j - gap] > tmp:
+            while j >= gap and A[j - gap] > tmp:   # shift bigger chain elements gap steps right
                 A[j] = A[j - gap]
                 j = j - gap
-            A[j] = tmp
-        gap = gap div 2
+            A[j] = tmp                # tmp's place in its chain
+        gap = gap div 2               # shrink the gap; ends after gap = 1
 '''
 cpp = '''
+// Shell sort (gaps n/2, n/4, ..., 1).  Input: vector a.  Sorts a ascending in place.
+// Data flow: gapped insertion sort; after a pass with gap g, every g-th element chain is
+// sorted.  The final pass (gap 1) is plain insertion sort on an almost sorted array.
 void shellSort(std::vector<int>& a) {
     int n = a.size();
-    for (int gap = n / 2; gap > 0; gap /= 2) {
-        for (int i = gap; i < n; i++) {
-            int tmp = a[i];
+    for (int gap = n / 2; gap > 0; gap /= 2) {  // distance between compared elements
+        for (int i = gap; i < n; i++) {         // insertion sort on chains i, i-gap, ...
+            int tmp = a[i];                     // element to insert
             int j = i;
-            while (j >= gap && a[j - gap] > tmp) {
+            while (j >= gap && a[j - gap] > tmp) {   // shift bigger chain elements right
                 a[j] = a[j - gap];
                 j -= gap;
             }
-            a[j] = tmp;
+            a[j] = tmp;                         // tmp's place in its chain
         }
     }
 }
@@ -141,21 +165,27 @@ aliases    = ["fletningssortering", "flettesortering", "mergesort", "merge sort"
 complexity = "best/avg/worst O(n log n); extra space O(n); stable; T(n) = 2T(n/2) + O(n)"
 notes      = "needs: merge. Range [lo, hi] inclusive. Always splits in the middle so depth log n. Good for linked lists and external sorting."
 pseudo = '''
+# Merge sort on the inclusive range A[lo..hi].  Call mergeSort(A, 0, length(A) - 1).
+# Sorts A ascending IN PLACE (merge uses a temporary copy); returns nothing.
+# Data flow: split in halves, sort each recursively, merge the two sorted halves.
 function mergeSort(A, lo, hi):
-    if lo >= hi:
+    if lo >= hi:                      # base case: 0 or 1 element is already sorted
         return
-    mid = (lo + hi) div 2
-    mergeSort(A, lo, mid)
-    mergeSort(A, mid + 1, hi)
-    merge(A, lo, mid, hi)
+    mid = (lo + hi) div 2             # split point; halves are A[lo..mid] and A[mid+1..hi]
+    mergeSort(A, lo, mid)             # trust: left half is now sorted
+    mergeSort(A, mid + 1, hi)         # trust: right half is now sorted
+    merge(A, lo, mid, hi)             # combine: O(n) merge of the two sorted halves (needs merge)
 '''
 cpp = '''
+// Merge sort on the inclusive range a[lo..hi].  Call mergeSort(a, 0, a.size() - 1).
+// Sorts a ascending in place (merge uses temporary copies); returns nothing.
+// Data flow: split in halves, sort each recursively, merge the two sorted halves.
 void mergeSort(std::vector<int>& a, int lo, int hi) {
-    if (lo >= hi) return;
-    int mid = lo + (hi - lo) / 2;
-    mergeSort(a, lo, mid);
-    mergeSort(a, mid + 1, hi);
-    merge(a, lo, mid, hi);
+    if (lo >= hi) return;                       // base case: 0 or 1 element is sorted
+    int mid = lo + (hi - lo) / 2;               // split point (avoids overflow of lo + hi)
+    mergeSort(a, lo, mid);                      // trust: left half now sorted
+    mergeSort(a, mid + 1, hi);                  // trust: right half now sorted
+    merge(a, lo, mid, hi);                      // O(n) merge of the two sorted halves
 }
 '''
 
@@ -167,39 +197,45 @@ aliases    = ["merge", "flet", "merge step", "merge sorted arrays", "combine sor
 complexity = "O(n) time (n = hi - lo + 1), O(n) extra space"
 notes      = "Takes A[lo..mid] and A[mid+1..hi], both sorted. Use <= when comparing so equal keys keep left-first order (stability). Copy leftovers afterwards."
 pseudo = '''
+# Merges the sorted ranges A[lo..mid] and A[mid+1..hi] into one sorted range A[lo..hi].
+# Inputs: array A and indices lo <= mid <= hi.  Modifies A in place; returns nothing.
+# Data flow: copy both halves, then repeatedly write the smaller front element back into A.
 function merge(A, lo, mid, hi):
-    L = copy of A[lo .. mid]
-    R = copy of A[mid + 1 .. hi]
-    i = 0
-    j = 0
-    k = lo
-    while i < length(L) and j < length(R):
-        if L[i] <= R[j]:
+    L = copy of A[lo .. mid]          # left half (sorted)
+    R = copy of A[mid + 1 .. hi]      # right half (sorted)
+    i = 0                             # next unused element of L
+    j = 0                             # next unused element of R
+    k = lo                            # next slot to write in A
+    while i < length(L) and j < length(R):   # both halves still have elements
+        if L[i] <= R[j]:              # <= (not <) takes the left one on ties: stable
             A[k] = L[i]
             i = i + 1
         else:
             A[k] = R[j]
             j = j + 1
-        k = k + 1
-    while i < length(L):
+        k = k + 1                     # one more slot of A is final
+    while i < length(L):              # right half is used up: copy the rest of L
         A[k] = L[i]
         i = i + 1
         k = k + 1
-    while j < length(R):
+    while j < length(R):              # left half is used up: copy the rest of R
         A[k] = R[j]
         j = j + 1
         k = k + 1
 '''
 cpp = '''
+// Merges the sorted ranges a[lo..mid] and a[mid+1..hi] into one sorted range a[lo..hi].
+// Inputs: vector a, indices lo <= mid <= hi.  Modifies a in place; returns nothing.
+// Data flow: copy both halves, then repeatedly write the smaller front element back into a.
 void merge(std::vector<int>& a, int lo, int mid, int hi) {
-    std::vector<int> L(a.begin() + lo, a.begin() + mid + 1);
-    std::vector<int> R(a.begin() + mid + 1, a.begin() + hi + 1);
-    size_t i = 0, j = 0;
-    int k = lo;
-    while (i < L.size() && j < R.size())
-        a[k++] = (L[i] <= R[j]) ? L[i++] : R[j++];
-    while (i < L.size()) a[k++] = L[i++];
-    while (j < R.size()) a[k++] = R[j++];
+    std::vector<int> L(a.begin() + lo, a.begin() + mid + 1);       // left half copy (sorted)
+    std::vector<int> R(a.begin() + mid + 1, a.begin() + hi + 1);   // right half copy (sorted)
+    size_t i = 0, j = 0;                        // next unused element of L and of R
+    int k = lo;                                 // next slot to write in a
+    while (i < L.size() && j < R.size())        // both halves still have elements
+        a[k++] = (L[i] <= R[j]) ? L[i++] : R[j++];   // take smaller; <= keeps ties stable
+    while (i < L.size()) a[k++] = L[i++];       // right used up: copy rest of L
+    while (j < R.size()) a[k++] = R[j++];       // left used up: copy rest of R
 }
 '''
 
@@ -211,18 +247,24 @@ aliases    = ["hurtigsortering", "quick sort", "quicksort", "qsort", "partition 
 complexity = "best O(n log n), avg O(n log n), worst O(n^2) (sorted input with first/last pivot); extra space O(log n) average stack (O(n) worst); not stable"
 notes      = "needs: partition-lomuto. Recurse on the smaller side first (or loop on the larger) to bound stack at O(log n). Many duplicates: Lomuto degrades, use 3-way partition."
 pseudo = '''
+# Quicksort on the inclusive range A[lo..hi].  Call quicksort(A, 0, length(A) - 1).
+# Sorts A ascending IN PLACE; returns nothing.  Needs partition (Lomuto).
+# Data flow: partition puts the pivot in its final place p, then sort both sides recursively.
 function quicksort(A, lo, hi):
-    if lo < hi:
-        p = partition(A, lo, hi)
-        quicksort(A, lo, p - 1)
-        quicksort(A, p + 1, hi)
+    if lo < hi:                       # base case otherwise: 0 or 1 element is sorted
+        p = partition(A, lo, hi)      # returns pivot's final index; left <= pivot < right
+        quicksort(A, lo, p - 1)       # trust: sorts the part left of the pivot
+        quicksort(A, p + 1, hi)       # trust: sorts the part right of the pivot (A[p] stays)
 '''
 cpp = '''
+// Quicksort on the inclusive range a[lo..hi].  Call quicksort(a, 0, a.size() - 1).
+// Sorts a ascending in place; returns nothing.  Needs partition (Lomuto).
+// Data flow: partition puts the pivot in its final place p, then sort both sides recursively.
 void quicksort(std::vector<int>& a, int lo, int hi) {
-    if (lo >= hi) return;
-    int p = partition(a, lo, hi);
-    quicksort(a, lo, p - 1);
-    quicksort(a, p + 1, hi);
+    if (lo >= hi) return;                       // base case: 0 or 1 element is sorted
+    int p = partition(a, lo, hi);               // pivot's final index; left <= pivot < right
+    quicksort(a, lo, p - 1);                    // trust: sorts left of the pivot
+    quicksort(a, p + 1, hi);                    // trust: sorts right of the pivot (a[p] is done)
 }
 '''
 
@@ -234,28 +276,36 @@ aliases    = ["partition", "lomuto", "lomuto partition", "partitionering", "pivo
 complexity = "O(n) time (n = hi - lo + 1), O(1) space"
 notes      = "Invariant: A[lo..i] <= pivot, A[i+1..j-1] > pivot. Pivot ends at its final sorted position p; returns p. Choose another pivot by swapping it to A[hi] first."
 pseudo = '''
+# Lomuto partition of A[lo..hi] around pivot = A[hi].  Modifies A in place.
+# Returns p, the pivot's final index: A[lo..p-1] <= pivot, A[p] = pivot, A[p+1..hi] > pivot.
+# Data flow: j scans left to right; small elements are swapped into the growing left zone.
+# Invariant: A[lo..i] holds elements <= pivot, A[i+1..j-1] holds elements > pivot.
 function partition(A, lo, hi):
-    pivot = A[hi]
-    i = lo - 1
-    for j = lo to hi - 1:
+    pivot = A[hi]                     # pivot value = last element
+    i = lo - 1                        # end of the "<= pivot" zone (empty at first)
+    for j = lo to hi - 1:             # j = next element to classify
         if A[j] <= pivot:
-            i = i + 1
-            swap(A[i], A[j])
-    swap(A[i + 1], A[hi])
-    return i + 1
+            i = i + 1                 # extend the small zone by one slot
+            swap(A[i], A[j])          # move A[j] into it (the displaced big one goes to j)
+    swap(A[i + 1], A[hi])             # put the pivot just after the small zone
+    return i + 1                      # pivot's final index
 '''
 cpp = '''
+// Lomuto partition of a[lo..hi] around pivot = a[hi].  Modifies a in place.
+// Returns p, the pivot's final index: a[lo..p-1] <= pivot, a[p] = pivot, a[p+1..hi] > pivot.
+// Data flow: j scans left to right; small elements are swapped into the growing left zone.
+// Invariant: a[lo..i] holds elements <= pivot, a[i+1..j-1] holds elements > pivot.
 int partition(std::vector<int>& a, int lo, int hi) {
-    int pivot = a[hi];
-    int i = lo - 1;
-    for (int j = lo; j < hi; j++) {
+    int pivot = a[hi];                          // pivot value = last element
+    int i = lo - 1;                             // end of the "<= pivot" zone (empty at first)
+    for (int j = lo; j < hi; j++) {             // j = next element to classify
         if (a[j] <= pivot) {
-            i++;
-            std::swap(a[i], a[j]);
+            i++;                                // extend the small zone by one slot
+            std::swap(a[i], a[j]);              // move a[j] into it
         }
     }
-    std::swap(a[i + 1], a[hi]);
-    return i + 1;
+    std::swap(a[i + 1], a[hi]);                 // pivot goes just after the small zone
+    return i + 1;                               // pivot's final index
 }
 '''
 
@@ -267,44 +317,53 @@ aliases    = ["hoare partition", "hoare", "two pointer partition", "hoare quicks
 complexity = "same as quicksort: avg O(n log n), worst O(n^2); about 3x fewer swaps than Lomuto; not stable"
 notes      = "Pivot = A[lo]. Returned j is NOT the pivot's final place: recurse on [lo, j] and [j+1, hi] (not j-1/j+1). Using A[hi] as pivot with this code can loop forever."
 pseudo = '''
+# Hoare partition of A[lo..hi] around pivot = A[lo].  Modifies A in place.
+# Returns j such that every element of A[lo..j] <= pivot <= every element of A[j+1..hi].
+# j is NOT the pivot's final index.  Data flow: i moves right, j moves left, swap
+# out-of-place pairs until the pointers cross.
 function partitionHoare(A, lo, hi):
-    pivot = A[lo]
-    i = lo - 1
-    j = hi + 1
+    pivot = A[lo]                     # pivot value = first element
+    i = lo - 1                        # left pointer, starts just outside the range
+    j = hi + 1                        # right pointer, starts just outside the range
     while true:
-        i = i + 1
+        i = i + 1                     # advance to an element >= pivot (belongs on the right)
         while A[i] < pivot:
             i = i + 1
-        j = j - 1
+        j = j - 1                     # retreat to an element <= pivot (belongs on the left)
         while A[j] > pivot:
             j = j - 1
-        if i >= j:
+        if i >= j:                    # pointers met or crossed: partition is done
             return j
-        swap(A[i], A[j])
+        swap(A[i], A[j])              # both out of place: swap them, then continue inward
 
+# Quicksort using Hoare partition.  Sorts A[lo..hi] in place; returns nothing.
 function quicksortHoare(A, lo, hi):
-    if lo < hi:
-        p = partitionHoare(A, lo, hi)
-        quicksortHoare(A, lo, p)
-        quicksortHoare(A, p + 1, hi)
+    if lo < hi:                       # base case otherwise: 0 or 1 element
+        p = partitionHoare(A, lo, hi) # split point: left part A[lo..p], right part A[p+1..hi]
+        quicksortHoare(A, lo, p)      # trust: sorts left part (p is INCLUDED, not p - 1)
+        quicksortHoare(A, p + 1, hi)  # trust: sorts right part
 '''
 cpp = '''
+// Hoare partition of a[lo..hi] around pivot = a[lo].  Modifies a in place.
+// Returns j such that every element of a[lo..j] <= pivot <= every element of a[j+1..hi].
+// j is NOT the pivot's final index.  i moves right, j moves left, out-of-place pairs swap.
 int partitionHoare(std::vector<int>& a, int lo, int hi) {
-    int pivot = a[lo];
-    int i = lo - 1, j = hi + 1;
+    int pivot = a[lo];                          // pivot value = first element
+    int i = lo - 1, j = hi + 1;                 // pointers start just outside the range
     while (true) {
-        do { i++; } while (a[i] < pivot);
-        do { j--; } while (a[j] > pivot);
-        if (i >= j) return j;
-        std::swap(a[i], a[j]);
+        do { i++; } while (a[i] < pivot);       // stop at an element >= pivot
+        do { j--; } while (a[j] > pivot);       // stop at an element <= pivot
+        if (i >= j) return j;                   // pointers met or crossed: done
+        std::swap(a[i], a[j]);                  // both out of place: swap, continue inward
     }
 }
 
+// Quicksort using Hoare partition.  Sorts a[lo..hi] in place; returns nothing.
 void quicksortHoare(std::vector<int>& a, int lo, int hi) {
-    if (lo >= hi) return;
-    int p = partitionHoare(a, lo, hi);
-    quicksortHoare(a, lo, p);
-    quicksortHoare(a, p + 1, hi);
+    if (lo >= hi) return;                       // base case: 0 or 1 element
+    int p = partitionHoare(a, lo, hi);          // split point: [lo..p] and [p+1..hi]
+    quicksortHoare(a, lo, p);                   // trust: sorts left part (includes p)
+    quicksortHoare(a, p + 1, hi);               // trust: sorts right part
 }
 '''
 
@@ -316,30 +375,38 @@ aliases    = ["pivot", "pivotvalg", "median of three", "median-of-three", "rando
 complexity = "O(1) extra per partition; makes sorted/reverse input O(n log n); worst case still O(n^2) in theory"
 notes      = "First/last pivot: O(n^2) on sorted input. Random pivot: expected O(n log n) for every input. Call before partition-lomuto: it leaves the median in A[hi]."
 pseudo = '''
+# Pivot helpers: move a good pivot to A[hi] so Lomuto partition (pivot = A[hi]) can use it.
+# Input: array A, range lo..hi.  Modify A in place by swaps; return nothing.
+# medianOfThreeToEnd: median of A[lo], A[mid], A[hi] ends up in A[hi]; avoids O(n^2) on sorted input.
 function medianOfThreeToEnd(A, lo, hi):
     mid = (lo + hi) div 2
-    if A[mid] < A[lo]: swap(A[mid], A[lo])
+    if A[mid] < A[lo]: swap(A[mid], A[lo])      # order the three values by three compare-swaps
     if A[hi] < A[lo]:  swap(A[hi], A[lo])
     if A[hi] < A[mid]: swap(A[hi], A[mid])
     # now A[lo] <= A[mid] <= A[hi]
     swap(A[mid], A[hi])               # median becomes the Lomuto pivot
 
+# randomPivotToEnd: random element moves to A[hi]; expected O(n log n) for every input.
 function randomPivotToEnd(A, lo, hi):
-    r = random integer in [lo, hi]
-    swap(A[r], A[hi])
+    r = random integer in [lo, hi]    # uniformly random index of the new pivot
+    swap(A[r], A[hi])                 # Lomuto partition now uses it
 '''
 cpp = '''
+// Pivot helpers: move a good pivot to a[hi] so Lomuto partition (pivot = a[hi]) can use it.
+// Input: vector a, range lo..hi.  Modify a in place by swaps; return nothing.
+// medianOfThreeToEnd: median of a[lo], a[mid], a[hi] ends up in a[hi]; avoids O(n^2) on sorted input.
 void medianOfThreeToEnd(std::vector<int>& a, int lo, int hi) {
     int mid = lo + (hi - lo) / 2;
-    if (a[mid] < a[lo]) std::swap(a[mid], a[lo]);
-    if (a[hi] < a[lo]) std::swap(a[hi], a[lo]);
-    if (a[hi] < a[mid]) std::swap(a[hi], a[mid]);
-    std::swap(a[mid], a[hi]);
+    if (a[mid] < a[lo]) std::swap(a[mid], a[lo]);     // order the three values by three
+    if (a[hi] < a[lo]) std::swap(a[hi], a[lo]);       // compare-swaps: afterwards
+    if (a[hi] < a[mid]) std::swap(a[hi], a[mid]);     // a[lo] <= a[mid] <= a[hi]
+    std::swap(a[mid], a[hi]);                   // median becomes the Lomuto pivot
 }
 
+// randomPivotToEnd: random element moves to a[hi]; expected O(n log n) for every input.
 void randomPivotToEnd(std::vector<int>& a, int lo, int hi) {
-    int r = lo + rand() % (hi - lo + 1);
-    std::swap(a[r], a[hi]);
+    int r = lo + rand() % (hi - lo + 1);        // random index in [lo, hi]
+    std::swap(a[r], a[hi]);                     // Lomuto partition now uses it
 }
 '''
 
@@ -351,28 +418,36 @@ aliases    = ["selection problem", "kth smallest", "k-te mindste", "median findi
 complexity = "avg O(n), worst O(n^2); space O(1) iterative; T(n) = T(n/2) + O(n) on average"
 notes      = "k is 0-based (k = 0 is the minimum). Only recurses into the side containing index k. needs: partition-lomuto. Median = k = n/2."
 pseudo = '''
+# Quickselect: finds the k-th smallest element (k is 0-based: k = 0 is the minimum).
+# Inputs: array A (reordered in place by partition), k in 0..length(A)-1.  Returns the value.
+# Data flow: partition, then keep only the side that contains index k; the other is discarded.
+# Invariant: the k-th smallest always lies inside A[lo..hi].  Needs partition.
 function quickselect(A, k):
-    lo = 0
+    lo = 0                            # current search window is A[lo..hi]
     hi = length(A) - 1
     while lo <= hi:
-        p = partition(A, lo, hi)
-        if p == k:
+        p = partition(A, lo, hi)      # pivot is now at its final sorted index p
+        if p == k:                    # pivot is exactly the k-th smallest
             return A[p]
         else if k < p:
-            hi = p - 1
+            hi = p - 1                # answer is left of the pivot
         else:
-            lo = p + 1
-    error "k out of range"
+            lo = p + 1                # answer is right of the pivot
+    error "k out of range"            # window became empty: k was invalid
 '''
 cpp = '''
+// Quickselect: finds the k-th smallest element (k is 0-based: k = 0 is the minimum).
+// Inputs: vector a (taken BY VALUE, because partition reorders it), k in 0..a.size()-1.
+// Returns the value; throws std::out_of_range if k is invalid.
+// Data flow: partition, then keep only the side containing index k.  Needs partition.
 int quickselect(std::vector<int> a, int k) {   // copy: partition reorders
-    int lo = 0, hi = (int)a.size() - 1;
+    int lo = 0, hi = (int)a.size() - 1;         // search window a[lo..hi] always contains index k
     while (lo <= hi) {
-        int p = partition(a, lo, hi);
-        if (p == k) return a[p];
-        if (k < p) hi = p - 1; else lo = p + 1;
+        int p = partition(a, lo, hi);           // pivot now at its final sorted index p
+        if (p == k) return a[p];                // pivot is the k-th smallest
+        if (k < p) hi = p - 1; else lo = p + 1; // continue in the side that holds k
     }
-    throw std::out_of_range("k");
+    throw std::out_of_range("k");               // window became empty: k was invalid
 }
 '''
 
@@ -384,43 +459,53 @@ aliases    = ["heap sort", "heapsort", "hobsortering", "sort with heap", "heap-s
 complexity = "best/avg/worst O(n log n) (build O(n) + n extractions O(log n)); space O(1); not stable"
 notes      = "Uses a MAX-heap to sort ascending in place: swap root with last of heap, shrink heap, sift down. See heap-sift-down / heap-build-heap (0-based). Poor cache behaviour, so slower than quicksort in practice."
 pseudo = '''
+# Heapsort.  Input: array A.  Sorts A ascending IN PLACE; returns nothing.  Uses a MAX-heap.
+# Data flow: build a max-heap, then repeatedly swap the maximum (root) to the end of the heap
+# and shrink the heap.  Invariant: A[end..n-1] holds the largest elements in final order.
 function heapSort(A):
     n = length(A)
-    for i = n div 2 - 1 down to 0:            # build max-heap
-        siftDown(A, i, n)
-    for end = n - 1 down to 1:
-        swap(A[0], A[end])
-        siftDown(A, 0, end)                   # heap = A[0 .. end-1]
+    for i = n div 2 - 1 down to 0:            # build max-heap: sift down every internal node
+        siftDown(A, i, n)                     # (bottom-up, O(n); leaves are already heaps)
+    for end = n - 1 down to 1:                # end = last index of the current heap
+        swap(A[0], A[end])                    # maximum goes to its final place
+        siftDown(A, 0, end)                   # heap = A[0 .. end-1]: repair the root
 
+# siftDown(A, i, n): restores the max-heap property below index i within A[0..n-1].
+# Assumes both subtrees of i are already max-heaps.  Moves A[i] down along the larger child.
 function siftDown(A, i, n):                   # max-heap version
     while true:
-        l = 2 * i + 1
-        r = 2 * i + 2
-        largest = i
-        if l < n and A[l] > A[largest]: largest = l
+        l = 2 * i + 1                         # left child index (0-based)
+        r = 2 * i + 2                         # right child index
+        largest = i                           # index of the biggest among i, l, r
+        if l < n and A[l] > A[largest]: largest = l     # l < n: child must exist
         if r < n and A[r] > A[largest]: largest = r
-        if largest == i: break
-        swap(A[i], A[largest])
-        i = largest
+        if largest == i: break                # heap property holds here: done
+        swap(A[i], A[largest])                # push the small value one level down
+        i = largest                           # continue from the child
 '''
 cpp = '''
+// siftDownMax(a, i, n): restores the max-heap property below index i within a[0..n-1].
+// Assumes both subtrees of i are already max-heaps.  Moves a[i] down along the larger child.
 void siftDownMax(std::vector<int>& a, int i, int n) {
     while (true) {
-        int l = 2 * i + 1, r = 2 * i + 2, largest = i;
-        if (l < n && a[l] > a[largest]) largest = l;
+        int l = 2 * i + 1, r = 2 * i + 2, largest = i;   // children (0-based); largest of i, l, r
+        if (l < n && a[l] > a[largest]) largest = l;     // l < n: child must exist
         if (r < n && a[r] > a[largest]) largest = r;
-        if (largest == i) break;
-        std::swap(a[i], a[largest]);
-        i = largest;
+        if (largest == i) break;                // heap property holds: done
+        std::swap(a[i], a[largest]);            // push the small value one level down
+        i = largest;                            // continue from the child
     }
 }
 
+// Heapsort.  Input: vector a.  Sorts a ascending in place; returns nothing.
+// Data flow: build a max-heap, then repeatedly swap the maximum to the end and shrink the heap.
+// Invariant: a[end..n-1] holds the largest elements in final order.
 void heapSort(std::vector<int>& a) {
     int n = a.size();
-    for (int i = n / 2 - 1; i >= 0; i--) siftDownMax(a, i, n);
-    for (int end = n - 1; end > 0; end--) {
-        std::swap(a[0], a[end]);
-        siftDownMax(a, 0, end);
+    for (int i = n / 2 - 1; i >= 0; i--) siftDownMax(a, i, n);   // build max-heap bottom-up
+    for (int end = n - 1; end > 0; end--) {     // end = last index of the current heap
+        std::swap(a[0], a[end]);                // maximum goes to its final place
+        siftDownMax(a, 0, end);                 // heap = a[0..end-1]: repair the root
     }
 }
 '''
@@ -433,26 +518,32 @@ aliases    = ["taellesortering", "tællesortering", "counting sort", "countingso
 complexity = "O(n + k) time, O(n + k) space for keys in 0..k; stable; beats n log n when k = O(n)"
 notes      = "Prefix sums give the end position of each key; fill output from the RIGHT to be stable (needed by radix sort). Negative keys: subtract min first. For records use key(A[i])."
 pseudo = '''
+# Counting sort (stable).  Inputs: array A of integers in 0..k, and k.
+# Returns a NEW sorted array B (A is unchanged).  No key comparisons: keys are used as indices.
+# Data flow: count occurrences, turn counts into end positions (prefix sums), place elements.
 function countingSort(A, k):                   # keys in 0..k
     n = length(A)
     count = array of k + 1 zeros
     for i = 0 to n - 1:
-        count[A[i]] = count[A[i]] + 1
+        count[A[i]] = count[A[i]] + 1          # count[v] = how many times v occurs
     for v = 1 to k:
         count[v] = count[v] + count[v - 1]     # count[v] = number of keys <= v
     B = new array of size n
-    for i = n - 1 down to 0:
-        count[A[i]] = count[A[i]] - 1
-        B[count[A[i]]] = A[i]
+    for i = n - 1 down to 0:                   # go right to left so equal keys keep order (stable)
+        count[A[i]] = count[A[i]] - 1          # next free slot (from the right) for this key
+        B[count[A[i]]] = A[i]                  # place A[i] at its final position
     return B
 '''
 cpp = '''
+// Counting sort (stable).  Inputs: vector a of integers in 0..k, and k.
+// Returns a NEW sorted vector (a is unchanged).  Keys are used as indices, not compared.
+// Data flow: count occurrences, turn counts into end positions (prefix sums), place elements.
 std::vector<int> countingSort(const std::vector<int>& a, int k) {   // keys 0..k
     std::vector<int> count(k + 1, 0), b(a.size());
-    for (int x : a) count[x]++;
-    for (int v = 1; v <= k; v++) count[v] += count[v - 1];
-    for (int i = (int)a.size() - 1; i >= 0; i--)
-        b[--count[a[i]]] = a[i];
+    for (int x : a) count[x]++;                 // count[v] = occurrences of v
+    for (int v = 1; v <= k; v++) count[v] += count[v - 1];   // count[v] = number of keys <= v
+    for (int i = (int)a.size() - 1; i >= 0; i--)   // right to left keeps equal keys in order
+        b[--count[a[i]]] = a[i];                // take the next free slot for this key
     return b;
 }
 '''
@@ -465,42 +556,49 @@ aliases    = ["radixsort", "radix sort", "cifersortering", "digit sort", "LSD ra
 complexity = "O(d * (n + b)) for d digits in base b (b = 10); space O(n + b); stable; O(n) for fixed d"
 notes      = "Sort by least significant digit first with a STABLE sort (counting sort) per digit. Non-negative ints. d = number of digits of the maximum."
 pseudo = '''
+# LSD radix sort, base 10.  Input: array A of non-negative integers.  Sorts A ascending IN PLACE
+# (A is replaced by the sorted result); returns nothing.
+# Data flow: stable counting sort on each digit, from least to most significant.
 function radixSort(A):
-    maxVal = max(A)
-    exp = 1
-    while maxVal div exp > 0:
-        countingSortByDigit(A, exp)
+    maxVal = max(A)                   # decides how many digits to process
+    exp = 1                           # 1 = ones digit, 10 = tens digit, ...
+    while maxVal div exp > 0:         # while the maximum still has a digit at this position
+        countingSortByDigit(A, exp)   # stable sort by that digit (keeps earlier digit order)
         exp = exp * 10
 
+# Stable counting sort of A by the digit (x div exp) mod 10.  Replaces A with the result.
 function countingSortByDigit(A, exp):
-    count = array of 10 zeros
+    count = array of 10 zeros         # one counter per digit value 0..9
     for x in A:
         count[(x div exp) mod 10] += 1
     for d = 1 to 9:
-        count[d] = count[d] + count[d - 1]
+        count[d] = count[d] + count[d - 1]     # count[d] = number of elements with digit <= d
     B = new array of size length(A)
-    for i = length(A) - 1 down to 0:
+    for i = length(A) - 1 down to 0:  # right to left => stable
         d = (A[i] div exp) mod 10
-        count[d] = count[d] - 1
+        count[d] = count[d] - 1       # next free slot for this digit
         B[count[d]] = A[i]
-    A = B
+    A = B                             # copy the sorted result back
 '''
 cpp = '''
+// Stable counting sort of a by the digit (x / exp) % 10.  Replaces a with the result.
 void countingSortByDigit(std::vector<int>& a, int exp) {
-    std::vector<int> count(10, 0), b(a.size());
+    std::vector<int> count(10, 0), b(a.size());     // one counter per digit value 0..9
     for (int x : a) count[(x / exp) % 10]++;
-    for (int d = 1; d < 10; d++) count[d] += count[d - 1];
-    for (int i = (int)a.size() - 1; i >= 0; i--) {
+    for (int d = 1; d < 10; d++) count[d] += count[d - 1];   // count[d] = elements with digit <= d
+    for (int i = (int)a.size() - 1; i >= 0; i--) {  // right to left => stable
         int d = (a[i] / exp) % 10;
-        b[--count[d]] = a[i];
+        b[--count[d]] = a[i];                       // next free slot for this digit
     }
-    a = b;
+    a = b;                                          // copy the result back
 }
 
+// LSD radix sort, base 10.  Input: vector a of non-negative ints.  Sorts a in place.
+// Data flow: stable counting sort on each digit, from least to most significant.
 void radixSort(std::vector<int>& a) {
-    if (a.empty()) return;
-    int maxVal = *std::max_element(a.begin(), a.end());
-    for (long long exp = 1; maxVal / exp > 0; exp *= 10)
+    if (a.empty()) return;                          // edge case: max_element needs a non-empty range
+    int maxVal = *std::max_element(a.begin(), a.end());     // decides how many digits to process
+    for (long long exp = 1; maxVal / exp > 0; exp *= 10)    // exp = 1, 10, 100, ... (long long: no overflow)
         countingSortByDigit(a, (int)exp);
 }
 '''
@@ -513,24 +611,30 @@ aliases    = ["bucketsort", "bucket sort", "spandsortering", "distribution sort"
 complexity = "avg O(n + k) for uniformly distributed input, worst O(n^2) (all in one bucket, insertion sort inside); space O(n + k); stable if buckets are"
 notes      = "Values in [0, 1): bucket index floor(n * x). Sort each bucket (insertion sort), concatenate in order. For other ranges scale: (x - min) / (max - min + 1)."
 pseudo = '''
+# Bucket sort.  Input: array A of numbers in [0, 1).  Returns a NEW sorted list.
+# Data flow: scatter into n buckets by value, sort each small bucket, concatenate in order.
+# Fast (O(n) average) only when the values are spread roughly uniformly.
 function bucketSort(A):                       # 0 <= A[i] < 1
     n = length(A)
-    B = array of n empty lists
+    B = array of n empty lists                # bucket i covers values in [i/n, (i+1)/n)
     for x in A:
-        B[floor(n * x)].append(x)
+        B[floor(n * x)].append(x)             # index = floor(n * x) is in 0..n-1
     for i = 0 to n - 1:
-        insertionSort(B[i])
-    return concatenation of B[0], B[1], ..., B[n - 1]
+        insertionSort(B[i])                   # buckets are tiny on average
+    return concatenation of B[0], B[1], ..., B[n - 1]   # lower buckets hold smaller values
 '''
 cpp = '''
+// Bucket sort.  Input: vector a of doubles in [0, 1).  Sorts a ascending in place.
+// Data flow: scatter into n buckets by value, sort each small bucket, write back in order.
+// Fast (O(n) average) only when the values are spread roughly uniformly.
 void bucketSort(std::vector<double>& a) {     // values in [0, 1)
     int n = a.size();
-    std::vector<std::vector<double>> b(n);
-    for (double x : a) b[(int)(n * x)].push_back(x);
-    int k = 0;
-    for (auto& bucket : b) {
-        std::sort(bucket.begin(), bucket.end());
-        for (double x : bucket) a[k++] = x;
+    std::vector<std::vector<double>> b(n);      // bucket i covers [i/n, (i+1)/n)
+    for (double x : a) b[(int)(n * x)].push_back(x);   // bucket index 0..n-1
+    int k = 0;                                  // next write position in a
+    for (auto& bucket : b) {                    // buckets in increasing value order
+        std::sort(bucket.begin(), bucket.end());   // sort inside the bucket
+        for (double x : bucket) a[k++] = x;     // append to the output
     }
 }
 '''
@@ -581,22 +685,24 @@ aliases    = ["std::sort", "std::stable_sort", "comparator", "sammenligningsfunk
 complexity = "std::sort O(n log n) (introsort, not stable); stable_sort O(n log n) with O(n) buffer; nth_element O(n) avg"
 notes      = "The comparator must be a strict weak ordering: use < not <= (<= can crash). Pass by const reference. Sorting a std::list: use list.sort()."
 cpp = '''
+// Cheat sheet: sorting with the C++ standard library.  Each line sorts or queries v / p in place.
+// A comparator comp(x, y) must return true iff x belongs strictly BEFORE y (use <, never <=).
 #include <algorithm>
 #include <functional>
 
 std::vector<int> v = {5, 2, 9, 1};
-std::sort(v.begin(), v.end());                          // ascending
+std::sort(v.begin(), v.end());                          // ascending, O(n log n), not stable
 std::sort(v.begin(), v.end(), std::greater<int>());     // descending
-std::stable_sort(v.begin(), v.end());
+std::stable_sort(v.begin(), v.end());                   // keeps the order of equal elements
 
 struct Person { std::string name; int age; };
 std::vector<Person> p;
-std::sort(p.begin(), p.end(), [](const Person& a, const Person& b) {
+std::sort(p.begin(), p.end(), [](const Person& a, const Person& b) {   // custom order via lambda
     if (a.age != b.age) return a.age < b.age;           // primary key
     return a.name < b.name;                             // tie-break
 });
 
-std::nth_element(v.begin(), v.begin() + k, v.end());    // v[k] is k-th smallest
-std::partial_sort(v.begin(), v.begin() + k, v.end());   // k smallest, sorted
-bool ok = std::is_sorted(v.begin(), v.end());
+std::nth_element(v.begin(), v.begin() + k, v.end());    // v[k] is k-th smallest, O(n) avg
+std::partial_sort(v.begin(), v.begin() + k, v.end());   // k smallest, sorted, rest unordered
+bool ok = std::is_sorted(v.begin(), v.end());           // true if already ascending
 '''

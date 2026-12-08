@@ -30,39 +30,45 @@ aliases    = ["brute force", "exhaustive search", "udtømmende søgning", "all s
 complexity = "subsets: O(2^n * n); permutations: O(n! * n)"
 notes      = "Baseline for NP-hard problems (TSP, subset sum, knapsack). Fine for n <= ~20 (subsets) or n <= ~10 (permutations). Say it is correct but exponential, then improve."
 pseudo = '''
+# Brute force: allSubsets visits every subset of A via bitmasks; bruteForceTSP tries every tour.
+# allSubsets input: array A of n elements; calls process(subset) for each of the 2^n subsets.
+# bruteForceTSP input: dist = n x n distance matrix; returns the cost of the cheapest round trip.
 function allSubsets(A, n):
-    for mask = 0 to 2^n - 1:
-        subset = { A[i] : bit i of mask is 1 }
-        process(subset)
+    for mask = 0 to 2^n - 1:                         # each n-bit number encodes one subset
+        subset = { A[i] : bit i of mask is 1 }       # bit i set = A[i] is included
+        process(subset)                              # user-defined work on this subset
 
 function bruteForceTSP(dist, n):            # fix city 0 as start
-    best = INF
-    for each permutation p of cities 1..n-1:
-        cost = dist[0][p[0]] + sum dist[p[i]][p[i+1]] + dist[p[n-2]][0]
-        best = min(best, cost)
+    best = INF                                       # cheapest tour found so far
+    for each permutation p of cities 1..n-1:         # (n-1)! orders; fixing city 0 removes rotations
+        cost = dist[0][p[0]] + sum dist[p[i]][p[i+1]] + dist[p[n-2]][0]   # 0 -> p ... -> back to 0
+        best = min(best, cost)                       # keep the cheapest
     return best
 '''
 cpp = '''
+// Brute force enumeration: all subsets by bitmask, all tours by next_permutation.
+// allSubsets: builds each of the 2^n subsets of a and hands it to process (placeholder).
 void allSubsets(const std::vector<int>& a) {
     int n = a.size();
-    for (long long mask = 0; mask < (1LL << n); mask++) {
-        std::vector<int> subset;
+    for (long long mask = 0; mask < (1LL << n); mask++) {   // mask runs over 0 .. 2^n - 1
+        std::vector<int> subset;                             // subset encoded by mask
         for (int i = 0; i < n; i++)
-            if (mask >> i & 1) subset.push_back(a[i]);
+            if (mask >> i & 1) subset.push_back(a[i]);       // bit i set: element i is in the subset
         // process(subset);
     }
 }
+// bruteForceTSP: d = n x n distance matrix; returns the length of the shortest round trip from city 0.
 int bruteForceTSP(const std::vector<std::vector<int>>& d) {
     int n = d.size();
-    std::vector<int> p(n - 1);
-    std::iota(p.begin(), p.end(), 1);
-    int best = INT_MAX;
+    std::vector<int> p(n - 1);                               // p = order in which cities 1..n-1 are visited
+    std::iota(p.begin(), p.end(), 1);                        // start with sorted order 1, 2, ..., n-1
+    int best = INT_MAX;                                      // shortest tour so far
     do {
-        int cost = d[0][p[0]];
-        for (int i = 0; i + 1 < n - 1; i++) cost += d[p[i]][p[i + 1]];
-        cost += d[p[n - 2]][0];
+        int cost = d[0][p[0]];                               // leg: city 0 to first city
+        for (int i = 0; i + 1 < n - 1; i++) cost += d[p[i]][p[i + 1]];   // legs between consecutive cities
+        cost += d[p[n - 2]][0];                              // leg: last city back to 0
         best = std::min(best, cost);
-    } while (std::next_permutation(p.begin(), p.end()));
+    } while (std::next_permutation(p.begin(), p.end()));     // next order; false after the last one
     return best;
 }
 '''
@@ -75,11 +81,13 @@ aliases    = ["divide and conquer", "del og hersk", "divide conquer combine", "D
 complexity = "T(n) = a T(n/b) + f(n): see master theorem. merge sort: O(n log n); binary search: O(log n)"
 notes      = "Three steps: divide, conquer (recurse on subproblems, base case = trivial size), combine. State the recurrence and solve it. Subproblems must be independent (else DP)."
 pseudo = '''
+# Divide and conquer template: split into independent subproblems, solve each recursively, combine.
+# Input: a problem instance; output: its solution. Cost: T(n) = a*T(n/b) + f(n), f = divide + combine work.
 function solve(problem):
     if size(problem) <= BASE:
-        return solveDirectly(problem)         # base case
+        return solveDirectly(problem)         # base case: small enough to solve at once (stops recursion)
     (p1, p2) = divide(problem)                # e.g. halves
-    r1 = solve(p1)
+    r1 = solve(p1)                            # conquer: solve each part recursively
     r2 = solve(p2)
     return combine(r1, r2)                    # cost f(n)
 
@@ -95,39 +103,46 @@ aliases    = ["maximum subarray", "max subarray sum", "kadane", "største delsum
 complexity = "divide and conquer: T(n) = 2T(n/2) + O(n) = O(n log n); Kadane O(n) time, O(1) space; brute force O(n^2)"
 notes      = "Best subarray is entirely left, entirely right, or crosses the midpoint (best suffix of left half + best prefix of right half). Non-empty subarray assumed; all-negative arrays return the largest element."
 pseudo = '''
+# Maximum subarray sum (non-empty, contiguous). maxSub = divide and conquer, kadane = linear scan.
+# Input: array A (maxSub on range lo..hi). Output: the largest sum of any contiguous part. A is unchanged.
+# D&C idea: best is fully in the left half, fully in the right half, or crosses the midpoint.
 function maxSub(A, lo, hi):
-    if lo == hi: return A[lo]
-    mid = (lo + hi) / 2
-    left  = maxSub(A, lo, mid)
-    right = maxSub(A, mid + 1, hi)
-    s = 0;  bl = -INF
-    for i = mid down to lo:  s = s + A[i];  bl = max(bl, s)
-    s = 0;  br = -INF
-    for j = mid + 1 to hi:   s = s + A[j];  br = max(br, s)
-    return max(left, right, bl + br)
+    if lo == hi: return A[lo]                # base case: one element is its own best subarray
+    mid = (lo + hi) / 2                      # split point
+    left  = maxSub(A, lo, mid)               # best entirely in the left half
+    right = maxSub(A, mid + 1, hi)           # best entirely in the right half
+    s = 0;  bl = -INF                        # bl = best sum of a suffix of the left half (ends at mid)
+    for i = mid down to lo:  s = s + A[i];  bl = max(bl, s)      # extend leftwards, remember the max
+    s = 0;  br = -INF                        # br = best sum of a prefix of the right half (starts at mid+1)
+    for j = mid + 1 to hi:   s = s + A[j];  br = max(br, s)      # extend rightwards, remember the max
+    return max(left, right, bl + br)         # bl + br = best subarray crossing the midpoint
 
+# Kadane: cur = best sum of a subarray ENDING at index i; best = max over all i.
 function kadane(A):                       # O(n)
-    best = A[0];  cur = A[0]
+    best = A[0];  cur = A[0]                 # first element is the only subarray ending at index 0
     for i = 1 to n - 1:
-        cur = max(A[i], cur + A[i])
-        best = max(best, cur)
+        cur = max(A[i], cur + A[i])          # extend the previous subarray, or start fresh at A[i]
+        best = max(best, cur)                # answer = best end-point over all positions
     return best
 '''
 cpp = '''
+// Maximum subarray sum, two ways. Input: vector a (non-empty); output: largest contiguous sum.
+// maxSub(a, lo, hi): divide and conquer on a[lo..hi]; best is left, right, or crosses the midpoint.
 int maxSub(const std::vector<int>& a, int lo, int hi) {
-    if (lo == hi) return a[lo];
-    int mid = lo + (hi - lo) / 2;
-    int best = std::max(maxSub(a, lo, mid), maxSub(a, mid + 1, hi));
-    int s = 0, bl = INT_MIN, br = INT_MIN;
-    for (int i = mid; i >= lo; i--)     { s += a[i]; bl = std::max(bl, s); }
+    if (lo == hi) return a[lo];                              // base case: single element
+    int mid = lo + (hi - lo) / 2;                            // midpoint (overflow-safe)
+    int best = std::max(maxSub(a, lo, mid), maxSub(a, mid + 1, hi));   // best fully inside one half
+    int s = 0, bl = INT_MIN, br = INT_MIN;                   // bl/br = best suffix of left / prefix of right half
+    for (int i = mid; i >= lo; i--)     { s += a[i]; bl = std::max(bl, s); }   // grow left from mid
     s = 0;
-    for (int j = mid + 1; j <= hi; j++) { s += a[j]; br = std::max(br, s); }
-    return std::max(best, bl + br);
+    for (int j = mid + 1; j <= hi; j++) { s += a[j]; br = std::max(br, s); }   // grow right from mid+1
+    return std::max(best, bl + br);                          // compare with the crossing subarray
 }
+// kadane: cur = best sum of a subarray ending at i, best = overall maximum; O(n) time, O(1) space.
 int kadane(const std::vector<int>& a) {
-    int best = a[0], cur = a[0];
+    int best = a[0], cur = a[0];                             // subarray ending at index 0
     for (size_t i = 1; i < a.size(); i++) {
-        cur = std::max(a[i], cur + a[i]);
+        cur = std::max(a[i], cur + a[i]);                    // extend the previous subarray or restart at a[i]
         best = std::max(best, cur);
     }
     return best;
@@ -142,37 +157,42 @@ aliases    = ["inversions", "inversioner", "count inversions", "merge sort count
 complexity = "inversions O(n log n) time, O(n) space (brute force O(n^2)); closest pair O(n log n)"
 notes      = "Inversion = pair i < j with A[i] > A[j]. While merging, if the right element goes first, it forms an inversion with ALL remaining left elements (mid - i + 1). Closest pair idea: sort by x, split in halves, d = min(dLeft, dRight), then check only points within d of the dividing line, sorted by y, each against its next <= 7 neighbours -> O(n log n)."
 pseudo = '''
+# Count inversions (pairs i < j with A[i] > A[j]) while merge sorting A.
+# Input: A, helper buffer tmp (same size), range lo..hi. Output: returns the inversion count of the range;
+# A[lo..hi] ends up sorted (side effect). Data flow: inversions = left + right + those across the merge.
 function sortCount(A, tmp, lo, hi):
-    if lo >= hi: return 0
+    if lo >= hi: return 0                          # 0 or 1 element: sorted, no inversions
     mid = (lo + hi) / 2
-    c = sortCount(A, tmp, lo, mid) + sortCount(A, tmp, mid + 1, hi)
-    i = lo;  j = mid + 1;  k = lo
-    while i <= mid and j <= hi:
+    c = sortCount(A, tmp, lo, mid) + sortCount(A, tmp, mid + 1, hi)   # inversions inside each half
+    i = lo;  j = mid + 1;  k = lo                  # i: left half, j: right half, k: write position in tmp
+    while i <= mid and j <= hi:                    # merge the two sorted halves
         if A[i] <= A[j]:
-            tmp[k] = A[i];  i = i + 1
+            tmp[k] = A[i];  i = i + 1              # left element is not larger: no inversion
         else:
-            tmp[k] = A[j];  j = j + 1
+            tmp[k] = A[j];  j = j + 1              # right element goes first
             c = c + (mid - i + 1)                  # A[i..mid] all > A[j]
         k = k + 1
-    while i <= mid: tmp[k] = A[i]; i = i + 1; k = k + 1
-    while j <= hi:  tmp[k] = A[j]; j = j + 1; k = k + 1
-    copy tmp[lo..hi] back into A[lo..hi]
+    while i <= mid: tmp[k] = A[i]; i = i + 1; k = k + 1    # copy leftovers of the left half
+    while j <= hi:  tmp[k] = A[j]; j = j + 1; k = k + 1    # copy leftovers of the right half
+    copy tmp[lo..hi] back into A[lo..hi]           # the range is now sorted
     return c
 '''
 cpp = '''
+// Count inversions with merge sort. Input: a (sorted in place as a side effect), tmp = buffer of same size,
+// range lo..hi. Returns the number of pairs i < j with a[i] > a[j] inside the range.
 long long sortCount(std::vector<int>& a, std::vector<int>& tmp, int lo, int hi) {
-    if (lo >= hi) return 0;
+    if (lo >= hi) return 0;                                  // base case: nothing to invert
     int mid = lo + (hi - lo) / 2;
-    long long c = sortCount(a, tmp, lo, mid) + sortCount(a, tmp, mid + 1, hi);
-    int i = lo, j = mid + 1, k = lo;
+    long long c = sortCount(a, tmp, lo, mid) + sortCount(a, tmp, mid + 1, hi);   // inversions within halves
+    int i = lo, j = mid + 1, k = lo;                         // read pointers i, j; write pointer k
     while (i <= mid && j <= hi) {
-        if (a[i] <= a[j]) tmp[k++] = a[i++];
-        else { tmp[k++] = a[j++]; c += mid - i + 1; }
+        if (a[i] <= a[j]) tmp[k++] = a[i++];                 // no inversion: take the left element
+        else { tmp[k++] = a[j++]; c += mid - i + 1; }        // a[j] is smaller than ALL remaining left elements
     }
-    while (i <= mid) tmp[k++] = a[i++];
-    while (j <= hi)  tmp[k++] = a[j++];
-    std::copy(tmp.begin() + lo, tmp.begin() + hi + 1, a.begin() + lo);
-    return c;
+    while (i <= mid) tmp[k++] = a[i++];                      // leftover left elements
+    while (j <= hi)  tmp[k++] = a[j++];                      // leftover right elements
+    std::copy(tmp.begin() + lo, tmp.begin() + hi + 1, a.begin() + lo);   // write merged result back
+    return c;                                                // long long: up to n(n-1)/2 can overflow int
 }
 '''
 
@@ -184,12 +204,15 @@ aliases    = ["greedy", "grådig algoritme", "grådige algoritmer", "greedy choi
 complexity = "usually dominated by the sort: O(n log n)"
 notes      = "Correct only if (1) greedy-choice property (a locally best choice is part of SOME optimal solution) and (2) optimal substructure. Prove by exchange argument; disprove with a counterexample (e.g. coin change {1,3,4}). Greedy is a good fast approximation when not optimal."
 pseudo = '''
+# Generic greedy algorithm: order the items by a criterion, then take each item that still fits.
+# Input: set of items. Output: the chosen solution (optimal only if greedy-choice property holds).
+# Choices are never undone; the criterion (sort key) is what makes it correct or not.
 function greedy(items):
-    sort items by the greedy criterion
-    solution = empty
+    sort items by the greedy criterion        # e.g. finish time, value/weight, edge weight
+    solution = empty                          # the partial answer built so far
     for each item in sorted order:
-        if item is feasible together with solution:
-            add item to solution
+        if item is feasible together with solution:   # constraint check (no overlap, fits, no cycle ...)
+            add item to solution              # commit: this choice is final
     return solution
 
 # Greedy = optimal:   activity selection (earliest finish), Huffman, Kruskal, Prim, Dijkstra, fractional knapsack
@@ -204,24 +227,29 @@ aliases    = ["interval scheduling", "activity selection problem", "aktivitetsva
 complexity = "O(n log n) for the sort + O(n) scan; space O(n)"
 notes      = "Sort by FINISH time, take every activity that starts at or after the last chosen finish. Sorting by start time or by duration is NOT optimal. Maximises the NUMBER of activities."
 pseudo = '''
+# Activity selection: choose the maximum number of pairwise non-overlapping activities.
+# Input: acts = list of (start, finish). Output: list of chosen activities in time order.
+# Greedy rule: always take the compatible activity that finishes earliest (leaves most room).
 function selectActivities(acts):              # acts = list of (start, finish)
-    sort acts by finish ascending
+    sort acts by finish ascending             # earliest finish first
     chosen = empty list
-    lastFinish = -INF
+    lastFinish = -INF                         # finish time of the last chosen activity (none yet)
     for each (s, f) in acts:
-        if s >= lastFinish:
-            chosen.append((s, f))
-            lastFinish = f
+        if s >= lastFinish:                   # starts after (or when) the last chosen one ends: no overlap
+            chosen.append((s, f))             # take it
+            lastFinish = f                    # next activity must start at or after f
     return chosen
 '''
 cpp = '''
+// Activity selection (greedy, earliest finish first). Input: acts = (start, finish) pairs, copied and sorted.
+// Output: the chosen non-overlapping activities, maximum in number.
 std::vector<std::pair<int,int>> selectActivities(std::vector<std::pair<int,int>> acts) {   // (start, finish)
     std::sort(acts.begin(), acts.end(),
-              [](auto& a, auto& b) { return a.second < b.second; });
+              [](auto& a, auto& b) { return a.second < b.second; });   // sort by finish time ascending
     std::vector<std::pair<int,int>> chosen;
-    int last = INT_MIN;
+    int last = INT_MIN;                                      // finish time of the last chosen activity
     for (auto& [s, f] : acts)
-        if (s >= last) { chosen.push_back({s, f}); last = f; }
+        if (s >= last) { chosen.push_back({s, f}); last = f; }   // compatible: take it, move the frontier
     return chosen;
 }
 '''
@@ -234,20 +262,24 @@ aliases    = ["greedy coin change", "making change", "vekselpenge", "mønter", "
 complexity = "O(k) after coins sorted descending (k = number of denominations); O(amount / smallest coin) steps"
 notes      = "Greedy is optimal for canonical systems (e.g. 1,2,5,10,20,50) but NOT in general: coins {1,3,4}, amount 6 -> greedy 4+1+1 = 3 coins, optimal 3+3 = 2 coins. Use the DP (coin-change-dp) when optimality is needed. Greedy may fail to find any solution (coins {5,4}, amount 8 needs 4+4, greedy takes 5 then stuck)."
 pseudo = '''
+# Greedy coin change: use as many of the largest coin as possible, then the next, and so on.
+# Input: coins sorted descending, amount to pay. Output: number of coins, or FAIL if amount is left over.
+# Not always optimal (coins {1,3,4}, amount 6 gives 4+1+1 instead of 3+3).
 function greedyChange(coins, amount):         # coins sorted descending
-    count = 0
+    count = 0                                 # coins used so far
     for each c in coins:
-        count = count + amount / c            # integer division
-        amount = amount mod c
-    if amount != 0: return FAIL
+        count = count + amount / c            # integer division: how many coins of value c fit
+        amount = amount mod c                 # what is still unpaid
+    if amount != 0: return FAIL               # remainder cannot be paid with the smaller coins
     return count
 '''
 cpp = '''
+// Greedy coin change. Input: coins (any order, sorted here), amount. Returns the number of coins, -1 on failure.
 int greedyChange(std::vector<int> coins, int amount) {     // returns -1 on failure
-    std::sort(coins.rbegin(), coins.rend());
-    int count = 0;
-    for (int c : coins) { count += amount / c; amount %= c; }
-    return amount == 0 ? count : -1;
+    std::sort(coins.rbegin(), coins.rend());                 // reverse iterators: sort descending
+    int count = 0;                                           // coins used
+    for (int c : coins) { count += amount / c; amount %= c; }   // take as many c as fit, keep the remainder
+    return amount == 0 ? count : -1;                         // leftover amount means no exact change
 }
 '''
 
@@ -259,26 +291,30 @@ aliases    = ["knapsack greedy", "fractional knapsack", "brøk rygsæk", "rygsæ
 complexity = "O(n log n) time (sort), O(n) space"
 notes      = "Items may be split, so take highest value/weight first and a fraction of the last. Greedy is NOT optimal for the 0/1 knapsack (items indivisible) - use DP there."
 pseudo = '''
+# Fractional knapsack: items may be split; maximise total value within capacity W.
+# Input: items = (value, weight), capacity W. Output: maximum total value (items not changed).
+# Greedy rule: best value per unit weight first; the last item taken may be only partly used.
 function fractionalKnapsack(items, W):       # items = (value, weight)
-    sort items by value / weight descending
-    total = 0
+    sort items by value / weight descending  # most valuable per kilo first
+    total = 0                                # value collected so far
     for each (v, w) in items:
-        if W == 0: break
-        take = min(w, W)
-        total = total + v * (take / w)
-        W = W - take
+        if W == 0: break                     # knapsack full
+        take = min(w, W)                     # whole item if it fits, else the fraction that still fits
+        total = total + v * (take / w)       # value is proportional to the amount taken
+        W = W - take                         # remaining capacity
     return total
 '''
 cpp = '''
+// Fractional knapsack (greedy). Input: items = (value, weight), capacity W. Returns the maximum value.
 double fractionalKnapsack(std::vector<std::pair<double,double>> items, double W) {   // (value, weight)
     std::sort(items.begin(), items.end(),
-              [](auto& a, auto& b) { return a.first / a.second > b.first / b.second; });
-    double total = 0;
+              [](auto& a, auto& b) { return a.first / a.second > b.first / b.second; });   // best ratio first
+    double total = 0;                                        // value collected
     for (auto& [v, w] : items) {
-        if (W <= 0) break;
-        double take = std::min(w, W);
-        total += v * (take / w);
-        W -= take;
+        if (W <= 0) break;                                   // no capacity left
+        double take = std::min(w, W);                        // weight taken: all of it or what fits
+        total += v * (take / w);                             // proportional value
+        W -= take;                                           // shrink remaining capacity
     }
     return total;
 }
@@ -292,41 +328,48 @@ aliases    = ["huffman", "huffman tree", "huffman kode", "prefix code", "optimal
 complexity = "O(n log n) for n distinct symbols; space O(n)"
 notes      = "Repeatedly merge the two least frequent trees into one whose frequency is the sum; frequent symbols end up near the root = short codes. Codes: left edge 0, right edge 1; symbols are LEAVES so no code is a prefix of another. Total bits = sum freq * depth."
 pseudo = '''
+# Huffman coding: builds an optimal prefix code (tree) from symbol frequencies, then reads off the codes.
+# Input: symbols with frequencies freq. Output: root of the code tree; assignCodes fills codeOf[symbol].
+# Greedy: repeatedly merge the two rarest trees, so rare symbols end up deep (long codes).
 function Huffman(symbols, freq):
-    PQ = min-priority queue of leaf nodes (freq[s], s)
-    while PQ.size() > 1:
-        a = PQ.extract_min()
-        b = PQ.extract_min()
-        PQ.insert(new Node(freq = a.freq + b.freq, left = a, right = b))
+    PQ = min-priority queue of leaf nodes (freq[s], s)    # one leaf tree per symbol, ordered by frequency
+    while PQ.size() > 1:                     # until only one tree remains
+        a = PQ.extract_min()                 # rarest tree
+        b = PQ.extract_min()                 # second rarest tree
+        PQ.insert(new Node(freq = a.freq + b.freq, left = a, right = b))   # merge: frequency = sum
     return PQ.extract_min()              # root
 
-function assignCodes(t, code):
-    if t is leaf: codeOf[t.symbol] = code (use "0" if the tree is a single leaf)
+# assignCodes: walk the tree; the path from the root (0 = left, 1 = right) is the code of a leaf.
+function assignCodes(t, code):               # code = path from the root to t so far
+    if t is leaf: codeOf[t.symbol] = code (use "0" if the tree is a single leaf)   # symbols only in leaves: prefix-free
     else:
-        assignCodes(t.left,  code + "0")
-        assignCodes(t.right, code + "1")
+        assignCodes(t.left,  code + "0")     # left edge appends 0
+        assignCodes(t.right, code + "1")     # right edge appends 1
 '''
 cpp = '''
+// Huffman coding. HNode = tree node: leaf (sym, freq) or internal node (l, r, freq = sum of children).
 struct HNode {
     int freq; char sym; HNode *l = nullptr, *r = nullptr;
-    HNode(int f, char s) : freq(f), sym(s) {}
-    HNode(HNode* a, HNode* b) : freq(a->freq + b->freq), sym(0), l(a), r(b) {}
+    HNode(int f, char s) : freq(f), sym(s) {}                // leaf constructor
+    HNode(HNode* a, HNode* b) : freq(a->freq + b->freq), sym(0), l(a), r(b) {}   // merge two trees
 };
-struct Cmp { bool operator()(HNode* a, HNode* b) const { return a->freq > b->freq; } };
+struct Cmp { bool operator()(HNode* a, HNode* b) const { return a->freq > b->freq; } };   // min-heap on freq
+// huffman: input freq = symbol -> frequency map; returns the root of the Huffman tree (nodes are never freed here).
 HNode* huffman(const std::map<char,int>& freq) {
     std::priority_queue<HNode*, std::vector<HNode*>, Cmp> pq;
-    for (auto& [s, f] : freq) pq.push(new HNode(f, s));
-    while (pq.size() > 1) {
-        HNode* a = pq.top(); pq.pop();
+    for (auto& [s, f] : freq) pq.push(new HNode(f, s));      // one leaf per symbol
+    while (pq.size() > 1) {                                  // merge until a single tree is left
+        HNode* a = pq.top(); pq.pop();                       // two rarest trees
         HNode* b = pq.top(); pq.pop();
-        pq.push(new HNode(a, b));
+        pq.push(new HNode(a, b));                            // parent with the summed frequency
     }
     return pq.top();                                   // assumes freq not empty
 }
+// assignCodes: DFS from the root; code = path so far (0 left, 1 right); stores one code per leaf in out.
 void assignCodes(HNode* t, const std::string& code, std::map<char,std::string>& out) {
-    if (!t->l && !t->r) { out[t->sym] = code.empty() ? "0" : code; return; }
-    assignCodes(t->l, code + "0", out);
-    assignCodes(t->r, code + "1", out);
+    if (!t->l && !t->r) { out[t->sym] = code.empty() ? "0" : code; return; }   // leaf: single-symbol tree gets "0"
+    assignCodes(t->l, code + "0", out);                      // left child: append 0
+    assignCodes(t->r, code + "1", out);                      // right child: append 1
 }
 '''
 
@@ -338,21 +381,26 @@ aliases    = ["memoization", "memoisation", "memo", "top-down dp", "dynamic prog
 complexity = "time = (#distinct states) x (work per state); space = #states (+ recursion depth)"
 notes      = "Recipe: 1) define state (what do the parameters mean?) 2) recurrence 3) base cases 4) answer = which state 5) cache. Needs optimal substructure AND overlapping subproblems. Use a sentinel (-1) for 'not computed'."
 pseudo = '''
-memo = table filled with UNKNOWN
+# Top-down dynamic programming: plain recursion plus a cache so each state is computed only once.
+# State = the parameters of f (decide what they mean first). memo[state] = answer for that state.
+# Data flow: f asks smaller states (recursion), stores its result, later calls just look it up.
+memo = table filled with UNKNOWN              # nothing computed yet
 
 function f(state):
-    if state is a base case: return base value
-    if memo[state] != UNKNOWN: return memo[state]
+    if state is a base case: return base value          # smallest states have known answers
+    if memo[state] != UNKNOWN: return memo[state]       # already solved: reuse (this is the speed-up)
     result = combine( f(smaller state 1), f(smaller state 2), ... )     # recurrence
-    memo[state] = result
+    memo[state] = result                      # save before returning
     return result
 '''
 cpp = '''
+// Memoised Fibonacci as a template: memo[i] = f(i), -1 means "not computed yet". n is the target index.
+// std::function is needed so the lambda can call itself recursively.
 std::vector<long long> memo(n + 1, -1);
 std::function<long long(int)> f = [&](int i) -> long long {
-    if (i <= 1) return i;                       // base case
-    if (memo[i] != -1) return memo[i];
-    return memo[i] = f(i - 1) + f(i - 2);       // recurrence
+    if (i <= 1) return i;                       // base case: f(0) = 0, f(1) = 1
+    if (memo[i] != -1) return memo[i];          // cached: no recomputation
+    return memo[i] = f(i - 1) + f(i - 2);       // recurrence; store the result in the cache and return it
 };
 '''
 
@@ -364,14 +412,16 @@ aliases    = ["tabulation", "bottom-up dp", "dp table", "fibonacci", "fibonacci 
 complexity = "Fibonacci: naive recursion O(2^n), memo/table O(n) time, O(n) space, rolling variables O(1) space"
 notes      = "Fill the table in an order where every dependency is already computed. If row i only needs row i-1, keep two rows (space optimisation). Bottom-up avoids recursion depth limits."
 pseudo = '''
+# Bottom-up dynamic programming, shown on Fibonacci: fill states in dependency order, no recursion.
+# Input: n >= 0. Output: the n-th Fibonacci number. prev/cur = last two table entries (rolling, O(1) space).
 function fibTable(n):
-    if n <= 1: return n
-    prev = 0;  cur = 1
-    for i = 2 to n:
-        next = prev + cur
-        prev = cur
+    if n <= 1: return n                       # base cases: fib(0) = 0, fib(1) = 1
+    prev = 0;  cur = 1                        # fib(i-2) and fib(i-1) for i = 2
+    for i = 2 to n:                           # each fib(i) depends only on the two before it
+        next = prev + cur                     # fib(i) = fib(i-2) + fib(i-1)
+        prev = cur                            # slide the window one step right
         cur = next
-    return cur
+    return cur                                # cur = fib(n)
 
 # general shape:
 #   dp[base states] = known values
@@ -379,15 +429,16 @@ function fibTable(n):
 #   return dp[goal state]
 '''
 cpp = '''
+// Bottom-up Fibonacci with two rolling variables. Input n >= 0; returns fib(n) in O(n) time, O(1) space.
 long long fibTable(int n) {
-    if (n <= 1) return n;
-    long long prev = 0, cur = 1;
+    if (n <= 1) return n;                                    // base cases
+    long long prev = 0, cur = 1;                             // fib(i-2), fib(i-1) for i = 2
     for (int i = 2; i <= n; i++) {
-        long long next = prev + cur;
-        prev = cur;
+        long long next = prev + cur;                         // fib(i)
+        prev = cur;                                          // slide the window
         cur = next;
     }
-    return cur;
+    return cur;                                              // fib(n)
 }
 '''
 
@@ -399,23 +450,29 @@ aliases    = ["knapsack", "0-1 knapsack", "rygsækproblemet", "rygsæk", "subset
 complexity = "O(n * W) time, O(W) space (1-D) - pseudo-polynomial; the problem is NP-hard"
 notes      = "dp[w] = best value with capacity w. Loop capacity DOWNWARDS so each item is used at most once (upwards = unbounded knapsack). 2-D table dp[i][w] needed if you must recover WHICH items. Greedy by value/weight is not optimal here."
 pseudo = '''
+# 0/1 knapsack: each item is taken at most once; maximise total value within capacity W.
+# Input: value[], weight[] of n items, capacity W. Output: best total value (which items: needs 2-D table).
+# dp[w] = best value achievable with capacity w using the items processed so far; dp[0..W] = 0 is the base.
+# Fill order: item by item; capacity DOWNWARDS so dp[w - weight[i]] still excludes item i. Answer: dp[W].
 function knapsack(value, weight, n, W):
-    dp[0..W] = 0
-    for i = 0 to n - 1:
-        for w = W down to weight[i]:
-            dp[w] = max(dp[w], dp[w - weight[i]] + value[i])
-    return dp[W]
+    dp[0..W] = 0                              # with no items every capacity holds value 0
+    for i = 0 to n - 1:                       # consider item i
+        for w = W down to weight[i]:          # downwards: item i is counted at most once
+            dp[w] = max(dp[w], dp[w - weight[i]] + value[i])   # skip item i, or take it and fill the rest
+    return dp[W]                              # best value with full capacity W
 
 # 2-D recurrence: dp[i][w] = dp[i-1][w]                                  if weight[i] > w
 #                          = max(dp[i-1][w], dp[i-1][w-weight[i]] + value[i])  otherwise
 '''
 cpp = '''
+// 0/1 knapsack, 1-D table. Input: value/weight of each item, capacity W. Returns the maximum total value.
+// dp[w] = best value with capacity w using the items seen so far (all 0 at the start).
 int knapsack(const std::vector<int>& value, const std::vector<int>& weight, int W) {
-    std::vector<int> dp(W + 1, 0);
-    for (size_t i = 0; i < value.size(); i++)
-        for (int w = W; w >= weight[i]; w--)
-            dp[w] = std::max(dp[w], dp[w - weight[i]] + value[i]);
-    return dp[W];
+    std::vector<int> dp(W + 1, 0);                           // base: no items, value 0 for every capacity
+    for (size_t i = 0; i < value.size(); i++)                // add items one at a time
+        for (int w = W; w >= weight[i]; w--)                 // downwards, so item i is used at most once
+            dp[w] = std::max(dp[w], dp[w - weight[i]] + value[i]);   // skip item i, or take it
+    return dp[W];                                            // answer: full capacity
 }
 '''
 
@@ -427,26 +484,31 @@ aliases    = ["longest common subsequence", "længste fælles delsekvens", "LCS"
 complexity = "O(m * n) time and space (O(min(m,n)) space if only the length is needed)"
 notes      = "Subsequence (not necessarily contiguous) - NOT the same as longest common substring (reset to 0 on mismatch). dp[i][j] = LCS length of X[0..i-1], Y[0..j-1]. Recover the string by walking back from dp[m][n]."
 pseudo = '''
+# Longest common subsequence of strings X and Y (characters in order, not necessarily contiguous).
+# dp[i][j] = LCS length of the prefixes X[0..i-1] and Y[0..j-1]. Row 0 / column 0 = 0 (empty prefix).
+# Fill order: row by row (needs dp[i-1][j-1], dp[i-1][j], dp[i][j-1]). Answer: dp[m][n]. Returns the length.
 function LCS(X, Y):
     m = length(X);  n = length(Y)
-    dp[0..m][0..n] = 0
+    dp[0..m][0..n] = 0                        # base row and column: an empty prefix has no common part
     for i = 1 to m:
         for j = 1 to n:
-            if X[i-1] == Y[j-1]:
+            if X[i-1] == Y[j-1]:              # last characters match: they extend the LCS of both shorter prefixes
                 dp[i][j] = dp[i-1][j-1] + 1
-            else:
+            else:                             # mismatch: drop the last char of X or of Y, keep the better
                 dp[i][j] = max(dp[i-1][j], dp[i][j-1])
-    return dp[m][n]
+    return dp[m][n]                           # whole X against whole Y
 '''
 cpp = '''
+// LCS length. Input: strings x, y. Returns the length of their longest common subsequence.
+// dp[i][j] = LCS of x[0..i-1] and y[0..j-1]; row 0 / column 0 stay 0 (empty prefix); filled row by row.
 int lcs(const std::string& x, const std::string& y) {
     int m = x.size(), n = y.size();
-    std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1, 0));
+    std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1, 0));   // (m+1) x (n+1), base cases = 0
     for (int i = 1; i <= m; i++)
         for (int j = 1; j <= n; j++)
-            dp[i][j] = (x[i-1] == y[j-1]) ? dp[i-1][j-1] + 1
-                                          : std::max(dp[i-1][j], dp[i][j-1]);
-    return dp[m][n];
+            dp[i][j] = (x[i-1] == y[j-1]) ? dp[i-1][j-1] + 1          // match: extend the diagonal
+                                          : std::max(dp[i-1][j], dp[i][j-1]);   // mismatch: best of dropping one char
+    return dp[m][n];                                         // answer in the bottom-right corner
 }
 '''
 
@@ -458,28 +520,34 @@ aliases    = ["levenshtein", "levenshtein distance", "edit distance", "redigerin
 complexity = "O(m * n) time and space (O(n) space with two rows)"
 notes      = "Operations: insert, delete, substitute (each cost 1). dp[i][j] = distance between X[0..i-1] and Y[0..j-1]; first row/column = i or j (all inserts / deletes). Edit distance of empty strings = 0."
 pseudo = '''
+# Edit distance (Levenshtein): fewest insert / delete / substitute operations turning X into Y.
+# dp[i][j] = distance between the prefixes X[0..i-1] and Y[0..j-1].
+# Base row/column: dp[i][0] = i (delete i chars), dp[0][j] = j (insert j chars). Fill row by row.
+# Answer: dp[m][n]. Returns the number of operations.
 function editDistance(X, Y):
     m = length(X);  n = length(Y)
-    for i = 0 to m: dp[i][0] = i
-    for j = 0 to n: dp[0][j] = j
+    for i = 0 to m: dp[i][0] = i              # X prefix to empty string: i deletions
+    for j = 0 to n: dp[0][j] = j              # empty string to Y prefix: j insertions
     for i = 1 to m:
         for j = 1 to n:
-            cost = 0 if X[i-1] == Y[j-1] else 1
+            cost = 0 if X[i-1] == Y[j-1] else 1       # equal chars match for free, else substitute
             dp[i][j] = min(dp[i-1][j] + 1,            # delete
                            dp[i][j-1] + 1,            # insert
                            dp[i-1][j-1] + cost)       # substitute / match
-    return dp[m][n]
+    return dp[m][n]                           # whole X to whole Y
 '''
 cpp = '''
+// Edit distance. Input: strings x, y. Returns the minimum number of insertions, deletions, substitutions.
+// dp[i][j] = distance between x[0..i-1] and y[0..j-1]; filled row by row; answer dp[m][n].
 int editDistance(const std::string& x, const std::string& y) {
     int m = x.size(), n = y.size();
     std::vector<std::vector<int>> dp(m + 1, std::vector<int>(n + 1));
-    for (int i = 0; i <= m; i++) dp[i][0] = i;
-    for (int j = 0; j <= n; j++) dp[0][j] = j;
+    for (int i = 0; i <= m; i++) dp[i][0] = i;               // base column: delete all i characters
+    for (int j = 0; j <= n; j++) dp[0][j] = j;               // base row: insert all j characters
     for (int i = 1; i <= m; i++)
         for (int j = 1; j <= n; j++)
             dp[i][j] = std::min({dp[i-1][j] + 1, dp[i][j-1] + 1,
-                                 dp[i-1][j-1] + (x[i-1] == y[j-1] ? 0 : 1)});
+                                 dp[i-1][j-1] + (x[i-1] == y[j-1] ? 0 : 1)});   // delete, insert, match/substitute
     return dp[m][n];
 }
 '''
@@ -492,24 +560,29 @@ aliases    = ["min coins", "minimum coins", "coin change dp", "mønt problem dp"
 complexity = "O(amount * k) time, O(amount) space (k = number of denominations)"
 notes      = "dp[a] = fewest coins making amount a; dp[0] = 0; INF = impossible. Correct for ANY coin system (unlike greedy). To count the NUMBER OF WAYS use dp[a] += dp[a - c] with the coin loop OUTSIDE."
 pseudo = '''
+# Minimum number of coins that sum exactly to amount (unlimited supply of each coin; any coin system).
+# dp[a] = fewest coins making amount a; dp[0] = 0 (base), INF = not payable. Fill a = 1 up to amount.
+# Answer: dp[amount]. Returns the coin count, or -1 if impossible.
 function minCoins(coins, amount):
-    dp[0] = 0
-    dp[1..amount] = INF
+    dp[0] = 0                                 # zero coins pay amount 0
+    dp[1..amount] = INF                       # unknown / impossible until a coin is found
     for a = 1 to amount:
-        for each c in coins:
-            if c <= a and dp[a - c] != INF:
-                dp[a] = min(dp[a], dp[a - c] + 1)
-    if dp[amount] == INF: return -1
+        for each c in coins:                  # try c as the last coin paid
+            if c <= a and dp[a - c] != INF:   # c fits and the remainder a - c is payable
+                dp[a] = min(dp[a], dp[a - c] + 1)   # one more coin than the best for a - c
+    if dp[amount] == INF: return -1           # no combination works
     return dp[amount]
 '''
 cpp = '''
+// Minimum coins for amount (DP). Input: coin values, amount. Returns the fewest coins, or -1 if impossible.
+// dp[a] = fewest coins making amount a; dp[0] = 0; INF = unreachable. Filled for a = 1 .. amount.
 int minCoins(const std::vector<int>& coins, int amount) {
-    const int INF = 1e9;
+    const int INF = 1e9;                                     // "not payable"; small enough that INF + 1 is safe
     std::vector<int> dp(amount + 1, INF);
-    dp[0] = 0;
+    dp[0] = 0;                                               // base: nothing to pay
     for (int a = 1; a <= amount; a++)
-        for (int c : coins)
-            if (c <= a && dp[a - c] != INF) dp[a] = std::min(dp[a], dp[a - c] + 1);
+        for (int c : coins)                                  // c = the last coin used
+            if (c <= a && dp[a - c] != INF) dp[a] = std::min(dp[a], dp[a - c] + 1);   // best of old dp[a] and one more coin
     return dp[amount] == INF ? -1 : dp[amount];
 }
 '''
@@ -522,36 +595,42 @@ aliases    = ["longest increasing subsequence", "længste voksende delsekvens", 
 complexity = "DP: O(n^2) time, O(n) space; binary-search (tails) version: O(n log n)"
 notes      = "dp[i] = length of the longest strictly increasing subsequence ENDING at i. Answer = max over i (not dp[n-1]). Empty array -> 0. For non-strict use upper_bound."
 pseudo = '''
+# Longest strictly increasing subsequence of A (elements in order, not necessarily adjacent).
+# dp[i] = length of the longest increasing subsequence ENDING at index i (base: 1, just A[i] itself).
+# Fill order: i left to right, each i looks at all earlier j. Answer: max over all dp[i], returned as best.
 function LIS(A):
     n = length(A)
-    if n == 0: return 0
-    dp[0..n-1] = 1
-    best = 1
+    if n == 0: return 0                       # empty array: no subsequence
+    dp[0..n-1] = 1                            # every element alone is an increasing subsequence
+    best = 1                                  # best length seen so far
     for i = 1 to n - 1:
-        for j = 0 to i - 1:
-            if A[j] < A[i] and dp[j] + 1 > dp[i]:
+        for j = 0 to i - 1:                   # try each earlier element as predecessor
+            if A[j] < A[i] and dp[j] + 1 > dp[i]:    # A[i] can extend the sequence ending at j
                 dp[i] = dp[j] + 1
-        best = max(best, dp[i])
+        best = max(best, dp[i])               # the sequence may end anywhere, not only at n-1
     return best
 
 # O(n log n): tails[k] = smallest tail of an increasing subsequence of length k+1;
 #             for x in A: binary search first tails[k] >= x, replace it (or append if none)
 '''
 cpp = '''
+// Longest strictly increasing subsequence, two versions. Input: vector a. Returns the LIS length.
+// lis: tails[k] = smallest possible last element of an increasing subsequence of length k+1 (always sorted).
 int lis(const std::vector<int>& a) {
     std::vector<int> tails;
     for (int x : a) {
-        auto it = std::lower_bound(tails.begin(), tails.end(), x);
-        if (it == tails.end()) tails.push_back(x); else *it = x;
+        auto it = std::lower_bound(tails.begin(), tails.end(), x);   // first tail >= x (binary search)
+        if (it == tails.end()) tails.push_back(x); else *it = x;   // x extends the longest one, or lowers a tail
     }
-    return tails.size();                                 // O(n log n)
+    return tails.size();                                 // O(n log n); length of tails = LIS length
 }
+// lisDP: dp[i] = LIS length ending at index i (base 1); the answer is the maximum over all i.
 int lisDP(const std::vector<int>& a) {
-    int n = a.size(), best = n ? 1 : 0;
+    int n = a.size(), best = n ? 1 : 0;                      // empty input gives 0
     std::vector<int> dp(n, 1);
     for (int i = 1; i < n; i++) {
-        for (int j = 0; j < i; j++)
-            if (a[j] < a[i]) dp[i] = std::max(dp[i], dp[j] + 1);
+        for (int j = 0; j < i; j++)                          // every earlier element as predecessor
+            if (a[j] < a[i]) dp[i] = std::max(dp[i], dp[j] + 1);   // extend the sequence ending at j
         best = std::max(best, dp[i]);
     }
     return best;                                         // O(n^2)
@@ -566,15 +645,18 @@ aliases    = ["backtracking", "tilbagesporing", "recursive search", "pruning", "
 complexity = "worst case exponential in the number of decisions (e.g. O(2^n) subsets, O(n!) permutations); pruning cuts it in practice"
 notes      = "Build the solution one decision at a time; the moment a partial solution violates a constraint, stop and undo (prune). Always UNDO state after the recursive call. Counting vs finding one solution: return bool / counter."
 pseudo = '''
+# Backtracking: build a solution one decision at a time (DFS over the solution space), undo dead ends.
+# Input: partial = the decisions made so far. Output: true if a complete valid solution was found
+# (it is then stored in partial); false if every choice from here fails.
 function solve(partial):
-    if isComplete(partial):
+    if isComplete(partial):                   # base case: all decisions made
         report(partial);  return true         # or collect and continue
-    for each candidate c in candidates(partial):
-        if isValid(partial, c):                # prune here
+    for each candidate c in candidates(partial):     # possible next decisions
+        if isValid(partial, c):                # prune here: skip choices that already break a constraint
             apply(partial, c)                  # choose
             if solve(partial): return true     # explore
-            undo(partial, c)                   # un-choose (backtrack)
-    return false
+            undo(partial, c)                   # un-choose (backtrack): restore state exactly as before
+    return false                              # no candidate worked: caller must try something else
 '''
 
 [[snippet]]
@@ -585,25 +667,32 @@ aliases    = ["n queens", "eight queens", "8 queens", "dronningeproblemet", "que
 complexity = "worst case O(n!) (far fewer nodes in practice thanks to pruning); space O(n)"
 notes      = "One queen per row; try each column; conflicts via column and the two diagonals (r + c and r - c + n - 1). Returns the number of solutions (n = 8: 92; n = 1: 1; n = 2,3: 0)."
 pseudo = '''
+# N-queens: count the ways to put n queens on an n x n board so none attack each other.
+# Input: r = next row to fill (start with 0), n = board size. Output: number of complete solutions.
+# One queen per row, so only columns and diagonals can clash:
+#   col[c] = column c used; diag1[r + c] = "/" diagonal used; diag2[r - c + n - 1] = "\" diagonal used.
 function queens(r, n):                       # place row r
-    if r == n: return 1
+    if r == n: return 1                      # all rows filled: one valid solution
     count = 0
-    for c = 0 to n - 1:
-        if not col[c] and not diag1[r + c] and not diag2[r - c + n - 1]:
+    for c = 0 to n - 1:                      # try every column in row r
+        if not col[c] and not diag1[r + c] and not diag2[r - c + n - 1]:    # square is not attacked
             col[c] = diag1[r + c] = diag2[r - c + n - 1] = true      # choose
-            count = count + queens(r + 1, n)
+            count = count + queens(r + 1, n)                         # explore the next row
             col[c] = diag1[r + c] = diag2[r - c + n - 1] = false     # undo
     return count
 '''
 cpp = '''
+// N-queens solution counter. Input: r = current row (call with 0), n = board size,
+// col / d1 / d2 = occupied columns / "/" diagonals (r + c) / "\" diagonals (r - c + n - 1), all false at the start.
+// Returns the number of solutions in the subtree; the three vectors are restored before returning.
 int queens(int r, int n, std::vector<bool>& col, std::vector<bool>& d1, std::vector<bool>& d2) {
-    if (r == n) return 1;
+    if (r == n) return 1;                                    // every row has a queen: one solution
     int count = 0;
-    for (int c = 0; c < n; c++) {
-        if (col[c] || d1[r + c] || d2[r - c + n - 1]) continue;
-        col[c] = d1[r + c] = d2[r - c + n - 1] = true;
-        count += queens(r + 1, n, col, d1, d2);
-        col[c] = d1[r + c] = d2[r - c + n - 1] = false;
+    for (int c = 0; c < n; c++) {                            // try each column in row r
+        if (col[c] || d1[r + c] || d2[r - c + n - 1]) continue;   // attacked square: prune
+        col[c] = d1[r + c] = d2[r - c + n - 1] = true;       // choose: place the queen
+        count += queens(r + 1, n, col, d1, d2);              // explore the next row
+        col[c] = d1[r + c] = d2[r - c + n - 1] = false;      // undo: remove the queen
     }
     return count;
 }
@@ -618,17 +707,22 @@ aliases    = ["subset sum", "delmængde sum", "subset sum problem", "sum of subs
 complexity = "O(2^n) time, O(n) recursion depth; DP alternative O(n * target) pseudo-polynomial; NP-complete"
 notes      = "Per element two choices: include or exclude. Pruning target < 0 is only valid for NON-NEGATIVE numbers. target == 0 returns true at once (empty subset), so ask for non-empty if needed."
 pseudo = '''
+# Subset sum: is there a subset of A (non-negative numbers) whose elements add up to target?
+# Input: A, i = index of the element being decided (start 0), target = sum still needed.
+# Output: true / false. Each element is either included or excluded (binary decision tree).
 function subsetSum(A, i, target):
-    if target == 0: return true
-    if i == length(A) or target < 0: return false
+    if target == 0: return true                    # exactly reached: success (empty subset counts when target starts at 0)
+    if i == length(A) or target < 0: return false  # no elements left, or overshot (valid prune: numbers are non-negative)
     return subsetSum(A, i + 1, target - A[i])      # include A[i]
         or subsetSum(A, i + 1, target)             # exclude A[i]
 '''
 cpp = '''
+// Subset sum by include/exclude recursion. Input: a (non-negative), i = next index to decide, target = sum still needed.
+// Returns true if some subset of a[i..] sums to target. Nothing to undo: target is passed by value.
 bool subsetSum(const std::vector<int>& a, size_t i, int target) {
-    if (target == 0) return true;
-    if (i == a.size() || target < 0) return false;
-    return subsetSum(a, i + 1, target - a[i]) || subsetSum(a, i + 1, target);
+    if (target == 0) return true;                            // needed sum reached
+    if (i == a.size() || target < 0) return false;           // out of elements, or overshot
+    return subsetSum(a, i + 1, target - a[i]) || subsetSum(a, i + 1, target);   // include a[i] OR exclude it
 }
 '''
 
@@ -640,12 +734,15 @@ aliases    = ["branch and bound", "B&B", "grenbegrænsning", "bounding", "lower 
 complexity = "worst case still exponential; quality depends on the bound"
 notes      = "Backtracking for OPTIMISATION: keep the best complete solution found so far; abandon (prune) a partial solution if its optimistic bound (lower bound for min, upper bound for max) is no better. Good initial solution (greedy/heuristic) prunes more. Typical: TSP, knapsack, job assignment."
 pseudo = '''
+# Branch and bound (minimisation): backtracking that prunes branches which cannot beat the best solution.
+# best = cost of the best complete solution found so far (start with a heuristic one or INF).
+# search extends partial (cost so far = cost); lowerBound(partial) = optimistic cost of finishing it.
 best = INF                                   # e.g. cost of a greedy solution
 function search(partial, cost):
-    if cost + lowerBound(partial) >= best: return        # prune
+    if cost + lowerBound(partial) >= best: return        # prune: even the optimistic estimate is not better
     if isComplete(partial):
-        best = cost;  bestSolution = copy(partial);  return
-    for each choice c (cheapest bound first):
+        best = cost;  bestSolution = copy(partial);  return    # new best (it passed the bound test)
+    for each choice c (cheapest bound first):            # branch; promising choices first prune more later
         search(partial + c, cost + cost(c))
 '''
 
@@ -657,34 +754,39 @@ aliases    = ["nearest neighbour", "nearest neighbor", "TSP", "travelling salesm
 complexity = "O(n^2) time; tour up to O(log n) times optimal (no constant bound); MST-doubling gives 2-approximation for METRIC TSP; exact TSP is NP-hard (O(n!) or O(2^n n^2) DP)"
 notes      = "Exam rule: an approximate answer is better than no algorithm. For optimisation problems say: 'this is a heuristic, not optimal, because ...'. Improve with 2-opt. Nearest neighbour = greedy."
 pseudo = '''
+# Nearest-neighbour TSP heuristic: from the current city always go to the closest unvisited city.
+# Input: dist = n x n distance matrix, n cities, start city. Output: (tour, total length), not optimal.
+# Data flow: tour grows one city per round; cur = last city of the tour; visited marks used cities.
 function nearestNeighbourTour(dist, n, start):
-    visited[0..n-1] = false
+    visited[0..n-1] = false                   # no city visited yet
     tour = [start];  visited[start] = true;  cur = start;  total = 0
-    for k = 1 to n - 1:
-        next = unvisited city with minimum dist[cur][next]
+    for k = 1 to n - 1:                       # n - 1 more cities to visit
+        next = unvisited city with minimum dist[cur][next]    # greedy choice: closest unvisited
         visited[next] = true
-        tour.append(next);  total = total + dist[cur][next]
-        cur = next
+        tour.append(next);  total = total + dist[cur][next]   # travel there
+        cur = next                            # continue from the new city
     total = total + dist[cur][start]            # return home (omit for a path)
     return (tour, total)
 '''
 cpp = '''
+// Nearest-neighbour TSP heuristic. Input: d = n x n distance matrix, start city.
+// Returns (tour order, total length including the way back); fast O(n^2) but not guaranteed optimal.
 std::pair<std::vector<int>, int> nearestNeighbourTour(const std::vector<std::vector<int>>& d, int start) {
     int n = d.size();
-    std::vector<bool> vis(n, false);
+    std::vector<bool> vis(n, false);                         // vis[j] = city j already in the tour
     std::vector<int> tour{start};
     vis[start] = true;
-    int cur = start, total = 0;
-    for (int k = 1; k < n; k++) {
-        int next = -1;
+    int cur = start, total = 0;                              // cur = current city, total = length so far
+    for (int k = 1; k < n; k++) {                            // add the remaining n - 1 cities
+        int next = -1;                                       // closest unvisited city (-1 = none yet)
         for (int j = 0; j < n; j++)
-            if (!vis[j] && (next == -1 || d[cur][j] < d[cur][next])) next = j;
+            if (!vis[j] && (next == -1 || d[cur][j] < d[cur][next])) next = j;   // linear minimum scan
         vis[next] = true;
         tour.push_back(next);
-        total += d[cur][next];
+        total += d[cur][next];                               // leg cur -> next
         cur = next;
     }
-    total += d[cur][start];
+    total += d[cur][start];                                  // close the round trip
     return {tour, total};
 }
 '''

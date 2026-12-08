@@ -8,19 +8,25 @@ aliases    = ["recursion", "rekursion", "base case", "basistilfaelde", "recursiv
 complexity = "time = (number of calls) * (work per call); stack space = recursion depth"
 notes      = "1) base case(s) that stop, 2) recursive call on a strictly smaller input, 3) combine. Missing/unreachable base case = stack overflow. Check n = 0, empty and single element."
 pseudo = '''
+# Generic recursion skeleton: solve a problem by solving smaller copies of it.
+# Input: input (any problem instance).  Output: the answer for input; no side effects.
+# Data flow: stop on a small input, else split, trust solve() on each part, combine.
 function solve(input):
-    if input is small enough:         # base case
-        return directAnswer
-    parts = split(input)              # strictly smaller
-    results = [solve(p) for p in parts]
-    return combine(results)
+    if input is small enough:         # base case: answered directly, no further recursion
+        return directAnswer           # must be reachable, or the recursion never stops
+    parts = split(input)              # every part must be strictly smaller (progress)
+    results = [solve(p) for p in parts]   # trust: solve(p) returns the correct answer for p
+    return combine(results)           # build the answer for input from the sub-answers
 '''
 cpp = '''
+// Generic recursion skeleton: solve a problem by solving smaller copies of it.
+// Input: in (problem instance).  Returns: the answer for in; no side effects.
+// Data flow: stop on a small input, else solve two smaller inputs and combine them.
 Result solve(Input in) {
-    if (isSmall(in)) return directAnswer(in);   // base case
-    Result r1 = solve(smaller1(in));
-    Result r2 = solve(smaller2(in));
-    return combine(r1, r2);
+    if (isSmall(in)) return directAnswer(in);   // base case: answer directly, stops recursion
+    Result r1 = solve(smaller1(in));            // trust: correct answer for a smaller input
+    Result r2 = solve(smaller2(in));            // second smaller input (progress guaranteed)
+    return combine(r1, r2);                     // merge the sub-answers into the answer for in
 }
 '''
 
@@ -32,15 +38,19 @@ aliases    = ["fakultet", "n!", "factorial recursive", "rekursiv fakultet"]
 complexity = "time O(n), space O(n) (stack); T(n) = T(n-1) + O(1)"
 notes      = "0! = 1. Overflows long long for n > 20. Not tail recursive as written (multiplication after the call)."
 pseudo = '''
+# Computes n! = 1 * 2 * ... * n.  Input: n, an integer >= 0.  Output: n! (no side effects).
+# Data flow: recurses down n, n-1, ..., 1, then multiplies the results on the way back up.
 function factorial(n):
-    if n <= 1:
+    if n <= 1:                        # base case: 0! = 1 and 1! = 1 (also stops n = 0)
         return 1
-    return n * factorial(n - 1)
+    return n * factorial(n - 1)       # trust: factorial(n-1) = (n-1)!, so n * (n-1)! = n!
 '''
 cpp = '''
+// Computes n! = 1 * 2 * ... * n.  Input: n >= 0.  Returns n! (long long overflows for n > 20).
+// Data flow: recurses down to 1, then multiplies the results on the way back up.
 long long factorial(int n) {
-    if (n <= 1) return 1;
-    return n * factorial(n - 1);
+    if (n <= 1) return 1;             // base case: 0! = 1! = 1
+    return n * factorial(n - 1);      // trust: factorial(n - 1) = (n - 1)!
 }
 '''
 
@@ -52,15 +62,19 @@ aliases    = ["fib", "fibonacci", "fibonaccitallene", "exponential recursion", "
 complexity = "time O(2^n) (really Theta(phi^n), phi ~ 1.618), space O(n) stack; T(n) = T(n-1) + T(n-2) + O(1)"
 notes      = "fib(0) = 0, fib(1) = 1. Recomputes the same subproblems; fix with memoisation (O(n)) or iteration."
 pseudo = '''
+# n-th Fibonacci number: fib(0) = 0, fib(1) = 1, fib(n) = fib(n-1) + fib(n-2).
+# Input: n >= 0.  Output: fib(n); no side effects.  Slow: same subproblems recomputed.
 function fib(n):
-    if n <= 1:
+    if n <= 1:                        # base cases: fib(0) = 0 and fib(1) = 1
         return n
-    return fib(n - 1) + fib(n - 2)
+    return fib(n - 1) + fib(n - 2)    # trust both calls; two calls per level => O(2^n)
 '''
 cpp = '''
+// n-th Fibonacci number: fib(0) = 0, fib(1) = 1, fib(n) = fib(n-1) + fib(n-2).
+// Input: n >= 0.  Returns fib(n).  Exponential time: recomputes the same values.
 long long fib(int n) {
-    if (n <= 1) return n;
-    return fib(n - 1) + fib(n - 2);
+    if (n <= 1) return n;             // base cases: fib(0) = 0, fib(1) = 1
+    return fib(n - 1) + fib(n - 2);   // trust both calls; they overlap heavily
 }
 '''
 
@@ -72,34 +86,42 @@ aliases    = ["fib memo", "memoization", "memoisering", "top-down dynamic progra
 complexity = "time O(n), space O(n) memo (iterative: O(1) space)"
 notes      = "Memo array initialised to -1 (= not computed). Each n computed once, so 2n calls total. Iterative version is bottom-up."
 pseudo = '''
+# fib(n, memo): top-down Fibonacci with a cache.  memo has size n + 1, filled with -1.
+# Returns fib(n); writes each computed value into memo so it is computed only once.
 function fib(n, memo):
-    if n <= 1:
+    if n <= 1:                        # base cases: fib(0) = 0, fib(1) = 1
         return n
-    if memo[n] != -1:
+    if memo[n] != -1:                 # already computed earlier: reuse it, no recursion
         return memo[n]
-    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)   # trust the calls; store the result
     return memo[n]
 
+# fibIter(n): bottom-up Fibonacci.  Returns fib(n) in O(n) time and O(1) space.
+# Invariant: before iteration i, a = fib(i - 2) and b = fib(i - 1).
 function fibIter(n):
-    a = 0
-    b = 1
-    for i = 2 to n:
-        c = a + b
-        a = b
+    a = 0                             # fib(0)
+    b = 1                             # fib(1)
+    for i = 2 to n:                   # does nothing when n < 2
+        c = a + b                     # fib(i)
+        a = b                         # slide the window one step forward
         b = c
-    return (n == 0) ? 0 : b
+    return (n == 0) ? 0 : b           # b = fib(n) for n >= 1; n = 0 is a special case
 '''
 cpp = '''
+// fib(n, memo): top-down Fibonacci with a cache.  memo must be sized n + 1, filled with -1.
+// Returns fib(n); each value is computed once and stored in memo (modified in place).
 long long fib(int n, std::vector<long long>& memo) {   // memo(n + 1, -1)
-    if (n <= 1) return n;
-    if (memo[n] != -1) return memo[n];
-    return memo[n] = fib(n - 1, memo) + fib(n - 2, memo);
+    if (n <= 1) return n;                       // base cases: fib(0) = 0, fib(1) = 1
+    if (memo[n] != -1) return memo[n];          // cached: reuse, no recursion
+    return memo[n] = fib(n - 1, memo) + fib(n - 2, memo);   // compute, store, return
 }
 
+// fibIter(n): bottom-up Fibonacci, O(n) time, O(1) space.  Returns fib(n).
+// Invariant: before iteration i, a = fib(i - 2) and b = fib(i - 1).
 long long fibIter(int n) {
-    long long a = 0, b = 1;
-    for (int i = 2; i <= n; i++) { long long c = a + b; a = b; b = c; }
-    return n == 0 ? 0 : b;
+    long long a = 0, b = 1;                     // fib(0), fib(1)
+    for (int i = 2; i <= n; i++) { long long c = a + b; a = b; b = c; }   // slide window
+    return n == 0 ? 0 : b;                      // b = fib(n) for n >= 1
 }
 '''
 
@@ -111,21 +133,25 @@ aliases    = ["exponentiation", "x^n", "potens", "fast power", "fast exponentiat
 complexity = "O(log n) multiplications; T(n) = T(n/2) + O(1); naive x*x*... is O(n)"
 notes      = "Compute the half power ONCE (two calls would make it O(n)). n >= 0 only; for negative n use 1/power(x, -n). Use modulo inside for modular power."
 pseudo = '''
+# Computes x^n by repeated squaring.  Inputs: x (number), n >= 0 (integer exponent).
+# Output: x^n (no side effects).  Data flow: halve n each call => only O(log n) multiplications.
 function power(x, n):
-    if n == 0:
+    if n == 0:                        # base case: x^0 = 1
         return 1
-    half = power(x, n div 2)
+    half = power(x, n div 2)          # trust: half = x^(n div 2); call ONCE, not twice
     if n mod 2 == 0:
-        return half * half
+        return half * half            # even n: x^n = (x^(n/2))^2
     else:
-        return half * half * x
+        return half * half * x        # odd n: x^n = (x^((n-1)/2))^2 * x
 '''
 cpp = '''
+// Computes x^n by repeated squaring.  Inputs: x, n >= 0.  Returns x^n (may overflow).
+// Data flow: halve n each call => O(log n) multiplications.
 long long power(long long x, int n) {
-    if (n == 0) return 1;
-    long long half = power(x, n / 2);
-    if (n % 2 == 0) return half * half;
-    return half * half * x;
+    if (n == 0) return 1;                       // base case: x^0 = 1
+    long long half = power(x, n / 2);           // trust: half = x^(n/2); computed only once
+    if (n % 2 == 0) return half * half;         // even n: x^n = half^2
+    return half * half * x;                     // odd n: one extra factor of x
 }
 '''
 
@@ -137,20 +163,25 @@ aliases    = ["greatest common divisor", "stoerste fælles divisor", "stoerste f
 complexity = "O(log min(a, b)) steps; space O(log) recursive / O(1) iterative"
 notes      = "gcd(a, 0) = a. Order of a, b does not matter (first step swaps). lcm(a, b) = a / gcd(a, b) * b. Tail recursive."
 pseudo = '''
+# Greatest common divisor by Euclid's algorithm.  Inputs: integers a, b >= 0.
+# Output: gcd(a, b).  Uses gcd(a, b) = gcd(b, a mod b); the remainder shrinks every call.
 function gcd(a, b):
-    if b == 0:
+    if b == 0:                        # base case: gcd(a, 0) = a
         return a
-    return gcd(b, a mod b)
+    return gcd(b, a mod b)            # trust: same gcd, smaller pair (tail call; swaps if a < b)
 '''
 cpp = '''
+// Greatest common divisor by Euclid's algorithm.  Inputs: a, b >= 0.  Returns gcd(a, b).
+// Uses gcd(a, b) = gcd(b, a % b); the remainder shrinks every step.
 int gcd(int a, int b) {
-    if (b == 0) return a;
-    return gcd(b, a % b);
+    if (b == 0) return a;             // base case: gcd(a, 0) = a
+    return gcd(b, a % b);             // trust: same gcd, smaller pair
 }
 
+// Same algorithm as a loop (O(1) space): invariant gcd(a, b) never changes.
 int gcdIter(int a, int b) {
-    while (b != 0) { int t = a % b; a = b; b = t; }
-    return a;
+    while (b != 0) { int t = a % b; a = b; b = t; }   // (a, b) becomes (b, a mod b)
+    return a;                                   // b == 0, so the answer is a
 }
 '''
 
@@ -162,30 +193,38 @@ aliases    = ["recursive sum", "rekursiv sum", "sum array", "recursive array pro
 complexity = "linear version: time O(n), stack O(n); halving version: time O(n), stack O(log n); T(n) = 2T(n/2) + O(1)"
 notes      = "Same pattern for max/min/count: change base value and combine. Halving keeps the stack shallow (fewer stack overflows)."
 pseudo = '''
+# sum(A, i): sum of A[i..end].  Call sum(A, 0) for the whole array.  Returns a number.
+# Data flow: peel off A[i], recurse on the rest.  Stack depth n.
 function sum(A, i):
-    if i == length(A):
+    if i == length(A):                # base case: no elements left, empty sum is 0
         return 0
-    return A[i] + sum(A, i + 1)
+    return A[i] + sum(A, i + 1)       # trust: sum(A, i+1) = sum of A[i+1..end]
 
+# sumRange(A, lo, hi): sum of A[lo..hi] (inclusive).  Call sumRange(A, 0, length(A) - 1).
+# Data flow: split in two halves, sum each, add.  Stack depth only log n.
 function sumRange(A, lo, hi):          # inclusive
-    if lo > hi:
+    if lo > hi:                       # base case: empty range (e.g. empty array)
         return 0
-    if lo == hi:
+    if lo == hi:                      # base case: one element
         return A[lo]
-    mid = (lo + hi) div 2
-    return sumRange(A, lo, mid) + sumRange(A, mid + 1, hi)
+    mid = (lo + hi) div 2             # split point; both halves are strictly smaller
+    return sumRange(A, lo, mid) + sumRange(A, mid + 1, hi)   # trust both halves
 '''
 cpp = '''
+// sum(a, i): sum of a[i..end].  Call sum(a, 0) for the whole vector.  No side effects.
+// Data flow: peel off a[i], recurse on the rest.  Stack depth n.
 long long sum(const std::vector<int>& a, int i) {
-    if (i == (int)a.size()) return 0;
-    return a[i] + sum(a, i + 1);
+    if (i == (int)a.size()) return 0;           // base case: nothing left, empty sum is 0
+    return a[i] + sum(a, i + 1);                // trust: sum(a, i+1) = sum of a[i+1..end]
 }
 
+// sumRange(a, lo, hi): sum of a[lo..hi] (inclusive).  Stack depth only log n.
+// Data flow: split the range in two halves, sum each, add.
 long long sumRange(const std::vector<int>& a, int lo, int hi) {
-    if (lo > hi) return 0;
-    if (lo == hi) return a[lo];
-    int mid = lo + (hi - lo) / 2;
-    return sumRange(a, lo, mid) + sumRange(a, mid + 1, hi);
+    if (lo > hi) return 0;                      // base case: empty range
+    if (lo == hi) return a[lo];                 // base case: single element
+    int mid = lo + (hi - lo) / 2;               // midpoint (no overflow of lo + hi)
+    return sumRange(a, lo, mid) + sumRange(a, mid + 1, hi);   // trust both halves
 }
 '''
 
@@ -241,19 +280,24 @@ aliases    = ["hanoi", "tower of hanoi", "hanoi tårnene", "hanois taarne", "mov
 complexity = "2^n - 1 moves => O(2^n) time, O(n) stack; T(n) = 2T(n-1) + 1"
 notes      = "Move n-1 discs out of the way, move the biggest, move n-1 back on top. Minimum number of moves is exactly 2^n - 1."
 pseudo = '''
+# Prints the moves that transfer n discs from peg "from" to peg "to", using peg "via".
+# Inputs: n discs (disc n is the biggest), three peg names.  Output: 2^n - 1 printed moves.
+# Rule kept: a bigger disc is never placed on a smaller one.
 function hanoi(n, from, to, via):
-    if n == 0:
+    if n == 0:                        # base case: no discs, nothing to move
         return
-    hanoi(n - 1, from, via, to)
-    print "move disc", n, "from", from, "to", to
-    hanoi(n - 1, via, to, from)
+    hanoi(n - 1, from, via, to)       # trust: moves the n-1 smaller discs out of the way onto via
+    print "move disc", n, "from", from, "to", to    # biggest disc goes directly to its target
+    hanoi(n - 1, via, to, from)       # trust: moves the n-1 discs from via on top of it
 '''
 cpp = '''
+// Prints the moves that transfer n discs from peg "from" to peg "to", using peg "via".
+// Inputs: n discs (disc n biggest), peg names.  Output: 2^n - 1 lines on std::cout.
 void hanoi(int n, char from, char to, char via) {
-    if (n == 0) return;
-    hanoi(n - 1, from, via, to);
-    std::cout << "move disc " << n << " from " << from << " to " << to << "\n";
-    hanoi(n - 1, via, to, from);
+    if (n == 0) return;                         // base case: no discs, nothing to move
+    hanoi(n - 1, from, via, to);                // trust: parks the n-1 smaller discs on via
+    std::cout << "move disc " << n << " from " << from << " to " << to << "\n";   // biggest disc
+    hanoi(n - 1, via, to, from);                // trust: stacks the n-1 discs back on top
 }
 '''
 
@@ -265,26 +309,32 @@ aliases    = ["permutations", "permutationer", "backtracking", "all orderings", 
 complexity = "O(n * n!) time (n! leaves, copying/printing n each), O(n) stack"
 notes      = "Fix position k, try every remaining element there (swap in), recurse, swap back (undo = backtrack). Duplicate values give duplicate permutations (use a set or sort + skip equal)."
 pseudo = '''
+# Prints every permutation of A.  Call permute(A, 0).  A is changed temporarily but is
+# restored when each call returns.  Invariant: A[0..k-1] is the fixed prefix of the
+# permutation being built; A[k..end] holds the elements still to be placed.
 function permute(A, k):
-    if k == length(A):
+    if k == length(A):                # base case: all positions fixed, A is one permutation
         output A
         return
-    for i = k to length(A) - 1:
-        swap(A[k], A[i])
-        permute(A, k + 1)
-        swap(A[k], A[i])
+    for i = k to length(A) - 1:       # try each remaining element at position k
+        swap(A[k], A[i])              # choose: move candidate A[i] into position k
+        permute(A, k + 1)             # trust: lists all permutations with this prefix
+        swap(A[k], A[i])              # undo the choice (backtrack) so the next i starts clean
 '''
 cpp = '''
+// Prints every permutation of a, one per line.  Call permute(a, 0).
+// a is changed during the search but is restored when each call returns.
+// Invariant: a[0..k-1] is the fixed prefix; a[k..] are the elements still to place.
 void permute(std::vector<int>& a, int k) {
-    if (k == (int)a.size()) {
-        for (int x : a) std::cout << x << " ";
+    if (k == (int)a.size()) {                   // base case: all positions fixed
+        for (int x : a) std::cout << x << " ";  // print this permutation
         std::cout << "\n";
         return;
     }
-    for (int i = k; i < (int)a.size(); i++) {
-        std::swap(a[k], a[i]);
-        permute(a, k + 1);
-        std::swap(a[k], a[i]);
+    for (int i = k; i < (int)a.size(); i++) {   // candidates for position k
+        std::swap(a[k], a[i]);                  // choose: put a[i] at position k
+        permute(a, k + 1);                      // trust: all permutations with this prefix
+        std::swap(a[k], a[i]);                  // undo (backtrack)
     }
 }
 '''
@@ -297,26 +347,32 @@ aliases    = ["subsets", "delmaengder", "power set", "potensmængde", "potensmae
 complexity = "O(n * 2^n) time, O(n) stack"
 notes      = "For each element two choices: skip or take. Also the skeleton for subset-sum / knapsack by brute force (prune when the partial sum is too large)."
 pseudo = '''
+# Prints all 2^n subsets of A.  Call subsets(A, 0, empty list).
+# i = index of the element being decided; current = the subset chosen so far (shared, restored
+# on return).  Data flow: for each element, first branch without it, then branch with it.
 function subsets(A, i, current):
-    if i == length(A):
+    if i == length(A):                # base case: every element decided, current is one subset
         output current
         return
-    subsets(A, i + 1, current)           # exclude A[i]
+    subsets(A, i + 1, current)           # exclude A[i]: trust: lists all subsets without it
     current.append(A[i])                 # include A[i]
-    subsets(A, i + 1, current)
-    current.removeLast()                 # undo
+    subsets(A, i + 1, current)           # trust: lists all subsets that contain A[i]
+    current.removeLast()                 # undo the include so the caller sees current unchanged
 '''
 cpp = '''
+// Prints all 2^n subsets of a, one per line.  Call subsets(a, 0, cur) with empty cur.
+// i = index of the element being decided; cur = subset chosen so far (restored on return).
+// Data flow: for each element, first branch without it, then branch with it.
 void subsets(const std::vector<int>& a, int i, std::vector<int>& cur) {
-    if (i == (int)a.size()) {
-        for (int x : cur) std::cout << x << " ";
+    if (i == (int)a.size()) {                   // base case: all elements decided
+        for (int x : cur) std::cout << x << " ";    // print this subset
         std::cout << "\n";
         return;
     }
-    subsets(a, i + 1, cur);              // exclude
-    cur.push_back(a[i]);                 // include
-    subsets(a, i + 1, cur);
-    cur.pop_back();
+    subsets(a, i + 1, cur);              // exclude: trust: all subsets without a[i]
+    cur.push_back(a[i]);                 // include a[i]
+    subsets(a, i + 1, cur);              // trust: all subsets containing a[i]
+    cur.pop_back();                      // undo the include (backtrack)
 }
 '''
 
@@ -328,33 +384,38 @@ aliases    = ["tail recursion", "halerekursion", "tail call", "recursion to loop
 complexity = "same time; recursive O(n) stack, loop O(1) (C++ may, not must, optimise tail calls)"
 notes      = "Tail call = the recursive call is the LAST thing done. Add an accumulator parameter, then turn the call into: update parameters, jump to top (loop). Non-tail recursion (tree traversal) needs an explicit stack to convert."
 pseudo = '''
+# Three versions of n!: plain recursion, tail recursion, loop.  All take n >= 0, return n!.
 # not tail recursive: multiplication happens after the call
 function fact(n):
-    if n <= 1: return 1
-    return n * fact(n - 1)
+    if n <= 1: return 1               # base case
+    return n * fact(n - 1)            # work (the multiply) remains after the call => stack grows
 
-# tail recursive with accumulator
+# tail recursive with accumulator: acc holds the product of the numbers already handled.
+# Call factTail(n, 1).  The call is the LAST action, so it can be turned into a loop.
 function factTail(n, acc):
-    if n <= 1: return acc
-    return factTail(n - 1, acc * n)
+    if n <= 1: return acc             # base case: acc is already the full answer
+    return factTail(n - 1, acc * n)   # pass the partial product down; nothing to do after
 
-# iterative equivalent
+# iterative equivalent: parameters become variables, the tail call becomes the loop step.
 function factIter(n):
-    acc = 1
-    while n > 1:
-        acc = acc * n
-        n = n - 1
+    acc = 1                           # product so far
+    while n > 1:                      # same condition as "not the base case"
+        acc = acc * n                 # update acc exactly like the call argument
+        n = n - 1                     # shrink n exactly like the call argument
     return acc
 '''
 cpp = '''
+// Tail-recursive and iterative n!.  Input: n >= 0 (acc = 1 for the first call).  Returns n!.
+// acc holds the product of the numbers already handled, so no work remains after the call.
 long long factTail(int n, long long acc = 1) {
-    if (n <= 1) return acc;
-    return factTail(n - 1, acc * n);
+    if (n <= 1) return acc;                     // base case: acc is the full answer
+    return factTail(n - 1, acc * n);            // tail call: last action, loop-convertible
 }
 
+// Same computation as a loop: O(1) stack.  Invariant: acc * n! (original n) is constant.
 long long factIter(int n) {
-    long long acc = 1;
-    while (n > 1) { acc *= n; n--; }
+    long long acc = 1;                          // product so far
+    while (n > 1) { acc *= n; n--; }            // update parameters like the tail call does
     return acc;
 }
 '''

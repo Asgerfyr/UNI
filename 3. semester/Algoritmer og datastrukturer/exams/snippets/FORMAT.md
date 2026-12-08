@@ -41,3 +41,15 @@ Rules
   Use them sparingly (type names, element type, comparator).
 - `complexity` for data-structure snippets: list each operation (e.g. "insert O(1), find O(n)").
 - Keep each body short enough to type/paste in an exam: typically 5-35 lines.
+
+## Comment requirement (every snippet with code)
+The student reads these under time pressure, so the code must explain itself:
+- Start every `pseudo` and `cpp` body with a 2-5 line header comment: what the function does, its inputs (type/meaning),
+  what it returns or modifies (in place?), and the data flow in one sentence (e.g. "scans A left to right; i marks the
+  end of the sorted prefix; returns the index of x or -1").
+- Then comment every meaningful line or block (trailing `# ...` / `// ...` or a line above): what it does AND why,
+  including loop invariants, what pointers/indices mean at that point, base cases, edge cases (empty, null, one element),
+  and the update that makes progress/terminates. Mark helper calls with what they return.
+- Pseudocode comments start with `#`, C++ comments with `//`. Plain English, short (aim < 90 chars per line).
+- NEVER use `$` or backticks in comments (VS Code would read `$word` as a variable) and never write three single quotes.
+- Comments must not change the code: strip the comments and the code must be identical.

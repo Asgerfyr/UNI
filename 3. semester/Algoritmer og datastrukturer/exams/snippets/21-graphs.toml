@@ -20,13 +20,16 @@ remove edge           O(deg u)    O(1)       O(E)
 traverse all (BFS)    O(V + E)    O(V^2)     -
 '''
 cpp = '''
+// Two ways to store a graph with n vertices numbered 0..n-1 (u -> v with weight w).
+// adj (list): adj[u] holds (to, weight) pairs, space O(V+E), good for sparse graphs.
+// M (matrix): M[u][v] = weight or INF if no edge, space O(V^2), O(1) edge test.
 using Edge = std::pair<int,int>;                    // (to, weight)
-std::vector<std::vector<Edge>> adj(n);              // adjacency list
-adj[u].push_back({v, w});
-adj[v].push_back({u, w});                           // only if undirected
+std::vector<std::vector<Edge>> adj(n);              // adjacency list: one list per vertex
+adj[u].push_back({v, w});                           // add directed edge u -> v
+adj[v].push_back({u, w});                           // only if undirected: also v -> u
 
-std::vector<std::vector<int>> M(n, std::vector<int>(n, INF));   // matrix
-M[u][v] = w;  M[v][u] = w;                          // undirected
+std::vector<std::vector<int>> M(n, std::vector<int>(n, INF));   // matrix, INF = no edge
+M[u][v] = w;  M[v][u] = w;                          // undirected: set both directions
 '''
 
 [[snippet]]
@@ -37,39 +40,46 @@ aliases    = ["BFS", "breadth first search", "bredde først søgning", "bredde-f
 complexity = "O(V + E) with adjacency list (O(V^2) with matrix); space O(V)"
 notes      = "Finds shortest paths in NUMBER OF EDGES (unweighted graph). Mark visited when ENQUEUEING, not when dequeuing. Unreached vertices keep dist = INF. Matches the re-exam BFS."
 pseudo = '''
+# Breadth-first search from source: shortest paths measured in NUMBER OF EDGES.
+# Input: G = unweighted graph, source = start vertex. Returns (dist, prev): dist[v] = edges
+# from source (INF if unreachable), prev[v] = predecessor on a shortest path (null for source).
+# Data flow: queue Q holds discovered vertices; they leave in order of increasing distance.
 function BFS(G, source):
     for each vertex v in G.V:
-        visited[v] = false
-        dist[v] = INF
-        prev[v] = null
-    dist[source] = 0
-    visited[source] = true
-    Q = queue containing source
+        visited[v] = false        # nothing discovered yet
+        dist[v] = INF             # INF = unreached
+        prev[v] = null            # no predecessor yet
+    dist[source] = 0              # source is 0 edges from itself
+    visited[source] = true        # mark when ENQUEUED so a vertex enters Q only once
+    Q = queue containing source   # Q = discovered vertices whose neighbours are not yet explored
     while Q is not empty:
-        u = Q.dequeue()
+        u = Q.dequeue()           # closest unexplored vertex (distances in Q differ by <= 1)
         for each v adjacent to u:
-            if not visited[v]:
+            if not visited[v]:    # first time we reach v: this is a shortest route to it
                 visited[v] = true
-                dist[v] = dist[u] + 1
-                prev[v] = u
-                Q.enqueue(v)
+                dist[v] = dist[u] + 1   # one edge further than u
+                prev[v] = u             # remember how we got here (see buildPath)
+                Q.enqueue(v)            # explore v's neighbours later
     return (dist, prev)
 '''
 cpp = '''
+// BFS from source on an adjacency list (vertices 0..n-1), shortest paths in number of edges.
+// Returns {dist, prev}: dist[v] = edges from source (-1 if unreachable), prev[v] = predecessor
+// on a shortest path (-1 for source/unreached). Data flow: q holds discovered, unexplored vertices.
 std::pair<std::vector<int>, std::vector<int>>
 bfs(const std::vector<std::vector<int>>& adj, int source) {
     int n = adj.size();
-    std::vector<int> dist(n, -1), prev(n, -1);      // dist -1 = unreached
+    std::vector<int> dist(n, -1), prev(n, -1);      // dist -1 = unreached (doubles as visited)
     std::queue<int> q;
-    dist[source] = 0;
+    dist[source] = 0;              // source is 0 edges from itself
     q.push(source);
     while (!q.empty()) {
-        int u = q.front(); q.pop();
+        int u = q.front(); q.pop();     // closest unexplored vertex
         for (int v : adj[u])
-            if (dist[v] == -1) {
-                dist[v] = dist[u] + 1;
-                prev[v] = u;
-                q.push(v);
+            if (dist[v] == -1) {        // first time v is reached: shortest route found
+                dist[v] = dist[u] + 1;  // one edge further than u (also marks v visited)
+                prev[v] = u;            // how we got to v
+                q.push(v);              // explore v's neighbours later
             }
     }
     return {dist, prev};
@@ -84,22 +94,30 @@ aliases    = ["reconstruct path", "path from predecessor", "rekonstruer sti", "g
 complexity = "O(length of path) <= O(V)"
 notes      = "Walk from target back to source via prev, then reverse. If prev[target] == null and target != source there is no path. Works for BFS, Dijkstra, A*, Bellman-Ford."
 pseudo = '''
+# Rebuild the path source -> target from a predecessor array (from BFS, Dijkstra, A*, ...).
+# Input: prev[v] = predecessor of v (null for source and unreachable vertices), source, target.
+# Returns the list of vertices from source to target, or EMPTY if target is unreachable.
+# Data flow: follow prev from target back to the start, then reverse.
 function buildPath(prev, source, target):
     path = empty list
     v = target
-    while v != null:
-        path.append(v)
+    while v != null:              # stops at the vertex with no predecessor (the source, or a dead end)
+        path.append(v)            # path is collected backwards: target first
         v = prev[v]
-    reverse(path)
-    if path is empty or path[0] != source:
+    reverse(path)                 # now source ... target
+    if path is empty or path[0] != source:   # chain did not end at source: target unreachable
         return EMPTY                 # unreachable
     return path
 '''
 cpp = '''
+// Rebuild the path source -> target from a predecessor array (BFS, Dijkstra, A*, ...).
+// Input: prev[v] = predecessor of v (-1 for source / unreachable), source, target.
+// Returns vertices from source to target, or an empty vector if target is unreachable.
+// Data flow: follow prev from target back to the start, then reverse.
 std::vector<int> buildPath(const std::vector<int>& prev, int source, int target) {
     std::vector<int> path;
-    for (int v = target; v != -1; v = prev[v]) path.push_back(v);
-    std::reverse(path.begin(), path.end());
+    for (int v = target; v != -1; v = prev[v]) path.push_back(v);  // collected backwards
+    std::reverse(path.begin(), path.end());     // now source ... target
     if (path.empty() || path[0] != source) return {};   // unreachable
     return path;
 }
@@ -113,24 +131,30 @@ aliases    = ["DFS", "depth first search", "dybde først søgning", "dybde-førs
 complexity = "O(V + E) with adjacency list; space O(V) (recursion depth up to V)"
 notes      = "Use for reachability, components, cycle detection, topological sort. NOT shortest paths. Deep graphs can overflow the call stack -> use iterative version."
 pseudo = '''
+# Depth-first search from source: visits every vertex reachable from it, going deep first.
+# Input: G = graph, source = start vertex. No return value; visit(u) runs once per reached vertex.
+# Data flow: the recursion (call stack) is the stack of vertices currently being explored.
 function DFS(G, source):
-    for each vertex v: visited[v] = false
+    for each vertex v: visited[v] = false     # nothing discovered yet
     explore(source)
 
 function explore(u):
-    visited[u] = true
+    visited[u] = true             # mark on entry so cycles cannot cause infinite recursion
     visit(u)                              # preorder action
     for each v adjacent to u:
-        if not visited[v]:
-            explore(v)
+        if not visited[v]:        # only follow edges to undiscovered vertices
+            explore(v)            # go deeper before trying u's next neighbour
     # postorder action here (finish time)
 '''
 cpp = '''
+// Recursive DFS from u. adj = adjacency list, visited[v] = true once v has been entered.
+// Caller initialises visited to all false and calls dfs(source, adj, visited).
+// Data flow: the call stack holds the vertices currently being explored (depth up to V).
 void dfs(int u, const std::vector<std::vector<int>>& adj, std::vector<bool>& visited) {
-    visited[u] = true;
+    visited[u] = true;             // mark on entry so cycles cannot recurse forever
     // visit(u);
     for (int v : adj[u])
-        if (!visited[v]) dfs(v, adj, visited);
+        if (!visited[v]) dfs(v, adj, visited);   // go deeper into every undiscovered neighbour
 }
 '''
 
@@ -142,30 +166,37 @@ aliases    = ["iterative dfs", "dfs with stack", "dfs stak", "iterativ dybde fø
 complexity = "O(V + E); space O(V + E) worst case (vertices can be pushed several times)"
 notes      = "Mark visited when POPPED so a vertex pushed twice is handled once. Visit order can differ from the recursive version (neighbours come out reversed). Replace stack by queue and you get BFS-like behaviour."
 pseudo = '''
+# Depth-first search with an explicit stack S (avoids deep recursion).
+# Input: G = graph, source = start vertex. No return value; visit(u) runs once per reached vertex.
+# Data flow: S holds vertices waiting to be explored; a vertex may be pushed several times,
+# so visited is checked again when it is popped.
 function DFSiter(G, source):
-    for each vertex v: visited[v] = false
+    for each vertex v: visited[v] = false     # nothing explored yet
     S = stack containing source
     while S is not empty:
-        u = S.pop()
-        if visited[u]: continue
-        visited[u] = true
+        u = S.pop()               # most recently pushed = deepest candidate
+        if visited[u]: continue   # stale duplicate: u was already explored via another path
+        visited[u] = true         # mark when POPPED (not when pushed)
         visit(u)
         for each v adjacent to u:
             if not visited[v]:
-                S.push(v)
+                S.push(v)         # explore later; the last neighbour pushed is explored first
 '''
 cpp = '''
+// Iterative DFS from source on an adjacency list. visit(u) runs once per reachable vertex.
+// Data flow: stack s holds vertices waiting to be explored; duplicates are possible, so
+// visited is checked again when a vertex is popped.
 void dfsIter(int source, const std::vector<std::vector<int>>& adj) {
-    std::vector<bool> visited(adj.size(), false);
+    std::vector<bool> visited(adj.size(), false);   // true once a vertex has been explored
     std::stack<int> s;
     s.push(source);
     while (!s.empty()) {
-        int u = s.top(); s.pop();
-        if (visited[u]) continue;
-        visited[u] = true;
+        int u = s.top(); s.pop();      // most recently pushed = deepest candidate
+        if (visited[u]) continue;      // stale duplicate: already explored
+        visited[u] = true;             // mark when POPPED
         // visit(u);
         for (int v : adj[u])
-            if (!visited[v]) s.push(v);
+            if (!visited[v]) s.push(v);   // explore later
     }
 }
 '''
@@ -178,31 +209,38 @@ aliases    = ["components", "connected", "sammenhængskomponenter", "sammenhæng
 complexity = "O(V + E)"
 notes      = "Graph is connected iff the count is 1 (one BFS/DFS from any vertex reaches all V). For DIRECTED graphs this gives weak components only; strongly connected components need Kosaraju/Tarjan. needs: dfs-recursive."
 pseudo = '''
+# Label the connected components of an undirected graph.
+# Input: G = undirected graph. Returns (count, comp): count = number of components,
+# comp[v] = component number 0..count-1 of vertex v. Connected iff count == 1.
+# Data flow: scan all vertices; each unlabelled one starts a DFS that labels its whole component.
 function components(G):
-    for each vertex v: comp[v] = -1
-    count = 0
+    for each vertex v: comp[v] = -1       # -1 = not labelled yet
+    count = 0                     # next free component number
     for each vertex v in G.V:
-        if comp[v] == -1:
-            label(v, count)
+        if comp[v] == -1:         # v is in a component we have not seen: start a new one
+            label(v, count)       # flood-fill the entire component with this number
             count = count + 1
     return (count, comp)
 
-function label(u, c):
-    comp[u] = c
+function label(u, c):             # DFS that stamps component number c on everything reachable
+    comp[u] = c                   # also serves as the visited mark
     for each v adjacent to u:
-        if comp[v] == -1: label(v, c)
+        if comp[v] == -1: label(v, c)     # unlabelled neighbour: same component
 '''
 cpp = '''
+// Label connected components of an undirected graph (adjacency list adj, vertices 0..n-1).
+// Input: adj; comp is output. Returns the number of components; comp[v] = component id of v.
+// Data flow: every unlabelled vertex starts a DFS (label) that stamps its whole component.
 void label(int u, int c, const std::vector<std::vector<int>>& adj, std::vector<int>& comp) {
-    comp[u] = c;
+    comp[u] = c;                   // stamp u (also serves as the visited mark)
     for (int v : adj[u])
-        if (comp[v] == -1) label(v, c, adj, comp);
+        if (comp[v] == -1) label(v, c, adj, comp);   // unlabelled neighbour: same component
 }
 int components(const std::vector<std::vector<int>>& adj, std::vector<int>& comp) {
-    int n = adj.size(), count = 0;
-    comp.assign(n, -1);
+    int n = adj.size(), count = 0;     // count = next free component id
+    comp.assign(n, -1);                // -1 = not labelled yet
     for (int v = 0; v < n; v++)
-        if (comp[v] == -1) label(v, count++, adj, comp);
+        if (comp[v] == -1) label(v, count++, adj, comp);   // new component, then count++
     return count;
 }
 '''
@@ -215,34 +253,41 @@ aliases    = ["detect cycle undirected", "find cycle", "har grafen en cyklus", "
 complexity = "O(V + E) (a graph with >= V edges in one component must have a cycle)"
 notes      = "DFS: a visited neighbour that is not the parent => cycle. Compare edges, not vertices, if multi-edges exist (assume simple graph). Tree check: connected AND E == V - 1. Alternative: union-find, edge joining same set => cycle."
 pseudo = '''
+# Does an undirected (simple) graph contain a cycle?
+# Input: G = undirected graph. Returns true if some cycle exists, else false.
+# Data flow: DFS from every unvisited vertex; meeting an already visited vertex that is not
+# the one we just came from means there are two different routes to it = a cycle.
 function hasCycle(G):
     for each vertex v: visited[v] = false
-    for each vertex s in G.V:
-        if not visited[s] and dfs(s, null): return true
+    for each vertex s in G.V:     # loop over all vertices: graph may be disconnected
+        if not visited[s] and dfs(s, null): return true    # s has no parent
     return false
 
-function dfs(u, parent):
+function dfs(u, parent):          # parent = vertex we arrived from (its edge is not a cycle)
     visited[u] = true
     for each v adjacent to u:
         if not visited[v]:
-            if dfs(v, u): return true
-        else if v != parent:
+            if dfs(v, u): return true     # cycle found deeper: propagate
+        else if v != parent:      # visited and not the edge we came by: back edge
             return true
-    return false
+    return false                  # no cycle through u
 '''
 cpp = '''
+// Does an undirected simple graph (adjacency list adj) contain a cycle?
+// hasCycle returns true/false; dfsCycle explores from u, parent = vertex we came from.
+// Data flow: a visited neighbour that is not the parent is a second route = cycle.
 bool dfsCycle(int u, int parent, const std::vector<std::vector<int>>& adj, std::vector<bool>& vis) {
-    vis[u] = true;
+    vis[u] = true;                 // u is being explored
     for (int v : adj[u]) {
-        if (!vis[v]) { if (dfsCycle(v, u, adj, vis)) return true; }
-        else if (v != parent) return true;
+        if (!vis[v]) { if (dfsCycle(v, u, adj, vis)) return true; }  // cycle found deeper
+        else if (v != parent) return true;   // visited, not the edge we came by: cycle
     }
-    return false;
+    return false;                  // no cycle through u
 }
 bool hasCycle(const std::vector<std::vector<int>>& adj) {
     std::vector<bool> vis(adj.size(), false);
-    for (int s = 0; s < (int)adj.size(); s++)
-        if (!vis[s] && dfsCycle(s, -1, adj, vis)) return true;
+    for (int s = 0; s < (int)adj.size(); s++)    // all start vertices: graph may be disconnected
+        if (!vis[s] && dfsCycle(s, -1, adj, vis)) return true;   // -1 = no parent
     return false;
 }
 '''
@@ -255,33 +300,42 @@ aliases    = ["directed cycle", "isCyclic", "recStack", "cyklus orienteret", "DA
 complexity = "O(V + E) with adjacency list (O(V^2) with matrix as in exam 2024)"
 notes      = "A cycle exists iff DFS finds a BACK edge: an edge to a vertex still on the recursion stack (grey). Visited-but-finished (black) is fine (cross/forward edge). Loop over ALL start vertices for disconnected graphs (exam 2024 Q2.4). Meaning of a cycle in a follower graph: a post can circulate forever."
 pseudo = '''
+# Does a directed graph contain a cycle? (false = it is a DAG)
+# Input: G = directed graph. Returns true if a cycle exists, else false.
+# Data flow: DFS with three colours. WHITE = unseen, GREY = on the current recursion stack,
+# BLACK = finished. An edge to a GREY vertex is a back edge, which closes a cycle.
 function isCyclic(G):
     for each vertex v: state[v] = WHITE
-    for each vertex v in G.V:
+    for each vertex v in G.V:     # all start vertices: graph may be disconnected
         if state[v] == WHITE and visit(v): return true
     return false
 
 function visit(u):
     state[u] = GREY                      # on recursion stack
     for each v adjacent to u:
-        if state[v] == GREY: return true
-        if state[v] == WHITE and visit(v): return true
+        if state[v] == GREY: return true      # edge back to an ancestor: cycle
+        if state[v] == WHITE and visit(v): return true   # cycle found deeper
+        # BLACK: already fully explored, cannot reach u again, ignore
     state[u] = BLACK                     # finished
     return false
 '''
 cpp = '''
+// Does a directed graph (adjacency list adj) contain a cycle?
+// state[v]: 0 = unseen, 1 = on the current DFS stack, 2 = finished. Returns true if cyclic.
+// Data flow: an edge to a vertex with state 1 is a back edge, which closes a cycle.
 bool visitDir(int u, const std::vector<std::vector<int>>& adj, std::vector<int>& state) {
     state[u] = 1;                                   // 1 = on stack
     for (int v : adj[u]) {
-        if (state[v] == 1) return true;
-        if (state[v] == 0 && visitDir(v, adj, state)) return true;
+        if (state[v] == 1) return true;             // back edge to an ancestor: cycle
+        if (state[v] == 0 && visitDir(v, adj, state)) return true;   // cycle found deeper
+        // state 2: finished earlier, safe to ignore
     }
     state[u] = 2;                                   // 2 = done
     return false;
 }
 bool isCyclic(const std::vector<std::vector<int>>& adj) {
-    std::vector<int> state(adj.size(), 0);
-    for (int v = 0; v < (int)adj.size(); v++)
+    std::vector<int> state(adj.size(), 0);          // all unseen
+    for (int v = 0; v < (int)adj.size(); v++)       // all start vertices (disconnected graphs)
         if (state[v] == 0 && visitDir(v, adj, state)) return true;
     return false;
 }
@@ -295,41 +349,49 @@ aliases    = ["topological sort", "topologisk sortering", "toposort", "topo sort
 complexity = "O(V + E)"
 notes      = "Only for DAGs (directed acyclic). Push vertex AFTER all its descendants are done; reverse the list. If a back edge is found there is a cycle and no topological order exists. Order is not unique."
 pseudo = '''
+# Topological order of a DAG via DFS: every edge u -> v puts u before v in the result.
+# Input: G = directed graph. Returns the ordered vertex list, or CYCLE if G has a cycle.
+# Data flow: a vertex is appended when it FINISHES (all descendants already appended),
+# so the list is a reverse topological order; reversing it gives the answer.
 function topoSort(G):
-    for each vertex v: state[v] = WHITE
-    order = empty list
-    for each vertex v in G.V:
+    for each vertex v: state[v] = WHITE   # WHITE = unseen, GREY = on stack, BLACK = done
+    order = empty list            # vertices in finishing order
+    for each vertex v in G.V:     # all start vertices: graph may be disconnected
         if state[v] == WHITE:
-            if not dfs(v, order): return CYCLE
-    reverse(order)
+            if not dfs(v, order): return CYCLE   # back edge found: no order exists
+    reverse(order)                # last finished = first in topological order
     return order
 
-function dfs(u, order):
-    state[u] = GREY
+function dfs(u, order):           # returns false if a cycle is found
+    state[u] = GREY               # u is on the recursion stack
     for each v adjacent to u:
-        if state[v] == GREY: return false
-        if state[v] == WHITE and not dfs(v, order): return false
-    state[u] = BLACK
+        if state[v] == GREY: return false     # back edge: cycle
+        if state[v] == WHITE and not dfs(v, order): return false   # cycle found deeper
+    state[u] = BLACK              # all vertices reachable from u are finished
     order.append(u)                      # postorder
     return true
 '''
 cpp = '''
+// Topological sort of a DAG via DFS. adj = adjacency list of the directed graph.
+// topoSort returns false if a cycle exists, else true with order = vertices in topological
+// order (every edge u -> v has u before v). order must be passed in empty.
+// Data flow: append a vertex when it finishes (descendants first), reverse at the end.
 bool topoDfs(int u, const std::vector<std::vector<int>>& adj,
              std::vector<int>& state, std::vector<int>& order) {
-    state[u] = 1;
+    state[u] = 1;                  // 1 = on the recursion stack
     for (int v : adj[u]) {
         if (state[v] == 1) return false;            // back edge -> cycle
-        if (state[v] == 0 && !topoDfs(v, adj, state, order)) return false;
+        if (state[v] == 0 && !topoDfs(v, adj, state, order)) return false;   // cycle deeper
     }
-    state[u] = 2;
-    order.push_back(u);
+    state[u] = 2;                  // 2 = finished
+    order.push_back(u);            // postorder: after everything reachable from u
     return true;
 }
 bool topoSort(const std::vector<std::vector<int>>& adj, std::vector<int>& order) {
-    std::vector<int> state(adj.size(), 0);
-    for (int v = 0; v < (int)adj.size(); v++)
+    std::vector<int> state(adj.size(), 0);          // 0 = unseen
+    for (int v = 0; v < (int)adj.size(); v++)       // all start vertices
         if (state[v] == 0 && !topoDfs(v, adj, state, order)) return false;
-    std::reverse(order.begin(), order.end());
+    std::reverse(order.begin(), order.end());       // last finished = first in the order
     return true;
 }
 '''
@@ -342,31 +404,38 @@ aliases    = ["kahn", "kahn's algorithm", "in-degree topological sort", "indgrad
 complexity = "O(V + E)"
 notes      = "Repeatedly remove vertices with in-degree 0. If fewer than V vertices were output, the graph has a cycle. Using a priority queue instead of a queue gives the lexicographically smallest order (then O((V+E) log V))."
 pseudo = '''
+# Topological order of a DAG with Kahn's algorithm (repeatedly remove sources).
+# Input: G = directed graph. Returns the ordered vertex list, or CYCLE if G has a cycle.
+# Data flow: indeg[v] = number of unprocessed edges into v; Q holds vertices with indeg 0
+# (no remaining prerequisite). Removing u lowers its neighbours' in-degrees.
 function kahn(G):
     for each vertex v: indeg[v] = 0
-    for each edge (u, v): indeg[v] = indeg[v] + 1
-    Q = queue of all v with indeg[v] == 0
+    for each edge (u, v): indeg[v] = indeg[v] + 1     # count incoming edges
+    Q = queue of all v with indeg[v] == 0     # start: vertices with no prerequisites
     order = empty list
     while Q is not empty:
-        u = Q.dequeue()
-        order.append(u)
+        u = Q.dequeue()           # u has no unprocessed prerequisites left
+        order.append(u)           # so it can be placed next
         for each v adjacent to u:
-            indeg[v] = indeg[v] - 1
-            if indeg[v] == 0: Q.enqueue(v)
-    if length(order) < V: return CYCLE
+            indeg[v] = indeg[v] - 1       # edge u -> v is now satisfied
+            if indeg[v] == 0: Q.enqueue(v)    # v's last prerequisite is done
+    if length(order) < V: return CYCLE    # vertices on a cycle never reach indeg 0
     return order
 '''
 cpp = '''
+// Kahn's topological sort. adj = adjacency list of the directed graph, order = output
+// (pass in empty). Returns true with order filled, or false if the graph has a cycle.
+// Data flow: indeg[v] = unprocessed edges into v; q holds vertices with indeg 0.
 bool kahn(const std::vector<std::vector<int>>& adj, std::vector<int>& order) {
     int n = adj.size();
     std::vector<int> indeg(n, 0);
-    for (int u = 0; u < n; u++) for (int v : adj[u]) indeg[v]++;
+    for (int u = 0; u < n; u++) for (int v : adj[u]) indeg[v]++;   // count incoming edges
     std::queue<int> q;
-    for (int v = 0; v < n; v++) if (indeg[v] == 0) q.push(v);
+    for (int v = 0; v < n; v++) if (indeg[v] == 0) q.push(v);   // no prerequisites: ready
     while (!q.empty()) {
-        int u = q.front(); q.pop();
-        order.push_back(u);
-        for (int v : adj[u]) if (--indeg[v] == 0) q.push(v);
+        int u = q.front(); q.pop();     // all prerequisites of u are done
+        order.push_back(u);             // place u next
+        for (int v : adj[u]) if (--indeg[v] == 0) q.push(v);   // v's last prerequisite done
     }
     return (int)order.size() == n;                  // false -> cycle
 }
@@ -380,39 +449,48 @@ aliases    = ["dijkstra", "shortest path weighted", "korteste vej", "single sour
 complexity = "O((V + E) log V) with binary heap; O(V^2) with array; O(E + V log V) with Fibonacci heap; space O(V)"
 notes      = "REQUIRES non-negative weights: a finalised vertex is never improved; a negative edge could lower it later (use Bellman-Ford). Greedy: extract smallest tentative dist. Lazy-deletion version below skips stale entries instead of decrease_priority."
 pseudo = '''
+# Dijkstra: shortest paths from source in a graph with NON-NEGATIVE edge weights.
+# Input: G = weighted graph, source. Returns (dist, prev): dist[v] = length of the shortest
+# path source -> v (INF if unreachable), prev[v] = predecessor on it (see buildPath).
+# Data flow: Q holds (tentative distance, vertex) entries; the smallest is final when
+# extracted, then its outgoing edges are relaxed (lazy deletion: stale entries are skipped).
 function Dijkstra(G, source):
-    for each vertex v: dist[v] = INF; prev[v] = null
+    for each vertex v: dist[v] = INF; prev[v] = null   # dist[v] = best distance known so far
     dist[source] = 0
     Q = priority queue with (0, source)
     while Q is not empty:
-        (d, u) = Q.extract_min()
+        (d, u) = Q.extract_min()          # closest unfinalised vertex: d == dist[u] is final
         if d > dist[u]: continue              # stale entry
         for each arc (u, v) with weight w:
-            alt = dist[u] + w
-            if alt < dist[v]:
+            alt = dist[u] + w             # candidate: reach v through u
+            if alt < dist[v]:             # better than anything known: relax the edge
                 dist[v] = alt
                 prev[v] = u
                 Q.insert((alt, v))            # or decrease_priority(v, alt)
     return (dist, prev)
 '''
 cpp = '''
-const long long INF = LLONG_MAX / 4;
+// Dijkstra with a min-heap. adj[u] = list of (v, weight) with weight >= 0, source = start.
+// Output: dist[v] = shortest distance (INF if unreachable), prev[v] = predecessor (-1 = none).
+// Data flow: pq holds (tentative dist, vertex); the smallest entry is final when popped,
+// then its edges are relaxed. Stale entries (d > dist[u]) are skipped instead of decreased.
+const long long INF = LLONG_MAX / 4;                // big, but d + w cannot overflow
 using P = std::pair<long long,int>;                 // (dist, vertex)
 void dijkstra(const std::vector<std::vector<std::pair<int,int>>>& adj, int source,
               std::vector<long long>& dist, std::vector<int>& prev) {
     int n = adj.size();
-    dist.assign(n, INF); prev.assign(n, -1);
-    std::priority_queue<P, std::vector<P>, std::greater<P>> pq;
+    dist.assign(n, INF); prev.assign(n, -1);        // nothing reached yet
+    std::priority_queue<P, std::vector<P>, std::greater<P>> pq;   // greater<P> = min-heap
     dist[source] = 0;
     pq.push({0, source});
     while (!pq.empty()) {
-        auto [d, u] = pq.top(); pq.pop();
-        if (d > dist[u]) continue;
+        auto [d, u] = pq.top(); pq.pop();           // closest unfinalised vertex
+        if (d > dist[u]) continue;                  // stale entry: a shorter one was already used
         for (auto [v, w] : adj[u])
-            if (d + w < dist[v]) {
+            if (d + w < dist[v]) {                  // shorter route to v through u: relax
                 dist[v] = d + w;
                 prev[v] = u;
-                pq.push({dist[v], v});
+                pq.push({dist[v], v});              // insert new entry (old one becomes stale)
             }
     }
 }
@@ -426,35 +504,42 @@ aliases    = ["simple dijkstra", "dijkstra matrix", "dijkstra array", "dijkstra 
 complexity = "O(V^2); space O(V)"
 notes      = "Best for dense graphs (E ~ V^2) where heap overhead does not pay off. Same idea as O(V^2) Prim, but the key is the distance from the SOURCE, not from the tree."
 pseudo = '''
+# Dijkstra without a heap, for a dense graph given as a weight matrix: O(V^2).
+# Input: W[u][v] = edge weight or INF if no edge (weights >= 0), source, n = vertex count.
+# Returns (dist, prev) like Dijkstra. Data flow: n rounds, each finalises the closest
+# unfinished vertex (found by a linear scan) and relaxes its edges.
 function DijkstraArray(W, source, n):     # W[u][v] = weight or INF
-    for v = 0 to n - 1: dist[v] = INF; prev[v] = null; done[v] = false
+    for v = 0 to n - 1: dist[v] = INF; prev[v] = null; done[v] = false   # done = distance is final
     dist[source] = 0
-    for k = 1 to n:
-        u = unfinished vertex with smallest dist[u]
-        if u does not exist or dist[u] == INF: break
-        done[u] = true
+    for k = 1 to n:               # at most one vertex is finalised per round
+        u = unfinished vertex with smallest dist[u]    # linear scan O(V)
+        if u does not exist or dist[u] == INF: break   # rest is unreachable
+        done[u] = true            # dist[u] is final (non-negative weights)
         for v = 0 to n - 1:
-            if not done[v] and W[u][v] != INF and dist[u] + W[u][v] < dist[v]:
+            if not done[v] and W[u][v] != INF and dist[u] + W[u][v] < dist[v]:   # edge exists, shorter via u
                 dist[v] = dist[u] + W[u][v]
                 prev[v] = u
     return (dist, prev)
 '''
 cpp = '''
+// O(V^2) Dijkstra on a weight matrix W (W[u][v] = weight, INF = no edge, weights >= 0).
+// Input: W, source s. Output: dist[v] = shortest distance (INF if unreachable), prev[v] = predecessor.
+// Data flow: each round finalises the closest unfinished vertex and relaxes its edges.
 void dijkstraArray(const std::vector<std::vector<int>>& W, int s,
                    std::vector<int>& dist, std::vector<int>& prev) {
-    const int INF = 1e9;
+    const int INF = 1e9;           // matches the INF used to build W
     int n = W.size();
     dist.assign(n, INF); prev.assign(n, -1);
-    std::vector<bool> done(n, false);
+    std::vector<bool> done(n, false);   // done[v] = dist[v] is final
     dist[s] = 0;
-    for (int k = 0; k < n; k++) {
-        int u = -1;
+    for (int k = 0; k < n; k++) {       // one vertex finalised per round
+        int u = -1;                     // u = unfinished vertex with smallest dist
         for (int v = 0; v < n; v++)
             if (!done[v] && (u == -1 || dist[v] < dist[u])) u = v;
-        if (u == -1 || dist[u] == INF) break;
-        done[u] = true;
+        if (u == -1 || dist[u] == INF) break;   // none left or rest unreachable
+        done[u] = true;                 // dist[u] is final (non-negative weights)
         for (int v = 0; v < n; v++)
-            if (!done[v] && W[u][v] != INF && dist[u] + W[u][v] < dist[v]) {
+            if (!done[v] && W[u][v] != INF && dist[u] + W[u][v] < dist[v]) {   // relax u -> v
                 dist[v] = dist[u] + W[u][v];
                 prev[v] = u;
             }
@@ -470,38 +555,47 @@ aliases    = ["bellman ford", "negative edges", "negative weights", "negative cy
 complexity = "O(V * E); space O(V)"
 notes      = "Relax every edge V-1 times; a V-th pass that still improves something proves a reachable negative cycle (shortest path undefined). Early exit if a pass changes nothing. Undirected negative edge = negative cycle."
 pseudo = '''
+# Bellman-Ford: shortest paths from source, negative edge weights allowed.
+# Input: G = weighted directed graph (edge list), source. Returns (dist, prev) or
+# NEGATIVE_CYCLE if a negative cycle is reachable from source.
+# Data flow: relax every edge V-1 times; a shortest path has at most V-1 edges, so after
+# pass i all paths of <= i edges are correct. dist[v] = best distance known so far.
 function BellmanFord(G, source):
     for each vertex v: dist[v] = INF; prev[v] = null
     dist[source] = 0
-    for i = 1 to V - 1:
+    for i = 1 to V - 1:           # V-1 passes are enough without negative cycles
         changed = false
         for each edge (u, v, w):
-            if dist[u] != INF and dist[u] + w < dist[v]:
+            if dist[u] != INF and dist[u] + w < dist[v]:   # u reached, going via u is shorter
                 dist[v] = dist[u] + w
                 prev[v] = u
                 changed = true
-        if not changed: break
-    for each edge (u, v, w):
+        if not changed: break     # nothing improved: distances are final, stop early
+    for each edge (u, v, w):      # extra pass: any further improvement proves a negative cycle
         if dist[u] != INF and dist[u] + w < dist[v]:
             return NEGATIVE_CYCLE
     return (dist, prev)
 '''
 cpp = '''
-struct E { int u, v, w; };
+// Bellman-Ford on an edge list. n = vertices, edges = list of (u, v, w), s = source.
+// Output: dist[v] (INF if unreachable), prev[v] (-1 = none). Returns false if a negative
+// cycle is reachable from s (distances then meaningless), true otherwise.
+// Data flow: V-1 passes relax every edge; one more improving pass proves a negative cycle.
+struct E { int u, v, w; };         // directed edge u -> v with weight w
 bool bellmanFord(int n, const std::vector<E>& edges, int s,
                  std::vector<long long>& dist, std::vector<int>& prev) {
     const long long INF = LLONG_MAX / 4;
     dist.assign(n, INF); prev.assign(n, -1);
     dist[s] = 0;
-    for (int i = 1; i < n; i++) {
+    for (int i = 1; i < n; i++) {       // V-1 passes: shortest paths have <= V-1 edges
         bool changed = false;
         for (auto& e : edges)
-            if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) {
+            if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) {   // relax edge if u reached
                 dist[e.v] = dist[e.u] + e.w; prev[e.v] = e.u; changed = true;
             }
-        if (!changed) break;
+        if (!changed) break;            // nothing improved: final, stop early
     }
-    for (auto& e : edges)
+    for (auto& e : edges)               // extra pass: still improvable => negative cycle
         if (dist[e.u] != INF && dist[e.u] + e.w < dist[e.v]) return false;  // neg. cycle
     return true;
 }
@@ -515,45 +609,53 @@ aliases    = ["a star", "a-star", "A*", "astar", "heuristic search", "heuristisk
 complexity = "worst O(E log V) like Dijkstra (exponential in depth with a bad heuristic: O(b^d)); with a good heuristic far fewer vertices expanded; space O(V)"
 notes      = "f(n) = g(n) + h(n): cost so far + estimate to goal. h admissible (never overestimates) => optimal path. h consistent (h(u) <= w(u,v) + h(v)) => each vertex expanded once (closed set safe). h = 0 gives Dijkstra; h perfect gives a straight line. Needs a goal and a meaningful heuristic (coordinates)."
 pseudo = '''
+# A* search: cheapest path start -> goal, guided by a heuristic h(v) = estimate of the
+# remaining cost from v to goal (admissible: never too high, so the result is optimal).
+# Input: G = weighted graph (weights >= 0), start, goal, h. Returns (path, cost) or FAILURE.
+# Data flow: g[v] = cheapest cost found from start to v; open holds (f, g, v) entries and
+# the smallest f = g + h is expanded first. Like Dijkstra but with a goal and a heuristic.
 function AStar(G, start, goal, h):
-    for each vertex v: g[v] = INF; prev[v] = null
+    for each vertex v: g[v] = INF; prev[v] = null     # g[v] = best known cost start -> v
     g[start] = 0
     open = priority queue with (h(start), 0, start)     # ordered by f = g + h
     while open is not empty:
-        (f, gu, u) = open.extract_min()
+        (f, gu, u) = open.extract_min()       # most promising vertex (smallest f)
         if gu > g[u]: continue                          # stale entry
-        if u == goal: return (buildPath(prev, start, goal), g[goal])
+        if u == goal: return (buildPath(prev, start, goal), g[goal])   # goal popped: path is optimal
         for each arc (u, v) with weight w:
-            alt = g[u] + w
+            alt = g[u] + w                    # cost of reaching v through u
             if alt < g[v]:                              # better route (re-open if needed)
                 g[v] = alt
                 prev[v] = u
-                open.insert((alt + h(v), alt, v))
+                open.insert((alt + h(v), alt, v))       # priority f = g + h
     return FAILURE                                      # goal unreachable
 '''
 cpp = '''
-struct St { double f, g; int v; bool operator>(const St& o) const { return f > o.f; } };
+// A* search on a weighted graph. adj[u] = list of (v, weight >= 0), h(v) = heuristic estimate
+// of the cost v -> goal (admissible). Returns the path start..goal, or {} if unreachable.
+// Data flow: g[v] = cheapest cost found start -> v; the open queue is ordered by f = g + h.
+struct St { double f, g; int v; bool operator>(const St& o) const { return f > o.f; } };  // queue entry
 std::vector<int> astar(const std::vector<std::vector<std::pair<int,double>>>& adj,
                        int start, int goal, const std::function<double(int)>& h) {
     int n = adj.size();
-    std::vector<double> g(n, 1e18);
-    std::vector<int> prev(n, -1);
-    std::priority_queue<St, std::vector<St>, std::greater<St>> open;
+    std::vector<double> g(n, 1e18);              // 1e18 = not reached yet
+    std::vector<int> prev(n, -1);                // predecessor on the best known route
+    std::priority_queue<St, std::vector<St>, std::greater<St>> open;   // min-heap on f
     g[start] = 0;
     open.push({h(start), 0, start});
     while (!open.empty()) {
-        St s = open.top(); open.pop();
-        if (s.g > g[s.v]) continue;
-        if (s.v == goal) {
+        St s = open.top(); open.pop();           // most promising vertex (smallest f)
+        if (s.g > g[s.v]) continue;              // stale entry: a cheaper route was found
+        if (s.v == goal) {                       // goal popped: its path is optimal
             std::vector<int> path;
-            for (int v = goal; v != -1; v = prev[v]) path.push_back(v);
+            for (int v = goal; v != -1; v = prev[v]) path.push_back(v);   // goal back to start
             std::reverse(path.begin(), path.end());
             return path;
         }
         for (auto [v, w] : adj[s.v])
-            if (s.g + w < g[v]) {
+            if (s.g + w < g[v]) {                // cheaper route to v through s.v
                 g[v] = s.g + w; prev[v] = s.v;
-                open.push({g[v] + h(v), g[v], v});
+                open.push({g[v] + h(v), g[v], v});   // f = g + h
             }
     }
     return {};                                       // no path
@@ -568,7 +670,10 @@ aliases    = ["manhattan distance", "euclidean distance", "chebyshev distance", 
 complexity = "heuristic O(1); grid with R x C cells: V = RC, E <= 8V"
 notes      = "Pick h that never overestimates for YOUR movement rules: 4-neighbour, cost 1 -> Manhattan. 8-neighbour, all moves cost 1 -> Chebyshev; diagonal cost sqrt2 -> octile (or Euclid, weaker but admissible). Euclid is admissible for any movement but expands more. Obstacles only make real cost larger, so all stay admissible."
 pseudo = '''
-dx = |x1 - x2|;  dy = |y1 - y2|
+# Heuristics and neighbour rules for A* on a grid (cells (x, y), W columns, H rows).
+# Each formula gives h = estimated cost between cell (x1,y1) and the goal (x2,y2);
+# pick the one that never overestimates for YOUR movement rules (admissible).
+dx = |x1 - x2|;  dy = |y1 - y2|          # distance in columns / rows
 Manhattan (4 dirs, cost 1):          h = dx + dy
 Euclid    (any direction):           h = sqrt(dx^2 + dy^2)
 Chebyshev (8 dirs, all cost 1):      h = max(dx, dy)
@@ -576,16 +681,19 @@ Octile    (8 dirs, diag = sqrt2):    h = (dx + dy) + (sqrt2 - 2) * min(dx, dy)
 
 4 neighbours: (x+1,y) (x-1,y) (x,y+1) (x,y-1)
 8 neighbours: all (x+i, y+j), i,j in {-1,0,1}, not both 0
-valid(nx, ny): 0 <= nx < W and 0 <= ny < H and grid[ny][nx] is not a wall
+valid(nx, ny): 0 <= nx < W and 0 <= ny < H and grid[ny][nx] is not a wall    # check bounds before indexing
 step cost: 1 for straight, sqrt2 for diagonal (or 1 if Chebyshev model)
 '''
 cpp = '''
-double manhattan(int x1, int y1, int x2, int y2) { return std::abs(x1-x2) + std::abs(y1-y2); }
-double euclid(int x1, int y1, int x2, int y2)    { return std::hypot(x1-x2, y1-y2); }
-double chebyshev(int x1, int y1, int x2, int y2) { return std::max(std::abs(x1-x2), std::abs(y1-y2)); }
+// Grid heuristics for A* (estimate of the cost between (x1,y1) and the goal (x2,y2))
+// and the neighbour offset tables. Pick the heuristic that never overestimates for your moves.
+double manhattan(int x1, int y1, int x2, int y2) { return std::abs(x1-x2) + std::abs(y1-y2); }   // 4 directions, cost 1
+double euclid(int x1, int y1, int x2, int y2)    { return std::hypot(x1-x2, y1-y2); }   // straight-line, always admissible
+double chebyshev(int x1, int y1, int x2, int y2) { return std::max(std::abs(x1-x2), std::abs(y1-y2)); }   // 8 directions, all cost 1
 
-const int DX4[] = {1, -1, 0, 0}, DY4[] = {0, 0, 1, -1};
-const int DX8[] = {1, -1, 0, 0, 1, 1, -1, -1}, DY8[] = {0, 0, 1, -1, 1, -1, 1, -1};
+// offsets for the neighbours of (x, y): neighbour k is (x + DX[k], y + DY[k])
+const int DX4[] = {1, -1, 0, 0}, DY4[] = {0, 0, 1, -1};   // 4 neighbours: right, left, down, up
+const int DX8[] = {1, -1, 0, 0, 1, 1, -1, -1}, DY8[] = {0, 0, 1, -1, 1, -1, 1, -1};   // 8: 4 straight + 4 diagonal
 '''
 
 [[snippet]]
@@ -596,40 +704,49 @@ aliases    = ["grid pathfinding", "maze solver", "labyrint", "gitter korteste ve
 complexity = "O(R * C) time and space"
 notes      = "Every free cell is a vertex, each of the 4 (or 8) neighbours an edge of weight 1; the graph is implicit, no adjacency list needed. Weighted terrain -> Dijkstra / A*. Check bounds BEFORE indexing."
 pseudo = '''
+# Shortest path length on a grid with BFS (4-neighbour moves, each cost 1).
+# Input: grid R x C of free/blocked cells, start and goal cells. Returns the number of steps
+# from start to goal, or -1 if the goal is unreachable.
+# Data flow: dist[r][c] = steps from start (-1 = not reached, doubles as visited); queue Q
+# holds reached cells whose neighbours are not yet explored.
 function gridBFS(grid, R, C, start, goal):
-    dist[r][c] = -1 for all cells
+    dist[r][c] = -1 for all cells         # nothing reached yet
     dist[start] = 0
     Q = queue containing start
     while Q is not empty:
-        (r, c) = Q.dequeue()
-        if (r, c) == goal: return dist[r][c]
-        for (dr, dc) in [(1,0), (-1,0), (0,1), (0,-1)]:
-            nr = r + dr;  nc = c + dc
-            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] is free and dist[nr][nc] == -1:
+        (r, c) = Q.dequeue()              # closest unexplored cell
+        if (r, c) == goal: return dist[r][c]  # BFS: first arrival is a shortest path
+        for (dr, dc) in [(1,0), (-1,0), (0,1), (0,-1)]:   # down, up, right, left
+            nr = r + dr;  nc = c + dc     # neighbour cell
+            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] is free and dist[nr][nc] == -1:   # in bounds, open, unvisited
                 dist[nr][nc] = dist[r][c] + 1
                 Q.enqueue((nr, nc))
     return -1                                    # unreachable
 '''
 cpp = '''
+// Shortest path length on a grid with BFS (4-neighbour moves, cost 1 each).
+// Input: g = rows of text where '#' is a wall, s = start (row, col), t = target (row, col).
+// Returns the number of steps s -> t, or -1 if t is unreachable. Assumes a non-empty grid.
+// Data flow: dist = steps from s (-1 = not reached, doubles as visited); q holds reached cells.
 int gridBFS(const std::vector<std::string>& g, std::pair<int,int> s, std::pair<int,int> t) {
     int R = g.size(), C = g[0].size();
-    std::vector<std::vector<int>> dist(R, std::vector<int>(C, -1));
+    std::vector<std::vector<int>> dist(R, std::vector<int>(C, -1));   // -1 = not reached
     std::queue<std::pair<int,int>> q;
     dist[s.first][s.second] = 0;
     q.push(s);
-    const int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
+    const int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};   // neighbour offsets: down, up, right, left
     while (!q.empty()) {
-        auto [r, c] = q.front(); q.pop();
-        if (std::make_pair(r, c) == t) return dist[r][c];
+        auto [r, c] = q.front(); q.pop();          // closest unexplored cell
+        if (std::make_pair(r, c) == t) return dist[r][c];   // first arrival = shortest
         for (int k = 0; k < 4; k++) {
-            int nr = r + dr[k], nc = c + dc[k];
-            if (nr >= 0 && nr < R && nc >= 0 && nc < C && g[nr][nc] != '#' && dist[nr][nc] == -1) {
+            int nr = r + dr[k], nc = c + dc[k];    // neighbour cell
+            if (nr >= 0 && nr < R && nc >= 0 && nc < C && g[nr][nc] != '#' && dist[nr][nc] == -1) {   // in bounds, not a wall, unvisited
                 dist[nr][nc] = dist[r][c] + 1;
                 q.push({nr, nc});
             }
         }
     }
-    return -1;
+    return -1;                                     // queue empty: t unreachable
 }
 '''
 
@@ -641,12 +758,17 @@ aliases    = ["floyd warshall", "all pairs shortest path", "APSP", "alle par kor
 complexity = "time O(V^3); space O(V^2)"
 notes      = "k must be the OUTER loop. dist initialised from the weight matrix (0 on diagonal, INF if no edge). Handles negative edges (not negative cycles: dist[i][i] < 0 reveals one). Alternative: Dijkstra from every vertex, O(V (V+E) log V), better for sparse graphs. Exam 2024 Jan: meter data-loss matrix -> best collection point = row with smallest sum."
 pseudo = '''
+# Floyd-Warshall: shortest distances between ALL pairs of vertices.
+# Input: W = n x n weight matrix (W[i][i] = 0, W[i][j] = INF if no edge). Returns d, where
+# d[i][j] = length of the shortest path i -> j (INF if none).
+# Data flow: after round k, d[i][j] is the best path using only vertices 0..k as
+# intermediate stops; round k asks "is it shorter to go i -> k -> j?".
 function FloydWarshall(W, n):
     d = copy of W                # d[i][i] = 0, d[i][j] = INF if no edge
-    for k = 0 to n - 1:
+    for k = 0 to n - 1:          # k must be the OUTER loop (allowed intermediate vertex)
         for i = 0 to n - 1:
             for j = 0 to n - 1:
-                if d[i][k] + d[k][j] < d[i][j]:
+                if d[i][k] + d[k][j] < d[i][j]:   # detour through k is shorter
                     d[i][j] = d[i][k] + d[k][j]
     return d
 
@@ -654,14 +776,18 @@ function bestCollector(d, n):    # vertex with smallest total distance to others
     best = argmin over i of (sum over j of d[j][i])     # use d[i][j] if data flows out of i
 '''
 cpp = '''
+// Floyd-Warshall all-pairs shortest paths, in place.
+// Input/output: d = n x n matrix, d[i][i] = 0 and d[i][j] = INF where there is no edge;
+// afterwards d[i][j] = shortest distance i -> j (INF if unreachable).
+// Data flow: after round k, d uses only vertices 0..k as intermediate stops.
 void floydWarshall(std::vector<std::vector<long long>>& d) {
     const long long INF = LLONG_MAX / 4;
     int n = d.size();
-    for (int k = 0; k < n; k++)
+    for (int k = 0; k < n; k++)             // k = allowed intermediate vertex: OUTER loop
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++)
-                if (d[i][k] < INF && d[k][j] < INF && d[i][k] + d[k][j] < d[i][j])
-                    d[i][j] = d[i][k] + d[k][j];
+                if (d[i][k] < INF && d[k][j] < INF && d[i][k] + d[k][j] < d[i][j])   // both legs exist and are shorter
+                    d[i][j] = d[i][k] + d[k][j];   // go via k
 }
 '''
 
@@ -673,30 +799,35 @@ aliases    = ["bidirectional search", "two-way bfs", "tovejs søgning", "meet in
 complexity = "O(b^(d/2)) vertices discovered vs O(b^d) for plain BFS; worst case still O(V + E)"
 notes      = "Expand ONE FULL LEVEL from source, then one full level from target, THEN test for a meeting vertex; pick the meeting vertex with minimum distS + distT (stopping at the first touching vertex mid-level can give a longer path). source == target -> path [source]. JoinPaths(meeting, prevS, prevT) = path source->meeting via prevS + meeting->target via prevT reversed."
 pseudo = '''
+# Bidirectional BFS: shortest path (in edges) by searching from both ends until they meet.
+# Input: G = unweighted graph, source, target. Returns the vertex path source -> target,
+# or EMPTY if unreachable.
+# Data flow: one full BFS level from the source side, then one from the target side; after
+# each round, vertices reached by BOTH searches are meeting candidates, pick the best.
 function BidirectionalBFS(G, source, target):
-    if source == target: return [source]
-    distS[all] = INF;  distT[all] = INF;  prevS[all] = null;  prevT[all] = null
+    if source == target: return [source]      # edge case: trivial path
+    distS[all] = INF;  distT[all] = INF;  prevS[all] = null;  prevT[all] = null   # S = from source, T = from target
     distS[source] = 0;  distT[target] = 0
-    QS = queue with source;  QT = queue with target
-    while QS is not empty and QT is not empty:
-        expandLevel(QS, distS, prevS)
-        expandLevel(QT, distT, prevT)
+    QS = queue with source;  QT = queue with target     # frontier of each search
+    while QS is not empty and QT is not empty:    # a side with an empty frontier cannot grow: no path
+        expandLevel(QS, distS, prevS)         # one whole level from the source side
+        expandLevel(QT, distT, prevT)         # one whole level from the target side
         best = null
-        for each vertex v:
+        for each vertex v:            # meeting vertex = reached by both searches
             if distS[v] < INF and distT[v] < INF:
-                if best == null or distS[v] + distT[v] < distS[best] + distT[best]:
+                if best == null or distS[v] + distT[v] < distS[best] + distT[best]:   # shortest total path
                     best = v
-        if best != null: return JoinPaths(best, prevS, prevT)
+        if best != null: return JoinPaths(best, prevS, prevT)   # source->best plus best->target
     return EMPTY
 
-function expandLevel(Q, dist, prev):
+function expandLevel(Q, dist, prev):  # process exactly the vertices currently in Q
     for i = 1 to Q.size():                # exactly the current level
         u = Q.dequeue()
         for each v adjacent to u:
-            if dist[v] == INF:
+            if dist[v] == INF:            # undiscovered from this side
                 dist[v] = dist[u] + 1
                 prev[v] = u
-                Q.enqueue(v)
+                Q.enqueue(v)              # becomes part of the NEXT level
 '''
 
 [[snippet]]
@@ -707,22 +838,27 @@ aliases    = ["multiple goals", "delivery robot", "traveling salesman heuristic"
 complexity = "g Dijkstra runs: O(g (V + E) log V); result not optimal (NP-hard problem, nearest neighbour is a heuristic)"
 notes      = "Exam allows an approximate answer. From the current position repeatedly Dijkstra to every remaining goal (or one run from current node, read all dist), go to the closest, append path, repeat. Better: precompute pairwise goal distances then 2-opt, or exact DP over subsets O(2^g g^2) for tiny g. Handle unreachable goals (skip/report)."
 pseudo = '''
+# Visit several goals greedily: always travel to the nearest remaining goal (nearest-neighbour
+# heuristic; NOT guaranteed optimal because the problem is TSP-like and NP-hard).
+# Input: G = weighted graph, start node, goals = set of target nodes. Returns (fullPath,
+# totalCost) covering all reachable goals in the chosen order.
+# Data flow: from current, run Dijkstra to each remaining goal, take the cheapest, move there.
 function DeliverToMultipleGoals(Graph G, Node start, Set goals):
-    current = start
-    remaining = copy of goals
+    current = start               # where the robot is now
+    remaining = copy of goals     # goals not yet visited
     fullPath = [start]
     totalCost = 0
     while remaining is not empty:
-        best = null; bestPath = null; bestCost = INF
+        best = null; bestPath = null; bestCost = INF    # nearest goal found this round
         for each g in remaining:
-            (path, cost) = Dijkstra(G, current, g)
+            (path, cost) = Dijkstra(G, current, g)      # shortest path current -> g
             if cost < bestCost:
                 best = g; bestPath = path; bestCost = cost
         if best == null: break                      # remaining goals unreachable
-        fullPath.append(bestPath without its first node)
+        fullPath.append(bestPath without its first node)   # first node = current, already in fullPath
         totalCost = totalCost + bestCost
-        current = best
-        remaining.remove(best)
+        current = best            # continue from the goal just reached
+        remaining.remove(best)    # progress: one goal fewer each round
     return (fullPath, totalCost)
 '''
 

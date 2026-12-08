@@ -8,41 +8,49 @@ aliases    = ["prim", "prims algorithm", "minimum spanning tree", "MST", "mindst
 complexity = "O(E log V) with binary heap (lazy: O(E log E) = O(E log V)); space O(V + E)"
 notes      = "Grow ONE tree from a start vertex: always add the cheapest edge leaving the tree. Undirected, connected, weighted graph. If the graph is disconnected you get a spanning tree of the start's component only (count < V). Weights may be negative."
 pseudo = '''
+# Prim with a priority queue: grows ONE tree from start, always adding the cheapest edge leaving it.
+# Input: G = undirected weighted graph (adjacency lists), start = vertex to grow from.
+# Output: (M, total) = list of MST edges and their total weight; G is not changed.
+# Data flow: PQ holds candidate edges (w, u, v) with u in the tree; pop the cheapest, add v if new.
 function Prim(G, start):
-    for each vertex v: inTree[v] = false
-    inTree[start] = true
-    M = empty edge set;  total = 0
-    PQ = priority queue of edges (w, u, v)
-    for each arc (start, v, w): PQ.insert((w, start, v))
-    while PQ is not empty and |M| < V - 1:
-        (w, u, v) = PQ.extract_min()
-        if inTree[v]: continue
-        inTree[v] = true
-        M.add((u, v));  total = total + w
-        for each arc (v, x, w2):
-            if not inTree[x]: PQ.insert((w2, v, x))
+    for each vertex v: inTree[v] = false          # no vertex is in the tree yet
+    inTree[start] = true                          # the tree starts as the single vertex start
+    M = empty edge set;  total = 0                # chosen edges and their weight sum
+    PQ = priority queue of edges (w, u, v)        # ordered by w (min first)
+    for each arc (start, v, w): PQ.insert((w, start, v))   # first candidate edges leave start
+    while PQ is not empty and |M| < V - 1:        # stop when tree is complete (V - 1 edges) or no candidates
+        (w, u, v) = PQ.extract_min()              # cheapest candidate edge crossing tree / non-tree cut
+        if inTree[v]: continue                    # stale edge: v was reached earlier by a cheaper edge
+        inTree[v] = true                          # v joins the tree (u is already in it)
+        M.add((u, v));  total = total + w         # edge (u, v) is in the MST (cut property)
+        for each arc (v, x, w2):                  # new candidate edges leaving the tree through v
+            if not inTree[x]: PQ.insert((w2, v, x))   # skip edges back into the tree (would make a cycle)
     return (M, total)          # |M| < V - 1  =>  graph not connected
 '''
 cpp = '''
+// Prim with a min-heap: grows one tree from start, always adding the cheapest edge leaving it.
+// Input: adj[u] = list of (neighbour, weight); start = first vertex. Undirected: edges stored both ways.
+// Output: returns total MST weight; appends the chosen edges (from, to) to mst (out parameter).
+// Data flow: pq holds candidate edges (w, from, to) with from in the tree; pop cheapest, add if new.
 long long prim(const std::vector<std::vector<std::pair<int,int>>>& adj, int start,
                std::vector<std::pair<int,int>>& mst) {
-    int n = adj.size();
-    std::vector<bool> inTree(n, false);
+    int n = adj.size();                                      // number of vertices
+    std::vector<bool> inTree(n, false);                      // inTree[v] = v already connected to the tree
     using T = std::tuple<int,int,int>;                       // (w, from, to)
-    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;
-    inTree[start] = true;
-    for (auto [v, w] : adj[start]) pq.push({w, start, v});
-    long long total = 0;
-    while (!pq.empty() && (int)mst.size() < n - 1) {
-        auto [w, u, v] = pq.top(); pq.pop();
-        if (inTree[v]) continue;
-        inTree[v] = true;
-        mst.push_back({u, v});
-        total += w;
-        for (auto [x, w2] : adj[v])
-            if (!inTree[x]) pq.push({w2, v, x});
+    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;   // greater<> makes it a MIN-heap on w
+    inTree[start] = true;                                    // tree = {start}
+    for (auto [v, w] : adj[start]) pq.push({w, start, v});   // candidates leaving start
+    long long total = 0;                                     // sum of chosen weights (long long: no overflow)
+    while (!pq.empty() && (int)mst.size() < n - 1) {         // stop when done or graph disconnected
+        auto [w, u, v] = pq.top(); pq.pop();                 // cheapest edge leaving the tree
+        if (inTree[v]) continue;                             // stale: v already reached, edge would close a cycle
+        inTree[v] = true;                                    // v joins the tree
+        mst.push_back({u, v});                               // record MST edge (u, v)
+        total += w;                                          // add its weight
+        for (auto [x, w2] : adj[v])                          // new candidate edges leaving via v
+            if (!inTree[x]) pq.push({w2, v, x});             // only edges to vertices not yet in the tree
     }
-    return total;
+    return total;                                            // mst.size() < n - 1 means not connected
 }
 '''
 
@@ -54,34 +62,42 @@ aliases    = ["prim simple", "prim matrix", "prim array", "prim key parent", "pr
 complexity = "O(V^2); space O(V) (+ matrix O(V^2)); best for dense graphs"
 notes      = "key[v] = cheapest edge weight connecting v to the tree, parent[v] = the tree vertex it comes from. Each round: pick non-tree vertex with smallest key (linear scan), add it, update keys of its neighbours. Order of picking vertices = 'order added to MST' (exam 2026 Q3a). Ties: pick smallest index/alphabetical."
 pseudo = '''
+# Prim, O(V^2) version without heap: key[] array plus linear scan for the minimum.
+# Input: W = n x n weight matrix (INF if no edge), n = #vertices, start = root vertex.
+# Output: parent[] describing the MST (edge (parent[v], v) for every v except start).
+# Invariant: for a non-tree vertex v, key[v] = cheapest edge weight connecting v to the tree.
 function PrimArray(W, n, start):              # W[u][v] = weight, INF if no edge
-    for v = 0 to n - 1: key[v] = INF; parent[v] = null; inTree[v] = false
-    key[start] = 0
-    for k = 1 to n:
-        u = non-tree vertex with smallest key[u]
+    for v = 0 to n - 1: key[v] = INF; parent[v] = null; inTree[v] = false   # nothing reached yet
+    key[start] = 0                            # start is picked first (smallest key)
+    for k = 1 to n:                           # each round adds exactly one vertex to the tree
+        u = non-tree vertex with smallest key[u]          # linear scan: the cheapest connection
         if u does not exist or key[u] == INF: break      # disconnected
-        inTree[u] = true
-        for v = 0 to n - 1:
+        inTree[u] = true                      # u is now final (its key edge is in the MST)
+        for v = 0 to n - 1:                   # u may offer cheaper connections to its neighbours
             if not inTree[v] and W[u][v] < key[v]:
-                key[v] = W[u][v]
-                parent[v] = u
+                key[v] = W[u][v]              # new cheapest edge from the tree to v
+                parent[v] = u                 # remember which tree vertex it comes from
     return parent                              # edges (parent[v], v) for v != start
 '''
 cpp = '''
+// Prim O(V^2) with key[] and parent[] arrays (good for dense graphs / adjacency matrix).
+// Input: W = n x n weight matrix (INF = no edge), start = root vertex.
+// Output: parent[v] = tree neighbour of v (-1 for start or unreachable); MST edges are (parent[v], v).
+// Invariant: for non-tree v, key[v] = cheapest edge weight connecting v to the tree.
 std::vector<int> primArray(const std::vector<std::vector<int>>& W, int start) {
-    const int INF = 1e9;
+    const int INF = 1e9;                                     // "no edge / not reached yet"
     int n = W.size();
-    std::vector<int> key(n, INF), parent(n, -1);
-    std::vector<bool> inTree(n, false);
-    key[start] = 0;
-    for (int k = 0; k < n; k++) {
-        int u = -1;
+    std::vector<int> key(n, INF), parent(n, -1);             // best connection weight and its tree endpoint
+    std::vector<bool> inTree(n, false);                      // vertices already added
+    key[start] = 0;                                          // forces start to be picked first
+    for (int k = 0; k < n; k++) {                            // one vertex is added per round
+        int u = -1;                                          // u = cheapest non-tree vertex (-1 = none yet)
         for (int v = 0; v < n; v++)
-            if (!inTree[v] && (u == -1 || key[v] < key[u])) u = v;
-        if (u == -1 || key[u] == INF) break;
-        inTree[u] = true;
-        for (int v = 0; v < n; v++)
-            if (!inTree[v] && W[u][v] < key[v]) { key[v] = W[u][v]; parent[v] = u; }
+            if (!inTree[v] && (u == -1 || key[v] < key[u])) u = v;   // linear minimum scan, ties: lowest index
+        if (u == -1 || key[u] == INF) break;                 // no vertex left or rest unreachable
+        inTree[u] = true;                                    // u joins the tree
+        for (int v = 0; v < n; v++)                          // relax keys of u's neighbours
+            if (!inTree[v] && W[u][v] < key[v]) { key[v] = W[u][v]; parent[v] = u; }   // cheaper link via u
     }
     return parent;
 }
@@ -95,43 +111,49 @@ aliases    = ["kruskal", "kruskals algorithm", "mst kruskal", "sort edges", "min
 complexity = "O(E log E) = O(E log V) (sorting dominates); union-find ~O(E alpha(V)); space O(V + E)"
 notes      = "Take edges in increasing weight; keep an edge iff its endpoints are in DIFFERENT components (else it closes a cycle). Stop after V-1 edges. On a disconnected graph it yields a minimum spanning FOREST. Good for sparse graphs / edge lists. needs: union-find."
 pseudo = '''
+# Kruskal: take edges in increasing weight order, keep an edge if it joins two different components.
+# Input: V = vertices, edges = list of (u, v, w). Output: (M, total) = MST (or forest) and its weight.
+# Data flow: union-find tells whether u and v are already connected; if not, the edge is safe.
 function Kruskal(V, edges):
-    sort edges by weight ascending
-    for each vertex v: makeSet(v)
-    M = empty list;  total = 0
+    sort edges by weight ascending            # cheapest first (greedy); this sort dominates the cost
+    for each vertex v: makeSet(v)             # every vertex starts as its own component
+    M = empty list;  total = 0                # chosen edges and their weight sum
     for each edge (u, v, w) in edges:
-        if find(u) != find(v):
-            union(u, v)
-            M.append((u, v, w));  total = total + w
-            if |M| == V - 1: break
-    return (M, total)
+        if find(u) != find(v):                # different components: edge cannot close a cycle
+            union(u, v)                       # merge the two components
+            M.append((u, v, w));  total = total + w     # edge is in the MST
+            if |M| == V - 1: break            # tree complete, remaining edges would only make cycles
+    return (M, total)                         # |M| < V - 1 means graph disconnected (a forest)
 '''
 cpp = '''
+// Kruskal MST with union-find (DSU = disjoint set union).
+// DSU: p[x] = parent of x in its tree (root = representative), r[x] = rank (upper bound on tree height).
 struct DSU {
     std::vector<int> p, r;
-    DSU(int n) : p(n), r(n, 0) { std::iota(p.begin(), p.end(), 0); }
-    int find(int x) { return p[x] == x ? x : p[x] = find(p[x]); }
-    bool unite(int a, int b) {
-        a = find(a); b = find(b);
-        if (a == b) return false;
-        if (r[a] < r[b]) std::swap(a, b);
-        p[b] = a;
-        if (r[a] == r[b]) r[a]++;
+    DSU(int n) : p(n), r(n, 0) { std::iota(p.begin(), p.end(), 0); }   // p[i] = i: each vertex its own set
+    int find(int x) { return p[x] == x ? x : p[x] = find(p[x]); }      // root of x; path compression flattens tree
+    bool unite(int a, int b) {                               // merge sets of a and b; false if already same
+        a = find(a); b = find(b);                            // always work on the roots
+        if (a == b) return false;                            // same component: edge would close a cycle
+        if (r[a] < r[b]) std::swap(a, b);                    // a = root with larger rank
+        p[b] = a;                                            // attach the shorter tree under the taller
+        if (r[a] == r[b]) r[a]++;                            // equal ranks: merged tree is one level taller
         return true;
     }
 };
-struct Ed { int u, v, w; };
+struct Ed { int u, v, w; };                                  // undirected edge u - v with weight w
+// Input: n vertices, edge list (copied, then sorted). Output: returns MST weight, appends chosen edges to mst.
 long long kruskal(int n, std::vector<Ed> edges, std::vector<Ed>& mst) {
-    std::sort(edges.begin(), edges.end(), [](const Ed& a, const Ed& b) { return a.w < b.w; });
-    DSU d(n);
-    long long total = 0;
+    std::sort(edges.begin(), edges.end(), [](const Ed& a, const Ed& b) { return a.w < b.w; });   // cheapest first
+    DSU d(n);                                                // n singleton components
+    long long total = 0;                                     // sum of chosen weights
     for (auto& e : edges)
-        if (d.unite(e.u, e.v)) {
-            mst.push_back(e);
+        if (d.unite(e.u, e.v)) {                             // true only if endpoints were in different components
+            mst.push_back(e);                                // keep the edge
             total += e.w;
-            if ((int)mst.size() == n - 1) break;
+            if ((int)mst.size() == n - 1) break;             // spanning tree complete: stop early
         }
-    return total;
+    return total;                                            // mst.size() < n - 1 means disconnected graph
 }
 '''
 
@@ -143,37 +165,43 @@ aliases    = ["disjoint set", "disjoint sets", "DSU", "union find", "unionfind",
 complexity = "find/union amortised O(alpha(n)) ~ O(1) with both optimisations (inverse Ackermann); only compression or only rank: O(log n); naive: O(n); space O(n)"
 notes      = "Representative = root of the tree. find compresses the path (all nodes on it point to root). union attaches the shorter tree under the taller (rank ~ height). Always union the ROOTS, not the arguments. Used by Kruskal, connected components, cycle detection."
 pseudo = '''
-function makeSet(x):
-    parent[x] = x
-    rank[x] = 0
+# Union-find (disjoint sets): maintains a partition of elements into sets, supports find and union.
+# Each set is a tree; parent[x] = parent of x (a root has parent[x] == x and is the set representative).
+# rank[x] = upper bound on the height of the tree rooted at x (only meaningful for roots).
+function makeSet(x):                         # create the singleton set {x}
+    parent[x] = x                            # x is its own root
+    rank[x] = 0                              # single node: height 0
 
-function find(x):
-    if parent[x] != x:
-        parent[x] = find(parent[x])          # path compression
-    return parent[x]
+function find(x):                            # returns the representative (root) of x's set
+    if parent[x] != x:                       # x is not a root: climb up
+        parent[x] = find(parent[x])          # path compression: point x straight at the root
+    return parent[x]                         # root reached (base case: parent[x] == x)
 
 function union(a, b):                        # returns false if already same set
-    ra = find(a);  rb = find(b)
-    if ra == rb: return false
-    if rank[ra] < rank[rb]: swap(ra, rb)
-    parent[rb] = ra                          # attach lower rank under higher
-    if rank[ra] == rank[rb]: rank[ra] = rank[ra] + 1
-    return true
+    ra = find(a);  rb = find(b)              # always link ROOTS, never the arguments themselves
+    if ra == rb: return false                # same root = same set: nothing to merge
+    if rank[ra] < rank[rb]: swap(ra, rb)     # make ra the root with the larger rank
+    parent[rb] = ra                          # attach lower rank under higher (keeps trees shallow)
+    if rank[ra] == rank[rb]: rank[ra] = rank[ra] + 1   # equal heights: result is one level taller
+    return true                              # two sets were merged into one
 '''
 cpp = '''
+// Union-find / DSU with path compression and union by rank.
+// parent[x] = parent of x (root: parent[x] == x = set representative); rnk[x] = height bound of tree at x.
+// find(x) returns the root of x's set; unite(a, b) merges two sets, returns false if already the same set.
 struct DSU {
     std::vector<int> parent, rnk;
-    DSU(int n) : parent(n), rnk(n, 0) { std::iota(parent.begin(), parent.end(), 0); }
+    DSU(int n) : parent(n), rnk(n, 0) { std::iota(parent.begin(), parent.end(), 0); }   // parent[i] = i, rank 0: n singleton sets
     int find(int x) {
         if (parent[x] != x) parent[x] = find(parent[x]);   // path compression
-        return parent[x];
+        return parent[x];                                  // the root (base case: x is its own parent)
     }
     bool unite(int a, int b) {
-        a = find(a); b = find(b);
-        if (a == b) return false;
-        if (rnk[a] < rnk[b]) std::swap(a, b);
-        parent[b] = a;
-        if (rnk[a] == rnk[b]) rnk[a]++;
+        a = find(a); b = find(b);                          // link the roots, not the arguments
+        if (a == b) return false;                          // already in the same set
+        if (rnk[a] < rnk[b]) std::swap(a, b);              // a = root with the larger rank
+        parent[b] = a;                                     // shorter tree goes under the taller one
+        if (rnk[a] == rnk[b]) rnk[a]++;                    // equal ranks: merged tree grows by one level
         return true;
     }
 };
@@ -207,20 +235,23 @@ aliases    = ["degree k constrained", "degree constrained minimum spanning tree"
 complexity = "O(E log V) like Prim; heuristic, not optimal (the exact problem is NP-hard for k >= 2, k = 2 is Hamiltonian path)"
 notes      = "Idea: keep deg[] of tree vertices. An edge (u, v) with u in the tree may only be taken while deg[u] < k (v is new, so deg[v] becomes 1; for k = 1 only V = 2 can succeed). Check the degree when the edge is POPPED, not when pushed, since deg[u] changes in between. May fail (count < V - 1): report failure. Exam asks for a modification only - state it in words plus changed lines. needs: prim-pq."
 pseudo = '''
+# Degree-constrained Prim (heuristic): like Prim, but no tree vertex may get more than k tree edges.
+# Input: G, start, k = max degree. Output: edge set M, or FAILURE if the heuristic gets stuck.
+# Change vs plain Prim: deg[] counts tree edges per vertex; marked (NEW).
 function PrimDegree(G, start, k):
-    for each vertex v: inTree[v] = false; deg[v] = 0
+    for each vertex v: inTree[v] = false; deg[v] = 0     # deg[v] = number of tree edges at v
     inTree[start] = true
     M = empty edge set
-    PQ = priority queue of (w, u, v);  insert all arcs of start
+    PQ = priority queue of (w, u, v);  insert all arcs of start   # candidates (w, u in tree, v)
     while PQ is not empty and |M| < V - 1:
-        (w, u, v) = PQ.extract_min()
-        if inTree[v]: continue
+        (w, u, v) = PQ.extract_min()        # cheapest candidate edge
+        if inTree[v]: continue              # stale edge: v already in the tree
         if deg[u] >= k: continue            # u is saturated: skip this edge  (NEW)
-        inTree[v] = true
-        deg[u] = deg[u] + 1                 # (NEW)
-        deg[v] = deg[v] + 1                 # (NEW)
-        M.add((u, v))
-        for each arc (v, x, w2):
+        inTree[v] = true                    # v joins the tree
+        deg[u] = deg[u] + 1                 # (NEW) u gets one more tree edge
+        deg[v] = deg[v] + 1                 # (NEW) v starts with its edge to u
+        M.add((u, v))                       # accept edge (u, v)
+        for each arc (v, x, w2):            # new candidates leaving through v
             if not inTree[x]: PQ.insert((w2, v, x))
     if |M| < V - 1: return FAILURE          # no tree found with this heuristic
     return M
@@ -229,25 +260,29 @@ function PrimDegree(G, start, k):
 # key[v] must be recomputed from the unsaturated tree vertices only (keys that came from u become invalid).
 '''
 cpp = '''
+// Degree-constrained Prim heuristic: Prim where every vertex keeps at most k tree edges.
+// Input: adj (adjacency lists of (neighbour, weight)), start, k = max degree.
+// Output: true if a spanning tree was found; the edges (from, to) are appended to mst (out parameter).
+// The degree check happens when an edge is popped, because deg[u] changes after it was pushed.
 bool primDegree(const std::vector<std::vector<std::pair<int,int>>>& adj, int start, int k,
                 std::vector<std::pair<int,int>>& mst) {
     int n = adj.size();
-    std::vector<bool> inTree(n, false);
-    std::vector<int> deg(n, 0);
-    using T = std::tuple<int,int,int>;
-    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;
+    std::vector<bool> inTree(n, false);                      // vertices already in the tree
+    std::vector<int> deg(n, 0);                              // deg[v] = tree edges at v so far
+    using T = std::tuple<int,int,int>;                       // (w, from, to)
+    std::priority_queue<T, std::vector<T>, std::greater<T>> pq;   // min-heap on weight
     inTree[start] = true;
-    for (auto [v, w] : adj[start]) pq.push({w, start, v});
+    for (auto [v, w] : adj[start]) pq.push({w, start, v});   // initial candidates
     while (!pq.empty() && (int)mst.size() < n - 1) {
-        auto [w, u, v] = pq.top(); pq.pop();
-        if (inTree[v] || deg[u] >= k) continue;
-        inTree[v] = true;
-        deg[u]++; deg[v]++;
+        auto [w, u, v] = pq.top(); pq.pop();                 // cheapest candidate
+        if (inTree[v] || deg[u] >= k) continue;              // stale edge, or u already has k edges
+        inTree[v] = true;                                    // v joins the tree
+        deg[u]++; deg[v]++;                                  // both endpoints gain one tree edge
         mst.push_back({u, v});
-        for (auto [x, w2] : adj[v])
+        for (auto [x, w2] : adj[v])                          // new candidates through v
             if (!inTree[x]) pq.push({w2, v, x});
     }
-    return (int)mst.size() == n - 1;
+    return (int)mst.size() == n - 1;                         // false: heuristic got stuck (or graph disconnected)
 }
 '''
 

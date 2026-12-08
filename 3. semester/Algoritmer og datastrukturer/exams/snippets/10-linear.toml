@@ -8,31 +8,39 @@ aliases    = ["dynamic array", "dynamisk array", "array list", "arraylist", "vec
 complexity = "push_back amortised O(1), worst single call O(n) (resize); access by index O(1); space O(n)"
 notes      = "Double capacity when size == capacity (start at 1 if 0). Doubling gives total n pushes = O(n) work, so O(1) amortised. Growing by a constant +k would be O(n) amortised."
 pseudo = '''
+# push_back(x): appends x to a dynamic array, doubling the capacity when it is full.
+# State: data = backing array, size = elements used, capacity = slots allocated.
+# Effect: x ends up at index size (old size); size grows by 1; maybe data is replaced.
+# Data flow: if full, copy into an array twice as big; then write x at the first free slot.
 function push_back(x):
-    if size == capacity:
-        newCap = 2 * capacity       # use 1 if capacity == 0
+    if size == capacity:                # no free slot left, must grow
+        newCap = 2 * capacity           # use 1 if capacity == 0
         B = new array of size newCap
-        for i = 0 to size - 1:
+        for i = 0 to size - 1:          # copy the old elements: O(size), rare
             B[i] = data[i]
-        data = B
+        data = B                        # switch to the bigger array (free the old one)
         capacity = newCap
-    data[size] = x
-    size = size + 1
+    data[size] = x                      # size = index of the first free slot
+    size = size + 1                     # one more element in use
 '''
 cpp = '''
+// DynArray: growable int array; push_back(x) appends x and doubles capacity when full.
+// Members: data = backing array, size = elements used, cap = slots allocated.
+// Effect: x is stored at index size; size grows by 1; data may point to a new array.
+// Data flow: if full, copy into an array twice as big; then write x into the first free slot.
 struct DynArray {
-    int* data = nullptr;
+    int* data = nullptr;                // nullptr while cap == 0
     int size = 0, cap = 0;
     void push_back(int x) {
-        if (size == cap) {
-            int newCap = (cap == 0) ? 1 : 2 * cap;
-            int* b = new int[newCap];
-            for (int i = 0; i < size; i++) b[i] = data[i];
-            delete[] data;
+        if (size == cap) {              // full (or never allocated): grow
+            int newCap = (cap == 0) ? 1 : 2 * cap;    // doubling gives amortised O(1)
+            int* b = new int[newCap];                 // new bigger array
+            for (int i = 0; i < size; i++) b[i] = data[i];   // copy old elements
+            delete[] data;              // free the old array (delete[] nullptr is safe)
             data = b;
             cap = newCap;
         }
-        data[size++] = x;
+        data[size++] = x;               // store at first free slot, then size++
     }
 };
 '''
@@ -45,22 +53,28 @@ aliases    = ["array insert", "insert at position", "indsaet i array", "indsaet 
 complexity = "O(n) worst/avg (shift n-index elements), O(1) at the end (amortised); best case insert at end"
 notes      = "Valid index is 0..size (size = append). Shift from the back to avoid overwriting. Grow first if full (needs: dynarray-push-back resize)."
 pseudo = '''
+# insertAt(index, x): inserts x at position index, shifting later elements one step right.
+# Input: index in 0..size (size = append), value x. Effect: size grows by 1; error if bad index.
+# Data flow: grow if full; copy elements from the back to open a gap; write x into the gap.
 function insertAt(index, x):
-    if index < 0 or index > size:
+    if index < 0 or index > size:       # index == size is allowed (append)
         error "index out of range"
     if size == capacity:
-        grow()                       # double capacity
-    for i = size down to index + 1:
-        data[i] = data[i - 1]
-    data[index] = x
+        grow()                       # double capacity (see push_back)
+    for i = size down to index + 1:     # go from the back so nothing is overwritten
+        data[i] = data[i - 1]           # move element one step right
+    data[index] = x                     # the gap at index is now free
     size = size + 1
 '''
 cpp = '''
+// insertAt(index, x): inserts x at position index, shifting later elements one step right.
+// Input: index in 0..size (size = append), value x. Effect: size grows by 1; throws if bad index.
+// Data flow: grow if full; copy elements from the back to open a gap; write x into the gap.
 void insertAt(int index, int x) {
-    if (index < 0 || index > size) throw std::out_of_range("index");
+    if (index < 0 || index > size) throw std::out_of_range("index");   // size is allowed (append)
     if (size == cap) grow();         // doubles capacity
-    for (int i = size; i > index; i--) data[i] = data[i - 1];
-    data[index] = x;
+    for (int i = size; i > index; i--) data[i] = data[i - 1];   // shift right, back to front
+    data[index] = x;                 // fill the gap
     size++;
 }
 '''
@@ -73,18 +87,24 @@ aliases    = ["array delete", "remove at index", "slet fra array", "fjern elemen
 complexity = "O(n) worst/avg (shift left), O(1) for the last element"
 notes      = "Valid index 0..size-1. Shift from the front. Optionally shrink when size < capacity/4 (not capacity/2, avoids thrashing)."
 pseudo = '''
+# eraseAt(index): removes the element at index, shifting later elements one step left.
+# Input: index in 0..size-1. Effect: size shrinks by 1; error if bad index. Order is kept.
+# Data flow: copy each later element over its predecessor, front to back; drop the last slot.
 function eraseAt(index):
-    if index < 0 or index >= size:
+    if index < 0 or index >= size:      # size itself is NOT valid here
         error "index out of range"
-    for i = index to size - 2:
-        data[i] = data[i + 1]
-    size = size - 1
+    for i = index to size - 2:          # last move is data[size-2] = data[size-1]
+        data[i] = data[i + 1]           # overwrite the removed element, then close the gap
+    size = size - 1                     # old last slot is now unused
 '''
 cpp = '''
+// eraseAt(index): removes the element at index, shifting later elements one step left.
+// Input: index in 0..size-1. Effect: size shrinks by 1; throws if bad index. Order is kept.
+// Data flow: copy each later element over its predecessor, front to back; drop the last slot.
 void eraseAt(int index) {
-    if (index < 0 || index >= size) throw std::out_of_range("index");
-    for (int i = index; i < size - 1; i++) data[i] = data[i + 1];
-    size--;
+    if (index < 0 || index >= size) throw std::out_of_range("index");   // size is NOT valid
+    for (int i = index; i < size - 1; i++) data[i] = data[i + 1];   // shift left, front to back
+    size--;                          // old last slot is now unused
 }
 '''
 
@@ -111,26 +131,32 @@ aliases    = ["linked list", "hægtet liste", "enkelthaegtet liste", "singly lin
 complexity = "push_front O(1), push_back O(n) without tail / O(1) with tail, find O(n), getNodeAt O(n), insert after node O(1), delete after node O(1)"
 notes      = "size is kept as a member so size() is O(1). head == nullptr means empty. The following snippets assume these members."
 pseudo = '''
+# Node and LinkedList: the skeleton used by all singly linked list snippets.
+# Node = one element plus a pointer to the next node (null at the end).
+# LinkedList = head (first node), optional tail (last node), size (number of nodes).
 class Node:
-    value
-    next = null
+    value               # the stored element
+    next = null         # following node, null for the last one
 
 class LinkedList:
-    head = null
-    tail = null        # optional
-    size = 0
+    head = null         # first node; null means the list is empty
+    tail = null        # optional: last node, makes push_back O(1)
+    size = 0            # number of nodes, keeps size() O(1)
 '''
 cpp = '''
+// Node and LinkedList: the skeleton used by all singly linked list snippets.
+// Node = one element plus a pointer to the next node (nullptr at the end).
+// LinkedList = head (first node), optional tail (last node), size (number of nodes).
 struct Node {
-    int value;
-    Node* next;
-    Node(int v, Node* n = nullptr) : value(v), next(n) {}
+    int value;                          // the stored element
+    Node* next;                         // following node, nullptr for the last one
+    Node(int v, Node* n = nullptr) : value(v), next(n) {}   // constructor: set value and next
 };
 
 struct LinkedList {
-    Node* head = nullptr;
-    Node* tail = nullptr;   // optional
-    int size = 0;
+    Node* head = nullptr;               // first node; nullptr means empty list
+    Node* tail = nullptr;   // optional: last node, makes push_back O(1)
+    int size = 0;                       // number of nodes
 };
 '''
 
@@ -142,18 +168,24 @@ aliases    = ["insert at head", "prepend", "add first", "indsaet forrest", "tilf
 complexity = "O(1)"
 notes      = "Works for empty list. With a tail pointer: if the list was empty, tail = new node too."
 pseudo = '''
+# push_front(x): inserts x as the new first node of the list.
+# Input: value x. Effect: head becomes the new node; size grows by 1; tail set if list was empty.
+# Data flow: new node points at the old head, then head is moved to the new node.
 function push_front(x):
-    n = new Node(x)
-    n.next = head
-    head = n
-    if tail == null:
+    n = new Node(x)                 # fresh node, next is null for now
+    n.next = head                   # link first, so the old list is not lost
+    head = n                        # n is now the first node
+    if tail == null:                # list was empty: the new node is also the last
         tail = n
     size = size + 1
 '''
 cpp = '''
+// push_front(x): inserts x as the new first node of the list.
+// Input: value x. Effect: head becomes the new node; size grows by 1; tail set if list was empty.
+// Data flow: the new node points at the old head, then head is moved to the new node.
 void push_front(int x) {
-    head = new Node(x, head);
-    if (tail == nullptr) tail = head;
+    head = new Node(x, head);           // new node's next = old head, then head = new node
+    if (tail == nullptr) tail = head;   // list was empty: the new node is also the tail
     size++;
 }
 '''
@@ -166,26 +198,32 @@ aliases    = ["append", "insert at end", "add last", "addLast", "tilfoej bagerst
 complexity = "O(n) (walk to the last node)"
 notes      = "Special case: empty list. Stop at cur.next == null, not cur == null, otherwise you lose the last node."
 pseudo = '''
+# push_back(x): appends x at the end of a list that has NO tail pointer (walks to the end).
+# Input: value x. Effect: x becomes the last node; size grows by 1. Time O(n).
+# Data flow: if empty, x becomes head; otherwise walk to the last node and link x after it.
 function push_back(x):
-    n = new Node(x)
-    if head == null:
+    n = new Node(x)                     # next is null, so it is a valid last node
+    if head == null:                    # empty list: new node is the whole list
         head = n
     else:
         cur = head
-        while cur.next != null:
+        while cur.next != null:         # stop AT the last node, not after it
             cur = cur.next
-        cur.next = n
+        cur.next = n                    # attach after the old last node
     size = size + 1
 '''
 cpp = '''
+// push_back(x): appends x at the end of a list that has NO tail pointer (walks to the end).
+// Input: value x. Effect: x becomes the last node; size grows by 1. Time O(n).
+// Data flow: if empty, x becomes head; otherwise walk to the last node and link x after it.
 void push_back(int x) {
-    Node* n = new Node(x);
-    if (head == nullptr) {
+    Node* n = new Node(x);              // next defaults to nullptr
+    if (head == nullptr) {              // empty list: new node is the whole list
         head = n;
     } else {
         Node* cur = head;
-        while (cur->next != nullptr) cur = cur->next;
-        cur->next = n;
+        while (cur->next != nullptr) cur = cur->next;   // stop AT the last node
+        cur->next = n;                  // attach after the old last node
     }
     size++;
 }
@@ -199,21 +237,27 @@ aliases    = ["append with tail", "enqueue linked", "add last O(1)", "tail inser
 complexity = "O(1)"
 notes      = "Empty list: head and tail both become the new node. Deleting the last node needs tail updated (SLL cannot step back, O(n))."
 pseudo = '''
+# push_back(x): appends x in O(1) using the tail pointer.
+# Input: value x. Effect: x becomes the last node and the new tail; size grows by 1.
+# Data flow: link x after the old tail (or make it head if empty), then move tail to x.
 function push_back(x):
-    n = new Node(x)
-    if tail == null:
+    n = new Node(x)                 # next is null
+    if tail == null:                # empty list: n is both first and last
         head = n
         tail = n
     else:
-        tail.next = n
-        tail = n
+        tail.next = n               # link after the old last node
+        tail = n                    # n is the new last node
     size = size + 1
 '''
 cpp = '''
+// push_back(x): appends x in O(1) using the tail pointer.
+// Input: value x. Effect: x becomes the last node and the new tail; size grows by 1.
+// Data flow: link x after the old tail (or make it head if empty), then move tail to x.
 void push_back(int x) {
-    Node* n = new Node(x);
-    if (tail == nullptr) head = tail = n;
-    else { tail->next = n; tail = n; }
+    Node* n = new Node(x);              // next is nullptr
+    if (tail == nullptr) head = tail = n;   // empty list: n is both first and last
+    else { tail->next = n; tail = n; }  // link after old last node, then move tail
     size++;
 }
 '''
@@ -226,24 +270,30 @@ aliases    = ["get node at index", "get i-th node", "access by index linked list
 complexity = "O(index) = O(n) worst, O(1) best (index 0)"
 notes      = "Returns null if index >= size (or negative). This is the exam helper; indexing a linked list is why index-based loops become O(n^2)."
 pseudo = '''
+# getNodeAt(index): returns the node at position index (0 = head), or null if out of range.
+# Input: index >= 0. Output: node pointer or null. No modification.
+# Data flow: starts at head and follows next index times; stops early at the end of the list.
 function getNodeAt(index):
-    current = head
-    count = 0
-    while current != null and count < index:
+    current = head                              # node at position count
+    count = 0                                   # position of current
+    while current != null and count < index:    # stop at the end or when count reaches index
         current = current.next
         count = count + 1
-    return current
+    return current                              # null if the list was shorter than index + 1
 '''
 cpp = '''
+// getNodeAt(index): returns the node at position index (0 = head), or nullptr if out of range.
+// Input: index. Output: node pointer or nullptr. No modification.
+// Data flow: starts at head and follows next index times; stops early at the end of the list.
 Node* getNodeAt(int index) {
-    if (index < 0) return nullptr;
-    Node* cur = head;
-    int count = 0;
-    while (cur != nullptr && count < index) {
+    if (index < 0) return nullptr;      // negative index is never valid
+    Node* cur = head;                   // node at position count
+    int count = 0;                      // position of cur
+    while (cur != nullptr && count < index) {   // stop at the end or at position index
         cur = cur->next;
         count++;
     }
-    return cur;
+    return cur;                         // nullptr if the list was too short
 }
 '''
 
@@ -255,19 +305,25 @@ aliases    = ["length", "size", "laengde", "antal elementer", "count nodes", "li
 complexity = "O(n); O(1) if size is stored as a member"
 notes      = "Use only if there is no size member. Also the template for any full traversal (sum, max, print)."
 pseudo = '''
+# countNodes(): counts the nodes by walking the whole list (use when there is no size member).
+# Input: none (uses head). Output: number of nodes. No modification.
+# Data flow: cur visits each node once from head to the null end; count is incremented per node.
 function countNodes():
-    count = 0
+    count = 0                       # nodes seen so far
     cur = head
-    while cur != null:
+    while cur != null:              # null = past the last node
         count = count + 1
-        cur = cur.next
-    return count
+        cur = cur.next              # step to the next node (progress)
+    return count                    # empty list returns 0
 '''
 cpp = '''
+// countNodes(): counts the nodes by walking the whole list (use when there is no size member).
+// Input: none (uses head). Output: number of nodes. const: no modification.
+// Data flow: cur visits each node once from head to the nullptr end; count++ per node.
 int countNodes() const {
-    int count = 0;
-    for (Node* cur = head; cur != nullptr; cur = cur->next) count++;
-    return count;
+    int count = 0;                      // nodes seen so far
+    for (Node* cur = head; cur != nullptr; cur = cur->next) count++;   // walk until past the last node
+    return count;                       // empty list returns 0
 }
 '''
 
@@ -279,19 +335,25 @@ aliases    = ["search", "contains", "lookup", "soeg", "find element", "linear se
 complexity = "O(n) worst/avg, O(1) best (first node)"
 notes      = "Returns the node (or null). Return index instead by counting alongside."
 pseudo = '''
+# find(x): returns the first node whose value equals x, or null if there is none.
+# Input: value x. Output: node pointer or null. No modification.
+# Data flow: walks from head to the end, comparing each node's value with x.
 function find(x):
-    cur = head
-    while cur != null:
+    cur = head                  # node being examined
+    while cur != null:          # null = past the last node
         if cur.value == x:
-            return cur
-        cur = cur.next
-    return null
+            return cur          # first match
+        cur = cur.next          # step forward
+    return null                 # every node checked, x not in list
 '''
 cpp = '''
+// find(x): returns the first node whose value equals x, or nullptr if there is none.
+// Input: value x. Output: node pointer or nullptr. const: no modification.
+// Data flow: walks from head to the end, comparing each node's value with x.
 Node* find(int x) const {
-    for (Node* cur = head; cur != nullptr; cur = cur->next)
-        if (cur->value == x) return cur;
-    return nullptr;
+    for (Node* cur = head; cur != nullptr; cur = cur->next)   // cur = node being examined
+        if (cur->value == x) return cur;    // first match
+    return nullptr;                         // not found
 }
 '''
 
@@ -303,19 +365,25 @@ aliases    = ["insert after node", "insertAfter", "indsaet efter knude", "splice
 complexity = "O(1) given the node; O(n) if you first have to find it via index"
 notes      = "Order matters: set n.next BEFORE p.next = n. Insert at index i: p = getNodeAt(i-1) (i == 0 is push_front). If p was tail, update tail."
 pseudo = '''
+# insertAfter(p, x): inserts a new node with value x directly after node p, in O(1).
+# Input: node p (not null, must be in the list), value x. Effect: size grows by 1.
+# Data flow: new node takes over p's successor, then p points to the new node.
 function insertAfter(p, x):
     n = new Node(x)
-    n.next = p.next
-    p.next = n
-    if tail == p:
+    n.next = p.next             # first: n continues where p used to continue
+    p.next = n                  # then: p points to n (reverse order would lose the rest)
+    if tail == p:               # p was the last node, so n is the new last
         tail = n
     size = size + 1
 '''
 cpp = '''
+// insertAfter(p, x): inserts a new node with value x directly after node p, in O(1).
+// Input: node p (not nullptr, must be in the list), value x. Effect: size grows by 1.
+// Data flow: new node takes over p's successor, then p points to the new node.
 void insertAfter(Node* p, int x) {
-    Node* n = new Node(x, p->next);
-    p->next = n;
-    if (tail == p) tail = n;
+    Node* n = new Node(x, p->next);     // n->next = p->next: n continues where p continued
+    p->next = n;                        // link p to n (done after, or the rest is lost)
+    if (tail == p) tail = n;            // p was the last node, so n is the new last
     size++;
 }
 '''
@@ -328,33 +396,40 @@ aliases    = ["delete at index", "remove at index", "slet knude", "fjern paa ind
 complexity = "O(index) = O(n) worst (finding the predecessor), unlink itself O(1); index 0 is O(1)"
 notes      = "Exam style: index 0 is special (head). Guard previous != null and previous.next != null. Only decrement size if a node was really removed (the exam version does not guard)."
 pseudo = '''
+# deleteNodeAt(index): removes the node at position index (0 = head); does nothing if out of range.
+# Input: index >= 0. Effect: node is unlinked; size shrinks by 1 only if a node was removed.
+# Data flow: index 0 moves head; otherwise find the predecessor and skip over its next node.
 function deleteNodeAt(index):
-    if index == 0:
-        if head != null:
-            head = head.next
+    if index == 0:                          # head has no predecessor: special case
+        if head != null:                    # empty list: nothing to remove
+            head = head.next                # second node (or null) becomes head
             size = size - 1
     else:
-        previous = getNodeAt(index - 1)
-        if previous != null and previous.next != null:
-            previous.next = previous.next.next
+        previous = getNodeAt(index - 1)     # node BEFORE the one to delete
+        if previous != null and previous.next != null:   # both previous and the target exist
+            previous.next = previous.next.next           # bypass the target node
             size = size - 1
 '''
 cpp = '''
+// deleteNodeAt(index): removes the node at position index (0 = head); no-op if out of range.
+// Input: index >= 0. Effect: node is unlinked and freed; size shrinks only if a node was removed.
+// Data flow: index 0 moves head; otherwise find the predecessor and skip over its next node.
+// Needs getNodeAt.
 void deleteNodeAt(int index) {
-    if (index == 0) {
-        if (head != nullptr) {
-            Node* old = head;
-            head = head->next;
+    if (index == 0) {                   // head has no predecessor: special case
+        if (head != nullptr) {          // empty list: nothing to remove
+            Node* old = head;           // remember it to free it
+            head = head->next;          // second node (or nullptr) becomes head
             delete old;
-            if (head == nullptr) tail = nullptr;
+            if (head == nullptr) tail = nullptr;   // list became empty
             size--;
         }
     } else {
-        Node* prev = getNodeAt(index - 1);
-        if (prev != nullptr && prev->next != nullptr) {
-            Node* old = prev->next;
-            prev->next = old->next;
-            if (old == tail) tail = prev;
+        Node* prev = getNodeAt(index - 1);         // node BEFORE the one to delete
+        if (prev != nullptr && prev->next != nullptr) {   // both prev and the target exist
+            Node* old = prev->next;     // the node to delete
+            prev->next = old->next;     // bypass it
+            if (old == tail) tail = prev;   // deleted the last node: prev is the new last
             delete old;
             size--;
         }
@@ -370,43 +445,49 @@ aliases    = ["remove value", "delete by value", "remove first occurrence", "sle
 complexity = "O(n) worst/avg, O(1) best (value at head)"
 notes      = "Keep a pointer to the node BEFORE the candidate (look at cur.next). Head is a special case. Update tail if the last node is removed."
 pseudo = '''
+# deleteValue(x): removes the first node whose value equals x.
+# Input: value x. Output: true if a node was removed, false if x was not in the list.
+# Data flow: handle head separately; else cur trails one node behind the candidate (cur.next).
 function deleteValue(x):
-    if head == null:
+    if head == null:                    # empty list
         return false
-    if head.value == x:
+    if head.value == x:                 # head match: no predecessor exists
         head = head.next
-        if head == null:
+        if head == null:                # list became empty
             tail = null
         size = size - 1
         return true
-    cur = head
-    while cur.next != null and cur.next.value != x:
+    cur = head                          # invariant: no node up to cur holds x
+    while cur.next != null and cur.next.value != x:   # look one node ahead
         cur = cur.next
-    if cur.next == null:
+    if cur.next == null:                # reached the end without a match
         return false
-    if cur.next == tail:
+    if cur.next == tail:                # removing the last node: cur becomes last
         tail = cur
-    cur.next = cur.next.next
+    cur.next = cur.next.next            # bypass the matching node
     size = size - 1
     return true
 '''
 cpp = '''
+// deleteValue(x): removes the first node whose value equals x.
+// Input: value x. Output: true if a node was removed, false if x was not in the list.
+// Data flow: handle head separately; else cur trails one node behind the candidate (cur->next).
 bool deleteValue(int x) {
-    if (head == nullptr) return false;
-    if (head->value == x) {
+    if (head == nullptr) return false;      // empty list
+    if (head->value == x) {                 // head match: no predecessor exists
         Node* old = head;
         head = head->next;
-        if (head == nullptr) tail = nullptr;
+        if (head == nullptr) tail = nullptr;    // list became empty
         delete old;
         size--;
         return true;
     }
-    Node* cur = head;
-    while (cur->next != nullptr && cur->next->value != x) cur = cur->next;
-    if (cur->next == nullptr) return false;
-    Node* old = cur->next;
-    if (old == tail) tail = cur;
-    cur->next = old->next;
+    Node* cur = head;                       // invariant: no node up to cur holds x
+    while (cur->next != nullptr && cur->next->value != x) cur = cur->next;   // look one ahead
+    if (cur->next == nullptr) return false; // end reached, x absent
+    Node* old = cur->next;                  // the matching node
+    if (old == tail) tail = cur;            // removing the last node: cur becomes last
+    cur->next = old->next;                  // bypass it
     delete old;
     size--;
     return true;
@@ -421,43 +502,51 @@ aliases    = ["remove all", "delete all occurrences", "fjern alle", "slet alle f
 complexity = "O(n) time, O(1) extra space. Index-based version (getNodeAt + deleteNodeAt in a loop) is O(n^2)."
 notes = "Exam 2026 spring Q1. First strip matching heads, then look one node ahead (cur.next) so cur only advances when nothing was deleted (consecutive matches!). Update tail if last removed."
 pseudo = '''
+# removeAll(target): removes every node whose value equals target, in one pass, O(1) space.
+# Input: value target. Effect: matching nodes unlinked; size and tail updated.
+# Data flow: first drop matching nodes at the head; then cur looks at cur.next and either
+# deletes it (cur stays, next one may also match) or advances.
 function removeAll(target):
-    while head != null and head.value == target:
+    while head != null and head.value == target:    # strip all matching heads
         head = head.next
         size = size - 1
-    if head == null:
+    if head == null:                    # everything was removed
         tail = null
         return
-    cur = head
+    cur = head                          # invariant: cur.value != target, nodes up to cur are kept
     while cur.next != null:
         if cur.next.value == target:
-            cur.next = cur.next.next
+            cur.next = cur.next.next    # unlink; do NOT advance (new next may match too)
             size = size - 1
         else:
-            cur = cur.next
-    tail = cur
+            cur = cur.next              # next is kept: move on
+    tail = cur                          # cur ended on the last remaining node
 '''
 cpp = '''
+// removeAll(target): removes every node whose value equals target, in one pass, O(1) space.
+// Input: value target. Effect: matching nodes unlinked and freed; size and tail updated.
+// Data flow: first drop matching nodes at the head; then cur looks at cur->next and either
+// deletes it (cur stays, next one may also match) or advances.
 void removeAll(int target) {
-    while (head != nullptr && head->value == target) {
+    while (head != nullptr && head->value == target) {   // strip all matching heads
         Node* old = head;
         head = head->next;
         delete old;
         size--;
     }
-    if (head == nullptr) { tail = nullptr; return; }
-    Node* cur = head;
+    if (head == nullptr) { tail = nullptr; return; }     // everything removed
+    Node* cur = head;                   // invariant: cur->value != target
     while (cur->next != nullptr) {
         if (cur->next->value == target) {
             Node* old = cur->next;
-            cur->next = old->next;
+            cur->next = old->next;      // unlink; cur does NOT advance (new next may match)
             delete old;
             size--;
         } else {
-            cur = cur->next;
+            cur = cur->next;            // next is kept: move on
         }
     }
-    tail = cur;
+    tail = cur;                         // cur is the last remaining node
 }
 '''
 
@@ -469,29 +558,35 @@ aliases    = ["reverse list", "reverse linked list", "vend liste", "omvendt list
 complexity = "O(n) time, O(1) extra space"
 notes      = "Save next BEFORE overwriting cur.next. Afterwards head = prev (old tail); new tail is the old head. Empty/single list works unchanged."
 pseudo = '''
+# reverse(): reverses the list in place by flipping every next pointer.
+# Input: none (uses head). Effect: head = old last node, tail = old head. O(n) time, O(1) space.
+# Data flow: prev = already reversed part, cur = first node not yet processed.
 function reverse():
-    prev = null
-    cur = head
-    tail = head
+    prev = null                 # reversed part starts empty
+    cur = head                  # first unprocessed node
+    tail = head                 # old head ends up last (null for empty list)
     while cur != null:
-        nxt = cur.next
-        cur.next = prev
-        prev = cur
-        cur = nxt
-    head = prev
+        nxt = cur.next          # save the rest BEFORE overwriting cur.next
+        cur.next = prev         # flip the pointer backwards
+        prev = cur              # cur joins the reversed part
+        cur = nxt               # continue with the saved rest
+    head = prev                 # prev is the old last node = new head
 '''
 cpp = '''
+// reverse(): reverses the list in place by flipping every next pointer.
+// Input: none (uses head). Effect: head = old last node, tail = old head. O(n) time, O(1) space.
+// Data flow: prev = already reversed part, cur = first node not yet processed.
 void reverse() {
-    Node* prev = nullptr;
-    Node* cur = head;
-    tail = head;
+    Node* prev = nullptr;               // reversed part starts empty
+    Node* cur = head;                   // first unprocessed node
+    tail = head;                        // old head ends up last (nullptr for empty list)
     while (cur != nullptr) {
-        Node* nxt = cur->next;
-        cur->next = prev;
-        prev = cur;
-        cur = nxt;
+        Node* nxt = cur->next;          // save the rest BEFORE overwriting cur->next
+        cur->next = prev;               // flip the pointer backwards
+        prev = cur;                     // cur joins the reversed part
+        cur = nxt;                      // continue with the saved rest
     }
-    head = prev;
+    head = prev;                        // prev is the old last node = new head
 }
 '''
 
@@ -503,32 +598,39 @@ aliases    = ["doubly linked list", "dobbelthaegtet liste", "DLL", "insert doubl
 complexity = "O(1) given the node"
 notes      = "Four pointers change: n.prev, n.next, p.next.prev (or tail), p.next. Node has prev and next. p == null means insert at front (handle separately)."
 pseudo = '''
+# insertAfter(p, x): inserts x after node p in a doubly linked list, in O(1).
+# Input: node p (not null, in the list), value x. Effect: size grows by 1; tail updated if p was last.
+# Data flow: set the new node's two pointers, then fix the neighbours' pointers back to it.
 function insertAfter(p, x):
     n = new Node(x)
-    n.prev = p
-    n.next = p.next
+    n.prev = p                      # n sits right after p
+    n.next = p.next                 # n points on to p's old successor
     if p.next != null:
-        p.next.prev = n
+        p.next.prev = n             # old successor now points back to n
     else:
-        tail = n
-    p.next = n
+        tail = n                    # p was last, so n is the new last
+    p.next = n                      # finally link p forward to n
     size = size + 1
 '''
 cpp = '''
+// insertAfter(p, x): inserts x after node p in a doubly linked list, in O(1).
+// DNode = value + prev + next pointers. Input: node p (not nullptr), value x.
+// Effect: size grows by 1; tail updated if p was last.
+// Data flow: set the new node's two pointers, then fix the neighbours' pointers back to it.
 struct DNode {
     int value;
-    DNode* prev = nullptr;
-    DNode* next = nullptr;
+    DNode* prev = nullptr;              // node before, nullptr for the first
+    DNode* next = nullptr;              // node after, nullptr for the last
     DNode(int v) : value(v) {}
 };
 
 void insertAfter(DNode* p, int x) {
     DNode* n = new DNode(x);
-    n->prev = p;
-    n->next = p->next;
-    if (p->next != nullptr) p->next->prev = n;
-    else tail = n;
-    p->next = n;
+    n->prev = p;                        // n sits right after p
+    n->next = p->next;                  // n points on to p's old successor
+    if (p->next != nullptr) p->next->prev = n;   // old successor points back to n
+    else tail = n;                      // p was last, so n is the new last
+    p->next = n;                        // finally link p forward to n
     size++;
 }
 '''
@@ -541,25 +643,31 @@ aliases    = ["delete doubly", "unlink node", "remove node dll", "slet knude dob
 complexity = "O(1) given the node (a SLL needs O(n) to find the predecessor)"
 notes      = "Handle the node being head and/or tail. This is the main advantage of DLL."
 pseudo = '''
+# deleteNode(p): unlinks node p from a doubly linked list in O(1) and frees it.
+# Input: node p (not null, in the list). Effect: head/tail updated if p was an end; size shrinks by 1.
+# Data flow: make p's predecessor skip p, make p's successor skip p, then free p.
 function deleteNode(p):
     if p.prev != null:
-        p.prev.next = p.next
+        p.prev.next = p.next        # predecessor now points past p
     else:
-        head = p.next
+        head = p.next               # p was the first: head moves on
     if p.next != null:
-        p.next.prev = p.prev
+        p.next.prev = p.prev        # successor now points back past p
     else:
-        tail = p.prev
+        tail = p.prev               # p was the last: tail moves back
     delete p
     size = size - 1
 '''
 cpp = '''
+// deleteNode(p): unlinks node p from a doubly linked list in O(1) and frees it.
+// Input: node p (not nullptr, in the list). Effect: head/tail updated if p was an end; size--.
+// Data flow: make p's predecessor skip p, make p's successor skip p, then free p.
 void deleteNode(DNode* p) {
-    if (p->prev != nullptr) p->prev->next = p->next;
-    else head = p->next;
-    if (p->next != nullptr) p->next->prev = p->prev;
-    else tail = p->prev;
-    delete p;
+    if (p->prev != nullptr) p->prev->next = p->next;    // predecessor skips p
+    else head = p->next;                // p was the first: head moves on
+    if (p->next != nullptr) p->next->prev = p->prev;    // successor skips p
+    else tail = p->prev;                // p was the last: tail moves back
+    delete p;                           // free memory only after unlinking
     size--;
 }
 '''
@@ -572,34 +680,40 @@ aliases    = ["stak", "stack", "LIFO", "last in first out", "array stack", "push
 complexity = "push O(1) amortised (O(1) if fixed capacity), pop O(1), peek O(1), isEmpty O(1); space O(n)"
 notes      = "Top is at index size-1. pop on empty = error/underflow. Grow like a dynamic array if there is no fixed capacity."
 pseudo = '''
+# Stack in an array (LIFO): push adds on top, pop removes the top, peek reads it.
+# State: A = array, size = number of elements, top element is A[size - 1].
+# Data flow: all three operations touch only the end of the used part, so each is O(1).
 function push(x):
-    if size == capacity:
+    if size == capacity:            # full: enlarge like a dynamic array
         grow()
-    A[size] = x
+    A[size] = x                     # first free slot becomes the new top
     size = size + 1
 
-function pop():
-    if size == 0:
+function pop():                     # returns and removes the top element
+    if size == 0:                   # underflow
         error "stack empty"
-    size = size - 1
+    size = size - 1                 # shrink first: A[size] is now the old top
     return A[size]
 
-function peek():
+function peek():                    # returns the top element without removing it
     if size == 0:
         error "stack empty"
-    return A[size - 1]
+    return A[size - 1]              # top is the last used slot
 '''
 cpp = '''
+// Stack in a vector (LIFO): push adds on top, pop removes the top, peek reads it.
+// State: a = vector, its back() is the top of the stack.
+// Data flow: all operations touch only the end of the vector, so each is O(1) (amortised push).
 struct Stack {
     std::vector<int> a;
-    void push(int x) { a.push_back(x); }
-    int pop() {
-        if (a.empty()) throw std::runtime_error("stack empty");
-        int x = a.back();
+    void push(int x) { a.push_back(x); }        // new top at the back
+    int pop() {                                 // returns and removes the top element
+        if (a.empty()) throw std::runtime_error("stack empty");   // underflow check
+        int x = a.back();                       // read BEFORE removing (pop_back returns void)
         a.pop_back();
         return x;
     }
-    int peek() const {
+    int peek() const {                          // top element, no removal
         if (a.empty()) throw std::runtime_error("stack empty");
         return a.back();
     }
@@ -615,40 +729,46 @@ aliases    = ["stak hægtet", "linked stack", "stack linked list", "LIFO linked"
 complexity = "push O(1), pop O(1), peek O(1) worst case (no resize); space O(n) plus a pointer per element"
 notes      = "Top = head: push is push_front, pop removes head. No amortisation needed, unlike the array version."
 pseudo = '''
+# Stack as a linked list (LIFO): the top is the head, so every operation is O(1).
+# State: head = top node (null when empty), size = number of nodes.
+# Data flow: push links a new node in front of head; pop takes the value and moves head on.
 function push(x):
     n = new Node(x)
-    n.next = head
-    head = n
+    n.next = head                   # new node points to the old top
+    head = n                        # and becomes the top
     size = size + 1
 
-function pop():
-    if head == null:
+function pop():                     # returns and removes the top element
+    if head == null:                # underflow
         error "stack empty"
-    x = head.value
-    head = head.next
+    x = head.value                  # save the value before the node is dropped
+    head = head.next                # second node becomes the top
     size = size - 1
     return x
 
-function peek():
+function peek():                    # returns the top element without removing it
     if head == null:
         error "stack empty"
     return head.value
 '''
 cpp = '''
+// Stack as a linked list (LIFO): the top is the head, so every operation is O(1).
+// State: head = top node (nullptr when empty), size = number of nodes. Uses Node from sll-node-struct.
+// Data flow: push links a new node in front of head; pop takes the value and moves head on.
 struct LinkedStack {
-    Node* head = nullptr;
+    Node* head = nullptr;               // top of the stack
     int size = 0;
-    void push(int x) { head = new Node(x, head); size++; }
-    int pop() {
-        if (head == nullptr) throw std::runtime_error("stack empty");
-        Node* old = head;
-        int x = old->value;
-        head = old->next;
+    void push(int x) { head = new Node(x, head); size++; }   // new node points to old top, becomes top
+    int pop() {                         // returns and removes the top element
+        if (head == nullptr) throw std::runtime_error("stack empty");   // underflow
+        Node* old = head;               // node to free
+        int x = old->value;             // save the value first
+        head = old->next;               // second node becomes the top
         delete old;
         size--;
         return x;
     }
-    int peek() const {
+    int peek() const {                  // top element, no removal
         if (head == nullptr) throw std::runtime_error("stack empty");
         return head->value;
     }
@@ -663,34 +783,40 @@ aliases    = ["kø", "queue", "FIFO", "first in first out", "ring buffer", "circ
 complexity = "enqueue O(1), dequeue O(1), peek O(1) (fixed capacity; O(1) amortised if it doubles); space O(capacity)"
 notes      = "Keep front index and size (distinguishes full from empty). Back slot = (front + size) % cap. Growing a circular array must copy in logical order starting at front."
 pseudo = '''
+# Queue (FIFO) in a circular array: enqueue at the back, dequeue at the front, both O(1).
+# State: A = array of size capacity, front = index of the first element, size = element count.
+# Data flow: elements occupy A[front], A[front+1], ... wrapping mod capacity; no shifting needed.
 function enqueue(x):
     if size == capacity:
         error "queue full"          # or grow, copying A[(front+i) % cap]
-    A[(front + size) % capacity] = x
+    A[(front + size) % capacity] = x    # first free slot after the last element (wraps around)
     size = size + 1
 
-function dequeue():
+function dequeue():                 # returns and removes the oldest element
     if size == 0:
         error "queue empty"
-    x = A[front]
-    front = (front + 1) % capacity
+    x = A[front]                    # oldest element
+    front = (front + 1) % capacity  # advance front, wrapping past the end
     size = size - 1
     return x
 '''
 cpp = '''
+// Queue (FIFO) in a circular array: enqueue at the back, dequeue at the front, both O(1).
+// State: a = storage of fixed capacity, front = index of the first element, size = element count.
+// Data flow: elements occupy a[front], a[front+1], ... wrapping mod capacity; no shifting needed.
 struct CircularQueue {
-    std::vector<int> a;
+    std::vector<int> a;                 // storage; a.size() is the capacity
     int front = 0, size = 0;
     CircularQueue(int cap) : a(cap) {}
     void enqueue(int x) {
-        if (size == (int)a.size()) throw std::runtime_error("queue full");
-        a[(front + size) % a.size()] = x;
+        if (size == (int)a.size()) throw std::runtime_error("queue full");   // no free slot
+        a[(front + size) % a.size()] = x;   // slot after the last element, wraps around
         size++;
     }
-    int dequeue() {
+    int dequeue() {                     // returns and removes the oldest element
         if (size == 0) throw std::runtime_error("queue empty");
-        int x = a[front];
-        front = (front + 1) % a.size();
+        int x = a[front];               // oldest element
+        front = (front + 1) % a.size(); // advance front, wrapping past the end
         size--;
         return x;
     }
@@ -705,43 +831,49 @@ aliases    = ["kø hægtet", "linked queue", "queue linked list", "FIFO linked",
 complexity = "enqueue O(1), dequeue O(1), peek O(1); space O(n)"
 notes      = "Enqueue at tail, dequeue at head (the opposite is O(n) in a SLL). When the last node is dequeued set tail = null too."
 pseudo = '''
+# Queue (FIFO) as a linked list: enqueue at the tail, dequeue at the head, both O(1).
+# State: head = oldest node, tail = newest node (both null when empty), size = node count.
+# Data flow: new nodes are linked after tail; dequeue takes the value from head and moves head on.
 function enqueue(x):
     n = new Node(x)
-    if tail == null:
+    if tail == null:                # empty queue: n is also the head
         head = n
     else:
-        tail.next = n
-    tail = n
+        tail.next = n               # link after the current last node
+    tail = n                        # n is the new last node
     size = size + 1
 
-function dequeue():
+function dequeue():                 # returns and removes the oldest element
     if head == null:
         error "queue empty"
     x = head.value
-    head = head.next
-    if head == null:
+    head = head.next                # second node becomes the front
+    if head == null:                # queue became empty: tail would dangle
         tail = null
     size = size - 1
     return x
 '''
 cpp = '''
+// Queue (FIFO) as a linked list: enqueue at the tail, dequeue at the head, both O(1).
+// State: head = oldest node, tail = newest node (both nullptr when empty), size = node count.
+// Data flow: new nodes are linked after tail; dequeue takes the value from head and moves head on.
 struct LinkedQueue {
     Node* head = nullptr;
     Node* tail = nullptr;
     int size = 0;
     void enqueue(int x) {
         Node* n = new Node(x);
-        if (tail == nullptr) head = n;
-        else tail->next = n;
-        tail = n;
+        if (tail == nullptr) head = n;  // empty queue: n is also the head
+        else tail->next = n;            // link after the current last node
+        tail = n;                       // n is the new last node
         size++;
     }
-    int dequeue() {
+    int dequeue() {                     // returns and removes the oldest element
         if (head == nullptr) throw std::runtime_error("queue empty");
         Node* old = head;
-        int x = old->value;
-        head = old->next;
-        if (head == nullptr) tail = nullptr;
+        int x = old->value;             // save the value before freeing
+        head = old->next;               // second node becomes the front
+        if (head == nullptr) tail = nullptr;    // queue became empty: tail would dangle
         delete old;
         size--;
         return x;
@@ -757,69 +889,77 @@ aliases    = ["deque", "double ended queue", "dobbeltendet kø", "dequeue both e
 complexity = "pushFront, pushBack, popFront, popBack all O(1); space O(n)"
 notes      = "Needs a DLL with head AND tail (SLL cannot pop_back in O(1)). Circular array also works, all four ops O(1) amortised. Empty-after-pop: both pointers null."
 pseudo = '''
+# Deque (double-ended queue) as a doubly linked list: add/remove at both ends in O(1).
+# State: head = front node, tail = back node (both null when empty); each node has prev and next.
+# Data flow: every operation fixes the end pointer and the one neighbour link; the empty case
+# (head == null or tail == null) is handled by setting the other end pointer too.
 function pushFront(x):
     n = new Node(x)
-    n.next = head
+    n.next = head                   # n goes in front of the old head
     if head != null:
-        head.prev = n
+        head.prev = n               # old head points back to n
     else:
-        tail = n
+        tail = n                    # list was empty: n is also the tail
     head = n
 
 function pushBack(x):
     n = new Node(x)
-    n.prev = tail
+    n.prev = tail                   # n goes behind the old tail
     if tail != null:
-        tail.next = n
+        tail.next = n               # old tail points forward to n
     else:
-        head = n
+        head = n                    # list was empty: n is also the head
     tail = n
 
-function popFront():
+function popFront():                # returns and removes the front element
     if head == null: error "empty"
     x = head.value
-    head = head.next
-    if head != null: head.prev = null
-    else: tail = null
+    head = head.next                # second node becomes the front
+    if head != null: head.prev = null   # new head has no predecessor
+    else: tail = null               # list became empty
     return x
 
-function popBack():
+function popBack():                 # returns and removes the back element
     if tail == null: error "empty"
     x = tail.value
-    tail = tail.prev
-    if tail != null: tail.next = null
-    else: head = null
+    tail = tail.prev                # second last node becomes the back
+    if tail != null: tail.next = null   # new tail has no successor
+    else: head = null               # list became empty
     return x
 '''
 cpp = '''
+// Deque (double-ended queue) as a doubly linked list: add/remove at both ends in O(1).
+// State: head = front node, tail = back node (both nullptr when empty); DNode has prev and next.
+// Data flow: every operation fixes the end pointer and the one neighbour link; the empty case
+// is handled by setting the other end pointer too.
 // DNode{value, prev, next}; members head, tail
 void pushFront(int x) {
     DNode* n = new DNode(x);
-    n->next = head;
-    if (head != nullptr) head->prev = n; else tail = n;
+    n->next = head;                     // n goes in front of the old head
+    if (head != nullptr) head->prev = n; else tail = n;   // old head points back; or list was empty
     head = n;
 }
 void pushBack(int x) {
     DNode* n = new DNode(x);
-    n->prev = tail;
-    if (tail != nullptr) tail->next = n; else head = n;
+    n->prev = tail;                     // n goes behind the old tail
+    if (tail != nullptr) tail->next = n; else head = n;   // old tail points on; or list was empty
     tail = n;
 }
-int popFront() {
+int popFront() {                        // returns and removes the front element
     if (head == nullptr) throw std::runtime_error("empty");
     DNode* old = head;
-    int x = old->value;
-    head = old->next;
-    if (head != nullptr) head->prev = nullptr; else tail = nullptr;
+    int x = old->value;                 // save before freeing
+    head = old->next;                   // second node becomes the front
+    if (head != nullptr) head->prev = nullptr; else tail = nullptr;   // fix end; empty case
     delete old;
     return x;
 }
-int popBack() {
+int popBack() {                         // returns and removes the back element
     if (tail == nullptr) throw std::runtime_error("empty");
     DNode* old = tail;
-    int x = old->value;
-    tail = old->prev;
-    if (tail != nullptr) tail->next = nullptr; else head = nullptr;
+    int x = old->value;                 // save before freeing
+    tail = old->prev;                   // second last node becomes the back
+    if (tail != nullptr) tail->next = nullptr; else head = nullptr;   // fix end; empty case
     delete old;
     return x;
 }
@@ -860,22 +1000,25 @@ aliases    = ["std::vector", "std::list", "std::stack", "std::queue", "std::dequ
 complexity = "vector: back push O(1) amort., insert/erase middle O(n); list: O(1) splice; deque: O(1) both ends; stack/queue: O(1)"
 notes      = "std::stack::pop and std::queue::pop return void: read top()/front() first. front()/back()/top() on an empty container is undefined behaviour."
 cpp = '''
+// STL cheat sheet: vector, list, stack, queue, deque and their main operations with costs.
+// Shows: add/remove at the ends, insert/erase in the middle, and each container's interface.
+// Data flow: each block is an independent example; pop on stack/queue does NOT return the value.
 #include <vector>
 #include <list>
 #include <stack>
 #include <queue>
 #include <deque>
 
-std::vector<int> v = {3, 1, 2};
-v.push_back(4);  v.pop_back();
+std::vector<int> v = {3, 1, 2};    // dynamic array, v[i] is O(1)
+v.push_back(4);  v.pop_back();     // add/remove at the back: O(1) amortised
 v.insert(v.begin() + 1, 9);        // O(n)
 v.erase(v.begin());                // O(n)
-int n = v.size();
+int n = v.size();                  // number of elements
 
 std::list<int> l;                  // doubly linked
-l.push_front(1);  l.push_back(2);
+l.push_front(1);  l.push_back(2);  // O(1) at both ends
 l.remove(2);                       // removes all with value 2
-l.reverse();
+l.reverse();                       // reverses in place, O(n)
 
 std::stack<int> s;                 // s.push(x); s.top(); s.pop();
 std::queue<int> q;                 // q.push(x); q.front(); q.pop();

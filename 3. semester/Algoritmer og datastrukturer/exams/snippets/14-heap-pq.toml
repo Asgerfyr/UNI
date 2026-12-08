@@ -8,10 +8,12 @@ aliases    = ["heap", "hob", "binary heap", "binaer hob", "parent left right", "
 complexity = "height floor(log2 n); parent/left/right O(1)"
 notes      = "Complete binary tree stored level by level. Min-heap: A[parent] <= A[child]; max-heap: >=. Leaves are indices n/2 .. n-1 (0-based). Only the root is the guaranteed min/max; siblings are unordered."
 pseudo = '''
+# Array layout of a binary heap (complete tree stored level by level, root at index 0 or 1).
+# Given node index i, these formulas give the parent and child indices; n = number of elements.
 # 0-based (C++ vectors)
-parent(i) = (i - 1) div 2
-left(i)   = 2 * i + 1
-right(i)  = 2 * i + 2
+parent(i) = (i - 1) div 2             # root (i = 0) has no parent
+left(i)   = 2 * i + 1                 # valid only if < n
+right(i)  = 2 * i + 2                 # valid only if < n
 
 # 1-based (CLRS, textbook figures)
 parent(i) = i div 2
@@ -22,9 +24,12 @@ right(i)  = 2 * i + 1
 # level k holds up to 2^k nodes; height = floor(log2 n)
 '''
 cpp = '''
-inline int parent(int i) { return (i - 1) / 2; }
-inline int left(int i)   { return 2 * i + 1; }
-inline int right(int i)  { return 2 * i + 2; }
+// Index arithmetic for a 0-based binary heap stored in a vector.  Inputs: node index i.
+// Return the index of the parent / left child / right child; callers must check the
+// child index is < n (heap size) before using it, and i > 0 before asking for a parent.
+inline int parent(int i) { return (i - 1) / 2; }    // integer division rounds down
+inline int left(int i)   { return 2 * i + 1; }      // first child
+inline int right(int i)  { return 2 * i + 2; }      // second child
 '''
 
 [[snippet]]
@@ -35,16 +40,23 @@ aliases    = ["sift up", "bubble up", "percolate up", "swim", "heapify up", "op 
 complexity = "O(log n) worst, O(1) best (already in place)"
 notes      = "Swap with the parent while the parent is larger. For a max-heap flip the comparison. Used by insert and decrease-key."
 pseudo = '''
+# Sift-up in a MIN-heap: restores the heap property after A[i] may be smaller than its parent.
+# Inputs: array A, index i of the new/decreased element.  Modifies A in place; returns nothing.
+# Data flow: swap with the parent while the parent is larger; i climbs towards the root.
+# Invariant: the heap property holds everywhere except possibly between A[i] and its parent.
 function siftUp(A, i):
-    while i > 0 and A[(i - 1) div 2] > A[i]:
-        swap(A[i], A[(i - 1) div 2])
-        i = (i - 1) div 2
+    while i > 0 and A[(i - 1) div 2] > A[i]:   # i > 0: root has no parent; parent larger: violation
+        swap(A[i], A[(i - 1) div 2])           # move the smaller value up one level
+        i = (i - 1) div 2                      # continue from the parent's position
 '''
 cpp = '''
+// Sift-up in a MIN-heap: restores the heap property after a[i] may be smaller than its parent.
+// Inputs: vector a, index i of the new/decreased element.  Modifies a in place; returns nothing.
+// Data flow: swap with the parent while the parent is larger; i climbs towards the root.
 void siftUp(std::vector<int>& a, int i) {
-    while (i > 0 && a[(i - 1) / 2] > a[i]) {
-        std::swap(a[i], a[(i - 1) / 2]);
-        i = (i - 1) / 2;
+    while (i > 0 && a[(i - 1) / 2] > a[i]) {    // i > 0: root has no parent; parent larger: violation
+        std::swap(a[i], a[(i - 1) / 2]);        // move the smaller value up one level
+        i = (i - 1) / 2;                        // continue from the parent's position
     }
 }
 '''
@@ -57,27 +69,35 @@ aliases    = ["sift down", "bubble down", "percolate down", "sink", "heapify", "
 complexity = "O(log n) worst (O(height of node)), O(1) best; iterative O(1) space"
 notes      = "Swap with the SMALLER child (min-heap) until both children are >= it. n = current heap size (not vector size). For a max-heap pick the larger child (see heapsort)."
 pseudo = '''
+# Sift-down (heapify) in a MIN-heap: restores the heap property below index i.
+# Inputs: array A, index i of the possibly-too-large element, n = current heap size.
+# Assumes both subtrees of i are already heaps.  Modifies A in place; returns nothing.
+# Data flow: swap A[i] with its smaller child until both children are >= it or it is a leaf.
 function siftDown(A, i, n):
     while true:
-        l = 2 * i + 1
-        r = 2 * i + 2
-        smallest = i
-        if l < n and A[l] < A[smallest]: smallest = l
+        l = 2 * i + 1                          # left child index (0-based)
+        r = 2 * i + 2                          # right child index
+        smallest = i                           # index of the smallest among i, l, r
+        if l < n and A[l] < A[smallest]: smallest = l   # l < n: child must exist
         if r < n and A[r] < A[smallest]: smallest = r
-        if smallest == i:
+        if smallest == i:                      # A[i] <= both children: heap property holds
             break
-        swap(A[i], A[smallest])
-        i = smallest
+        swap(A[i], A[smallest])                # push A[i] one level down
+        i = smallest                           # continue in the child's subtree
 '''
 cpp = '''
+// Sift-down (heapify) in a MIN-heap: restores the heap property below index i.
+// Inputs: vector a, index i of the possibly-too-large element, n = current heap size
+// (may be smaller than a.size()).  Assumes both subtrees of i are heaps.  In place; no return.
+// Data flow: swap a[i] with its smaller child until both children are >= it or it is a leaf.
 void siftDown(std::vector<int>& a, int i, int n) {
     while (true) {
-        int l = 2 * i + 1, r = 2 * i + 2, smallest = i;
-        if (l < n && a[l] < a[smallest]) smallest = l;
+        int l = 2 * i + 1, r = 2 * i + 2, smallest = i;   // children (0-based); smallest of i, l, r
+        if (l < n && a[l] < a[smallest]) smallest = l;    // l < n: child must exist
         if (r < n && a[r] < a[smallest]) smallest = r;
-        if (smallest == i) break;
-        std::swap(a[i], a[smallest]);
-        i = smallest;
+        if (smallest == i) break;               // a[i] <= both children: done
+        std::swap(a[i], a[smallest]);           // push a[i] one level down
+        i = smallest;                           // continue in the child's subtree
     }
 }
 '''
@@ -90,15 +110,21 @@ aliases    = ["heap push", "insert into heap", "indsaet i hob", "add to priority
 complexity = "O(log n) worst, O(1) average for random input; amortised with dynamic array"
 notes      = "Append at the end (keeps the tree complete), then sift-up. needs: heap-sift-up"
 pseudo = '''
+# Inserts x into a MIN-heap stored in A[0..n-1] (n = current size, assumed to have room).
+# Modifies A and n; returns nothing.  Needs siftUp.
+# Data flow: put x in the first free slot (keeps the tree complete), then bubble it up.
 function insert(x):
-    A[n] = x
-    n = n + 1
-    siftUp(A, n - 1)
+    A[n] = x                          # new last leaf
+    n = n + 1                         # heap is one element bigger
+    siftUp(A, n - 1)                  # fix any violation between x and its ancestors
 '''
 cpp = '''
+// Inserts x into a MIN-heap stored in vector a (the whole vector is the heap).
+// Modifies a (it grows by one); returns nothing.  Needs siftUp.
+// Data flow: put x in the first free slot (keeps the tree complete), then bubble it up.
 void insert(std::vector<int>& a, int x) {   // a.size() is the heap size
-    a.push_back(x);
-    siftUp(a, (int)a.size() - 1);
+    a.push_back(x);                         // new last leaf
+    siftUp(a, (int)a.size() - 1);           // fix any violation between x and its ancestors
 }
 '''
 
@@ -110,15 +136,19 @@ aliases    = ["peek", "top", "find min", "find max", "get min", "minimum", "fron
 complexity = "O(1)"
 notes      = "The root A[0] is the min (min-heap) or max (max-heap). Empty heap: error."
 pseudo = '''
+# Returns the minimum (min-heap) or maximum (max-heap) WITHOUT removing it.  O(1).
+# The heap property guarantees the root A[0] is the extreme element.
 function peek():
-    if n == 0:
+    if n == 0:                        # edge case: empty heap has no root
         error "heap empty"
-    return A[0]
+    return A[0]                       # root = smallest (min-heap) / largest (max-heap)
 '''
 cpp = '''
+// Returns the root (min of a min-heap, max of a max-heap) without removing it.  O(1).
+// Input: heap vector a (read only).  Throws std::runtime_error if the heap is empty.
 int peek(const std::vector<int>& a) {
-    if (a.empty()) throw std::runtime_error("heap empty");
-    return a[0];
+    if (a.empty()) throw std::runtime_error("heap empty");   // edge case: no root
+    return a[0];                                // heap property: the root is the extreme element
 }
 '''
 
@@ -130,23 +160,29 @@ aliases    = ["extract min", "extract max", "delete min", "deleteMin", "pop heap
 complexity = "O(log n) worst, avg also ~O(log n) (the last element is usually large and sinks to the bottom)"
 notes      = "Take the root, move the LAST element to the root, shrink, sift-down. Handle size 1 (no sift) and empty. needs: heap-sift-down"
 pseudo = '''
+# Removes and returns the minimum of a MIN-heap A[0..n-1] (n = current size).
+# Modifies A and n.  Needs siftDown.  (Max-heap: same code with a max siftDown.)
+# Data flow: save the root, move the last element to the root, shrink, sift it down.
 function extractMin():
-    if n == 0:
+    if n == 0:                        # edge case: nothing to remove
         error "heap empty"
-    min = A[0]
-    n = n - 1
-    A[0] = A[n]
-    if n > 0:
-        siftDown(A, 0, n)
+    min = A[0]                        # the answer (root)
+    n = n - 1                         # shrink the heap; A[n] is the old last element
+    A[0] = A[n]                       # fill the hole at the root (keeps the tree complete)
+    if n > 0:                         # if the heap had only one element, nothing to repair
+        siftDown(A, 0, n)             # the moved element is probably too big: sink it
     return min
 '''
 cpp = '''
+// Removes and returns the minimum of a MIN-heap stored in vector a.
+// Modifies a (it shrinks by one).  Throws std::runtime_error if empty.  Needs siftDown.
+// Data flow: save the root, move the last element to the root, shrink, sift it down.
 int extractMin(std::vector<int>& a) {
-    if (a.empty()) throw std::runtime_error("heap empty");
-    int mn = a[0];
-    a[0] = a.back();
-    a.pop_back();
-    if (!a.empty()) siftDown(a, 0, (int)a.size());
+    if (a.empty()) throw std::runtime_error("heap empty");   // edge case: nothing to remove
+    int mn = a[0];                              // the answer (root)
+    a[0] = a.back();                            // last element fills the hole at the root
+    a.pop_back();                               // shrink the heap (keeps the tree complete)
+    if (!a.empty()) siftDown(a, 0, (int)a.size());   // sink the moved element; skip if now empty
     return mn;
 }
 '''
@@ -159,15 +195,21 @@ aliases    = ["build heap", "buildHeap", "make heap", "heapify array", "floyd", 
 complexity = "O(n) (not O(n log n)); inserting n elements one by one is O(n log n)"
 notes      = "Sift down every internal node from the last one (n/2 - 1) up to the root. Leaves are already heaps. Order matters: go from the bottom up. See heap-build-proof for why O(n)."
 pseudo = '''
+# Turns an arbitrary array A[0..n-1] into a MIN-heap in place in O(n).  Needs siftDown.
+# Data flow: sift down each internal node, from the last one back to the root.
+# Invariant: when node i is processed, both its subtrees are already heaps.
 function buildHeap(A, n):
-    for i = n div 2 - 1 down to 0:
-        siftDown(A, i, n)
+    for i = n div 2 - 1 down to 0:    # n/2 - 1 = last internal node; indices >= n/2 are leaves (already heaps)
+        siftDown(A, i, n)             # makes the subtree rooted at i a heap
 '''
 cpp = '''
+// Turns an arbitrary vector a into a MIN-heap in place in O(n).  Needs siftDown.
+// Data flow: sift down each internal node, from the last one back to the root.
+// Invariant: when node i is processed, both its subtrees are already heaps.
 void buildHeap(std::vector<int>& a) {
     int n = a.size();
-    for (int i = n / 2 - 1; i >= 0; i--)
-        siftDown(a, i, n);
+    for (int i = n / 2 - 1; i >= 0; i--)        // n/2 - 1 = last internal node; leaves are skipped
+        siftDown(a, i, n);                      // makes the subtree rooted at i a heap
 }
 '''
 
@@ -199,35 +241,38 @@ aliases    = ["heap class", "min heap implementation", "priority queue implement
 complexity = "push O(log n), top O(1), pop O(log n), build from vector O(n), size/empty O(1); space O(n)"
 notes      = "Self-contained: copy this when asked to implement a priority queue/heap. Store pairs or a struct with operator< for (priority, item)."
 cpp = '''
+// Self-contained MIN-heap of ints (a priority queue; the smallest element is on top).
+// Storage: vector a in 0-based complete-tree layout (parent (i-1)/2, children 2i+1 and 2i+2).
+// push/pop modify the heap; top/empty/size only read.  All ops O(log n) or better.
 class MinHeap {
-    std::vector<int> a;
-    void siftUp(int i) {
-        while (i > 0 && a[(i - 1) / 2] > a[i]) {
-            std::swap(a[i], a[(i - 1) / 2]);
-            i = (i - 1) / 2;
+    std::vector<int> a;                         // the heap elements
+    void siftUp(int i) {                        // fix a too-small element at i: bubble it up
+        while (i > 0 && a[(i - 1) / 2] > a[i]) {    // i > 0 and parent larger: violation
+            std::swap(a[i], a[(i - 1) / 2]);    // move the smaller value up
+            i = (i - 1) / 2;                    // continue from the parent
         }
     }
-    void siftDown(int i) {
-        int n = a.size();
+    void siftDown(int i) {                      // fix a too-large element at i: sink it
+        int n = a.size();                       // current heap size
         while (true) {
-            int l = 2 * i + 1, r = 2 * i + 2, s = i;
-            if (l < n && a[l] < a[s]) s = l;
+            int l = 2 * i + 1, r = 2 * i + 2, s = i;    // children; s = smallest of i, l, r
+            if (l < n && a[l] < a[s]) s = l;    // l < n: child must exist
             if (r < n && a[r] < a[s]) s = r;
-            if (s == i) break;
-            std::swap(a[i], a[s]);
-            i = s;
+            if (s == i) break;                  // heap property holds: done
+            std::swap(a[i], a[s]);              // push the larger value one level down
+            i = s;                              // continue in that child's subtree
         }
     }
 public:
     bool empty() const { return a.empty(); }
     int size() const { return a.size(); }
-    int top() const { return a.at(0); }
-    void push(int x) { a.push_back(x); siftUp(a.size() - 1); }
-    int pop() {
-        int mn = a.at(0);
-        a[0] = a.back();
-        a.pop_back();
-        if (!a.empty()) siftDown(0);
+    int top() const { return a.at(0); }         // smallest element; at() throws if empty
+    void push(int x) { a.push_back(x); siftUp(a.size() - 1); }   // append leaf, bubble it up
+    int pop() {                                 // remove and return the smallest element
+        int mn = a.at(0);                       // answer = root (throws if empty)
+        a[0] = a.back();                        // last element fills the hole at the root
+        a.pop_back();                           // shrink the heap
+        if (!a.empty()) siftDown(0);            // sink the moved element; skip if now empty
         return mn;
     }
 };
@@ -265,23 +310,25 @@ aliases    = ["std::priority_queue", "priority_queue", "min heap c++", "greater<
 complexity = "push O(log n), top O(1), pop O(log n), construct from range O(n)"
 notes      = "Default is a MAX-heap. Min-heap: third template arg std::greater. Custom comparator: comp(a, b) true means a has LOWER priority (sinks below b). No decrease-key: push again, skip stale entries when popped."
 cpp = '''
+// Cheat sheet: std::priority_queue usage (default max-heap; min-heap via std::greater).
+// push/pop are O(log n), top is O(1); pop() returns void, so read top() first.
 #include <queue>
 #include <functional>
 
 std::priority_queue<int> maxPQ;                                     // largest on top
-std::priority_queue<int, std::vector<int>, std::greater<int>> minPQ;
+std::priority_queue<int, std::vector<int>, std::greater<int>> minPQ;    // smallest on top
 minPQ.push(5); minPQ.push(1);
 int smallest = minPQ.top();   minPQ.pop();                          // pop returns void
 while (!minPQ.empty()) { /* ... */ }
 
-// (distance, node) pairs: smallest distance first (Dijkstra / Prim)
+// (distance, node) pairs: smallest distance first (Dijkstra / Prim); pairs compare by first
 using P = std::pair<int, int>;
 std::priority_queue<P, std::vector<P>, std::greater<P>> pq;
 pq.push({0, source});
 auto [d, u] = pq.top();  pq.pop();
-if (d > dist[u]) continue;                                          // stale entry
+if (d > dist[u]) continue;                                          // stale entry: a shorter one was already handled
 
-// custom comparator: lowest cost first
+// custom comparator: lowest cost first (cmp true means a sinks below b, so > gives a min-heap)
 struct Task { int cost; std::string name; };
 auto cmp = [](const Task& a, const Task& b) { return a.cost > b.cost; };
 std::priority_queue<Task, std::vector<Task>, decltype(cmp)> tq(cmp);
@@ -295,17 +342,22 @@ aliases    = ["decrease key", "decreaseKey", "change priority", "update priority
 complexity = "O(log n) given the index (sift-up for decrease in a min-heap, sift-down for increase); finding the item by value is O(n) unless you keep a position map"
 notes      = "std::priority_queue has no decrease-key: push a new (smaller) entry and ignore stale ones when popped (lazy deletion), heap size grows up to O(E)."
 pseudo = '''
+# decreaseKey: lowers the key at index i of a MIN-heap A and repairs the heap.
+# Inputs: array A, index i, newValue <= A[i].  Modifies A in place.  Needs siftUp.
+# Data flow: a smaller key can only violate the property upwards, so sift up.
 function decreaseKey(A, i, newValue):      # min-heap, newValue <= A[i]
-    if newValue > A[i]:
+    if newValue > A[i]:                    # would be an increase: not allowed here
         error "new key is larger"
-    A[i] = newValue
-    siftUp(A, i)
+    A[i] = newValue                        # overwrite the key
+    siftUp(A, i)                           # bubble it towards the root
 
+# changeKey: sets A[i] to any new value; the direction of the repair depends on the change.
+# n = current heap size.  Needs siftUp and siftDown.
 function changeKey(A, i, newValue, n):     # either direction
     old = A[i]
     A[i] = newValue
-    if newValue < old: siftUp(A, i)
-    else: siftDown(A, i, n)
+    if newValue < old: siftUp(A, i)        # smaller: may violate towards the root
+    else: siftDown(A, i, n)                # larger (or equal): may violate towards the leaves
 
 # keep pos[item] = index in A, update it on every swap, to find items in O(1)
 '''
@@ -318,9 +370,10 @@ aliases    = ["d-ary heap", "d-aer hob", "ternary heap", "4-ary heap", "d-heap",
 complexity = "height log_d n; insert/siftUp O(log_d n); extractMin/siftDown O(d * log_d n)"
 notes      = "Wide heaps favour many insert/decrease-key operations (Prim/Dijkstra on dense graphs: choose d ~ m/n) and are more cache-friendly. d = 2 is the binary heap."
 pseudo = '''
+# Index formulas for a d-ary heap (each node has up to d children); d = 2 is the binary heap.
 # 0-based d-ary heap
-parent(i)   = (i - 1) div d
-child(i, c) = d * i + c + 1          # c = 0 .. d-1
+parent(i)   = (i - 1) div d           # parent of node i
+child(i, c) = d * i + c + 1           # c = 0 .. d-1: the c-th child of node i
 # siftDown: compare the node with all d children (d comparisons per level)
 # siftUp:   one comparison per level
 # Dijkstra with d-ary heap: O(E log_d V + V * d * log_d V), best at d = max(2, E/V)
@@ -352,25 +405,33 @@ aliases    = ["top k", "k largest", "k stoerste", "k største", "kth largest", "
 complexity = "O(n log k) time, O(k) space; vs sorting O(n log n)"
 notes      = "Keep a MIN-heap of size k: the root is the smallest of the current top k, replace it if a new element is bigger. For k smallest use a max-heap. For n < k just returns everything."
 pseudo = '''
+# Finds the k largest elements of A.  Inputs: array A (any order), k >= 1.
+# Returns a min-heap H holding the k largest (unordered); A is unchanged.
+# Data flow: H is a min-heap of size <= k, so its root H.peek() is the smallest of the
+# current top k; a new element only matters if it beats that root.
 function kLargest(A, k):
     H = empty min-heap
     for x in A:
-        if size(H) < k:
+        if size(H) < k:               # fewer than k kept so far: keep x
             H.insert(x)
-        else if x > H.peek():
-            H.extractMin()
-            H.insert(x)
+        else if x > H.peek():         # x beats the weakest of the current top k
+            H.extractMin()            # drop the weakest
+            H.insert(x)               # keep x
     return H            # contains the k largest, unordered
 '''
 cpp = '''
+// Finds the k largest elements of a.  Inputs: vector a (any order), k >= 0.
+// Returns them in ascending order; a is unchanged.  Time O(n log k), extra space O(k).
+// Data flow: h is a min-heap of size <= k, so h.top() is the smallest of the current top k;
+// a new element only matters if it beats that.
 std::vector<int> kLargest(const std::vector<int>& a, int k) {
-    std::priority_queue<int, std::vector<int>, std::greater<int>> h;
+    std::priority_queue<int, std::vector<int>, std::greater<int>> h;   // min-heap
     for (int x : a) {
-        if ((int)h.size() < k) h.push(x);
-        else if (!h.empty() && x > h.top()) { h.pop(); h.push(x); }
+        if ((int)h.size() < k) h.push(x);       // fewer than k kept so far: keep x
+        else if (!h.empty() && x > h.top()) { h.pop(); h.push(x); }   // replace the weakest (!h.empty() handles k = 0)
     }
     std::vector<int> res;
-    while (!h.empty()) { res.push_back(h.top()); h.pop(); }
+    while (!h.empty()) { res.push_back(h.top()); h.pop(); }   // pop smallest first
     return res;            // ascending order
 }
 '''

@@ -8,12 +8,18 @@ aliases    = ["hash function", "hashfunktion", "modulo hash", "division method",
 complexity = "O(1)"
 notes      = "m should be prime, not close to a power of 2. Negative keys: make the result non-negative ((k % m) + m) % m. Multiplication method: floor(m * frac(k*A)), A ~ 0.618."
 pseudo = '''
+# hash(k, m): maps integer key k to a bucket index in 0..m-1 (division method).
+# Input: integer key k (may be negative), table size m > 0. Output: index in [0, m-1].
+# Data flow: k mod m, then +m and mod m again so a negative remainder becomes non-negative.
 function hash(k, m):
-    return ((k mod m) + m) mod m
+    return ((k mod m) + m) mod m    # mod of a negative k can be negative; +m fixes the range
 '''
 cpp = '''
+// hash(k, m): maps integer key k to a bucket index in 0..m-1 (division method).
+// Input: key k (may be negative), table size m > 0. Output: index in [0, m-1].
+// Data flow: k % m, then +m and % m again to make the result non-negative.
 int hash(int k, int m) {
-    return ((k % m) + m) % m;      // C++ % can be negative
+    return ((k % m) + m) % m;      // C++ % can be negative for k < 0; +m then % m repairs it
 }
 '''
 
@@ -25,18 +31,24 @@ aliases    = ["string hash", "polynomial hash", "horner", "horner's rule", "hash
 complexity = "O(length of string)"
 notes      = "h = s0*B^(L-1) + ... + s(L-1) via Horner, mod m at every step to avoid overflow. B = 31 or 33, m prime. Summing characters alone is a bad hash (anagrams collide)."
 pseudo = '''
+# hashString(s, m): hash of a string into 0..m-1 using a polynomial (Horner's rule).
+# Input: string s, table size m (prime is best). Output: integer in [0, m-1].
+# Data flow: processes characters left to right; h = h*31 + char, reduced mod m each step.
 function hashString(s, m):
-    h = 0
-    for i = 0 to length(s) - 1:
-        h = (h * 31 + s[i]) mod m
-    return h
+    h = 0                               # empty string hashes to 0
+    for i = 0 to length(s) - 1:         # i = next character to mix in
+        h = (h * 31 + s[i]) mod m       # shift previous chars by base 31, add this one; mod keeps h small
+    return h                            # position matters, so anagrams usually differ
 '''
 cpp = '''
+// hashString(s, m): hash of a string into 0..m-1 using a polynomial (Horner's rule).
+// Input: string s (read only), table size m (prime is best). Output: value in [0, m-1].
+// Data flow: processes characters left to right; h = h*31 + char, reduced mod m each step.
 size_t hashString(const std::string& s, size_t m) {
-    unsigned long long h = 0;
-    for (unsigned char c : s)
-        h = (h * 31 + c) % m;
-    return h;
+    unsigned long long h = 0;           // 64-bit unsigned: no signed overflow before the mod
+    for (unsigned char c : s)           // c = next character as non-negative number
+        h = (h * 31 + c) % m;           // base 31 shift + char; mod m keeps h below m
+    return h;                           // always < m, so a valid bucket index
 }
 '''
 
@@ -48,23 +60,31 @@ aliases    = ["chaining", "separate chaining", "kædning", "kaedning", "hash tab
 complexity = "avg O(1 + n/m) = O(1) with load factor bounded; worst O(n) (all keys in one bucket)"
 notes      = "T = array of m lists. Search the bucket first to avoid duplicates (update value). Insert at the front of the bucket list = O(1). Rehash when n/m > ~1."
 pseudo = '''
+# insert(key, value): puts a (key, value) pair into a table with separate chaining.
+# State: T = array of m bucket lists, n = number of stored pairs.
+# Effect: if key exists its value is overwritten, otherwise a new pair is added.
+# Data flow: hash picks bucket i; scan that list for key; if absent add at the list front.
 function insert(key, value):
-    i = hash(key) mod m
-    for node in T[i]:
-        if node.key == key:
-            node.value = value
-            return
-    T[i].push_front((key, value))
-    n = n + 1
+    i = hash(key) mod m                 # bucket index for this key
+    for node in T[i]:                   # only this one list can hold the key
+        if node.key == key:             # duplicate keys are not allowed
+            node.value = value          # update the existing entry instead
+            return                      # n unchanged
+    T[i].push_front((key, value))       # new key: O(1) insert at the front of the list
+    n = n + 1                           # one more stored pair (load factor n/m grows)
 '''
 cpp = '''
+// insert(key, value): puts a (key, value) pair into a table with separate chaining.
+// State: T = vector of m bucket lists, n = number of stored pairs.
+// Effect: existing key gets its value overwritten, otherwise a new pair is added.
+// Data flow: hash picks the bucket; scan that list for key; if absent add at the front.
 // std::vector<std::list<std::pair<int,int>>> T(m);  int n = 0;
 void insert(int key, int value) {
-    auto& bucket = T[hash(key, m)];
-    for (auto& kv : bucket)
-        if (kv.first == key) { kv.second = value; return; }
-    bucket.push_front({key, value});
-    n++;
+    auto& bucket = T[hash(key, m)];     // reference to this key's list (no copy)
+    for (auto& kv : bucket)             // kv = one (key, value) pair in the bucket
+        if (kv.first == key) { kv.second = value; return; }   // duplicate: update, n unchanged
+    bucket.push_front({key, value});    // new key: O(1) insert at the front
+    n++;                                // one more stored pair
 }
 '''
 
@@ -76,18 +96,24 @@ aliases    = ["hash lookup", "hash search", "get", "contains hash", "hashtabel s
 complexity = "avg O(1 + n/m), worst O(n)"
 notes      = "Returns pointer/null here. Cost of unsuccessful search ~ load factor, successful ~ 1 + load/2."
 pseudo = '''
+# find(key): looks up key in a separate-chaining table.
+# Input: key. Output: the stored value, or null if key is absent. No modification.
+# Data flow: hash picks bucket i; scans only that list; cost ~ length of the list.
 function find(key):
-    i = hash(key) mod m
-    for node in T[i]:
-        if node.key == key:
-            return node.value
-    return null
+    i = hash(key) mod m             # the only bucket that can contain key
+    for node in T[i]:               # walk the chain
+        if node.key == key:         # compare keys (not hashes)
+            return node.value       # found
+    return null                     # chain ended without a match: key absent
 '''
 cpp = '''
+// find(key): looks up key in a separate-chaining table.
+// Input: key. Output: pointer to the stored value, or nullptr if absent (can be modified).
+// Data flow: hash picks the bucket; scans only that list; cost ~ length of the list.
 int* find(int key) {
-    for (auto& kv : T[hash(key, m)])
-        if (kv.first == key) return &kv.second;
-    return nullptr;
+    for (auto& kv : T[hash(key, m)])        // walk the one bucket that can hold key
+        if (kv.first == key) return &kv.second;   // found: address of the value
+    return nullptr;                         // no match in the chain: absent
 }
 '''
 
@@ -99,26 +125,32 @@ aliases    = ["hash delete", "hash remove", "hashtabel slet", "remove key", "del
 complexity = "avg O(1 + n/m), worst O(n)"
 notes      = "No tombstones needed with chaining: just unlink from the bucket list."
 pseudo = '''
+# erase(key): removes key from a separate-chaining table.
+# Input: key. Output: true if a pair was removed, false if key was absent.
+# Data flow: hash picks bucket i; scan its list; unlink the matching node.
 function erase(key):
-    i = hash(key) mod m
+    i = hash(key) mod m                 # bucket that would hold key
     for node in T[i]:
         if node.key == key:
-            remove node from T[i]
-            n = n - 1
+            remove node from T[i]       # unlink from the list; no tombstone needed
+            n = n - 1                   # one fewer stored pair
             return true
-    return false
+    return false                        # not found, table unchanged
 '''
 cpp = '''
+// erase(key): removes key from a separate-chaining table.
+// Input: key. Output: true if a pair was removed, false if key was absent.
+// Data flow: hash picks the bucket; scan its list with an iterator; erase the match.
 bool erase(int key) {
-    auto& bucket = T[hash(key, m)];
-    for (auto it = bucket.begin(); it != bucket.end(); ++it) {
+    auto& bucket = T[hash(key, m)];                 // list that would hold key
+    for (auto it = bucket.begin(); it != bucket.end(); ++it) {   // it = current node
         if (it->first == key) {
-            bucket.erase(it);
-            n--;
+            bucket.erase(it);       // unlink node (we return right away, so it is not reused)
+            n--;                    // one fewer stored pair
             return true;
         }
     }
-    return false;
+    return false;                   // key not in bucket
 }
 '''
 
@@ -130,42 +162,52 @@ aliases    = ["open addressing", "linear probing", "lineaer probing", "aaben adr
 complexity = "expected O(1/(1-a)) probes for load a = n/m < 1; worst O(m); needs n < m"
 notes      = "Probe i, i+1, i+2 ... mod m. States EMPTY / USED / DELETED. Remember the first DELETED slot but keep searching until EMPTY to rule out a duplicate. Primary clustering. Keep load < 0.5-0.7."
 pseudo = '''
+# insert(key): adds key to an open-addressing table using linear probing.
+# State: K[0..m-1] keys, state[j] in EMPTY / USED / DELETED, n = used count (needs n < m).
+# Effect: nothing if key is already present; otherwise stores it in the first reusable slot.
+# Data flow: probes i, i+1, ... (mod m); remembers the first DELETED slot but keeps going
+# until EMPTY, because the key could still be further along the probe chain.
 function insert(key):
-    i = hash(key) mod m
-    slot = -1                            # first reusable slot
-    for step = 0 to m - 1:
-        j = (i + step) mod m
-        if state[j] == EMPTY:
+    i = hash(key) mod m                  # home slot, start of the probe sequence
+    slot = -1                            # first reusable slot (-1 = none seen yet)
+    for step = 0 to m - 1:               # at most m probes, visits every slot once
+        j = (i + step) mod m             # slot probed in this step (wraps around)
+        if state[j] == EMPTY:            # chain ends here: key is certainly not stored
             if slot == -1:
-                slot = j
+                slot = j                 # no tombstone earlier, use this empty slot
             break
-        if state[j] == DELETED:
+        if state[j] == DELETED:          # tombstone: reusable, but key may lie further on
             if slot == -1:
-                slot = j
-        else if K[j] == key:
-            return                       # already present
-    if slot == -1:
+                slot = j                 # remember only the first one
+        else if K[j] == key:             # USED slot with the same key
+            return                       # already present, do nothing
+    if slot == -1:                       # no EMPTY or DELETED slot in m probes
         error "table full"
-    K[slot] = key
-    state[slot] = USED
-    n = n + 1
+    K[slot] = key                        # store the key
+    state[slot] = USED                   # mark the slot as occupied
+    n = n + 1                            # one more key
 '''
 cpp = '''
+// insert(key): adds key to an open-addressing table using linear probing.
+// State: K[0..m-1] keys, state[j] in EMPTY / USED / DELETED, n = used count (needs n < m).
+// Effect: nothing if key is already present; otherwise stores it in the first reusable slot.
+// Data flow: probes i, i+1, ... (mod m); remembers the first DELETED slot (first) but keeps
+// going until EMPTY, since the key could still lie further along the probe chain.
 enum State { EMPTY, USED, DELETED };
 // std::vector<int> K(m); std::vector<State> state(m, EMPTY); int n = 0;
 void insert(int key) {
-    int i = hash(key, m), first = -1, slot = -1;
-    for (int step = 0; step < m; step++) {
-        int j = (i + step) % m;
-        if (state[j] == EMPTY) { slot = (first != -1) ? first : j; break; }
-        if (state[j] == DELETED) { if (first == -1) first = j; }
-        else if (K[j] == key) return;          // duplicate
+    int i = hash(key, m), first = -1, slot = -1;   // i = home slot; first = first tombstone; slot = target
+    for (int step = 0; step < m; step++) {         // at most m probes
+        int j = (i + step) % m;                    // slot probed now (wraps around)
+        if (state[j] == EMPTY) { slot = (first != -1) ? first : j; break; }   // chain ends; prefer earlier tombstone
+        if (state[j] == DELETED) { if (first == -1) first = j; }   // remember first tombstone, keep probing
+        else if (K[j] == key) return;          // USED with same key: duplicate, nothing to do
     }
-    if (slot == -1) slot = first;              // no EMPTY seen
-    if (slot == -1) throw std::runtime_error("table full");
-    K[slot] = key;
-    state[slot] = USED;
-    n++;
+    if (slot == -1) slot = first;              // loop ended without EMPTY: reuse tombstone if any
+    if (slot == -1) throw std::runtime_error("table full");   // no free slot at all
+    K[slot] = key;                             // store the key
+    state[slot] = USED;                        // mark the slot as occupied
+    n++;                                       // one more key
 }
 '''
 
@@ -177,25 +219,31 @@ aliases    = ["probing search", "probing lookup", "open addressing find", "hash 
 complexity = "expected O(1/(1-a)) unsuccessful, O((1/a) ln(1/(1-a))) successful (uniform probing); worst O(m)"
 notes      = "Stop at EMPTY (not at DELETED!). Loop at most m steps, otherwise a table without EMPTY slots loops forever. Returns index or -1."
 pseudo = '''
+# find(key): looks up key in an open-addressing table (linear probing).
+# Input: key. Output: slot index j with K[j] == key, or -1 if absent. No modification.
+# Data flow: follows the same probe sequence as insert; EMPTY means the chain ended.
 function find(key):
-    i = hash(key) mod m
-    for step = 0 to m - 1:
-        j = (i + step) mod m
-        if state[j] == EMPTY:
+    i = hash(key) mod m                       # home slot
+    for step = 0 to m - 1:                    # at most m probes, so a full table cannot loop forever
+        j = (i + step) mod m                  # slot probed in this step
+        if state[j] == EMPTY:                 # stop here: key would have been placed at or before this slot
             return -1
-        if state[j] == USED and K[j] == key:
+        if state[j] == USED and K[j] == key:  # DELETED slots are skipped, not stopped at
             return j
-    return -1
+    return -1                                 # probed all m slots without a match
 '''
 cpp = '''
+// find(key): looks up key in an open-addressing table (linear probing).
+// Input: key. Output: slot index j with K[j] == key, or -1 if absent. No modification.
+// Data flow: follows the same probe sequence as insert; EMPTY means the chain ended.
 int find(int key) {
-    int i = hash(key, m);
-    for (int step = 0; step < m; step++) {
-        int j = (i + step) % m;
-        if (state[j] == EMPTY) return -1;
-        if (state[j] == USED && K[j] == key) return j;
+    int i = hash(key, m);                     // home slot
+    for (int step = 0; step < m; step++) {    // at most m probes (no infinite loop if full)
+        int j = (i + step) % m;               // slot probed now (wraps around)
+        if (state[j] == EMPTY) return -1;     // chain ended: key cannot be further on
+        if (state[j] == USED && K[j] == key) return j;   // match; DELETED slots are skipped
     }
-    return -1;
+    return -1;                                // all m slots probed, not found
 }
 '''
 
@@ -207,20 +255,26 @@ aliases    = ["tombstone", "tombstones", "lazy deletion", "markeret som slettet"
 complexity = "same as find: expected O(1/(1-a)), worst O(m)"
 notes      = "NEVER set the slot back to EMPTY: it would cut the probe chain and later finds would miss keys. Tombstones count towards the load when deciding to rehash. needs: hash-linear-probing-find"
 pseudo = '''
+# erase(key): deletes key from an open-addressing table using a tombstone.
+# Input: key. Output: true if key was removed, false if it was not present.
+# Data flow: find locates the slot j; mark it DELETED (not EMPTY) so probe chains stay intact.
 function erase(key):
-    j = find(key)
+    j = find(key)               # slot of key, or -1
     if j == -1:
-        return false
-    state[j] = DELETED
-    n = n - 1
+        return false            # key absent, nothing to do
+    state[j] = DELETED          # tombstone: later finds continue past this slot
+    n = n - 1                   # one fewer live key (tombstones still count for rehash load)
     return true
 '''
 cpp = '''
+// erase(key): deletes key from an open-addressing table using a tombstone.
+// Input: key. Output: true if key was removed, false if it was not present.
+// Data flow: find locates the slot j; mark it DELETED (not EMPTY) so probe chains stay intact.
 bool erase(int key) {
-    int j = find(key);
-    if (j == -1) return false;
-    state[j] = DELETED;
-    n--;
+    int j = find(key);              // slot of key, or -1
+    if (j == -1) return false;      // absent: nothing to remove
+    state[j] = DELETED;             // tombstone: finds keep probing past it
+    n--;                            // one fewer live key
     return true;
 }
 '''
@@ -233,14 +287,19 @@ aliases    = ["quadratic probing", "kvadratisk probing", "probe i^2", "secondary
 complexity = "same as open addressing: expected O(1) at load < 0.5; worst O(m)"
 notes      = "j = (h + c1*s + c2*s^2) mod m, typically h + s^2. Guaranteed to find a free slot only if m is prime and load < 0.5 (or m = 2^k with c1 = c2 = 1/2). Removes primary clustering, has secondary clustering."
 pseudo = '''
-# probe s = 0, 1, 2, ...
+# probe(key, s): slot index tried in probe number s (s = 0, 1, 2, ...) with quadratic probing.
+# Input: key, probe number s. Output: slot in [0, m-1]. Pure function, no table access.
+# Data flow: start at the home slot hash(key), then jump by s squared, wrapping mod m.
 function probe(key, s):
-    return (hash(key) + s * s) mod m
+    return (hash(key) + s * s) mod m    # s = 0 is the home slot; offsets grow 0, 1, 4, 9, ...
 # e.g. h = 5, m = 11: 5, 6, 9, 3, 10, 8, ...
 '''
 cpp = '''
+// probe(key, s, m): slot tried in probe number s (s = 0, 1, 2, ...) with quadratic probing.
+// Input: key, probe number s, table size m. Output: slot in [0, m-1]. No table access.
+// Data flow: home slot hash(key) plus s squared, wrapped mod m.
 int probe(int key, int s, int m) {
-    return (hash(key, m) + s * s) % m;
+    return (hash(key, m) + s * s) % m;    // offsets 0, 1, 4, 9, ... from the home slot
 }
 '''
 
@@ -252,17 +311,24 @@ aliases    = ["double hashing", "dobbelt hashing", "second hash function", "h2",
 complexity = "expected O(1/(1-a)) probes; worst O(m); closest to uniform probing"
 notes      = "Step size h2(k) must never be 0 and must be coprime with m: use m prime and h2(k) = 1 + (k mod (m - 1)). No primary or secondary clustering."
 pseudo = '''
+# h2 and probe: double hashing, the step size comes from a second hash of the key.
+# probe(key, s) = slot tried in probe number s = 0, 1, 2, ... Output in [0, m-1].
+# Data flow: start at hash(key), then jump h2(key) slots each step (wrapping mod m).
 function h2(key):
-    return 1 + (key mod (m - 1))
+    return 1 + (key mod (m - 1))    # step size in 1..m-1, never 0 (0 would stay in one slot)
 
 function probe(key, s):
-    return (hash(key) + s * h2(key)) mod m
+    return (hash(key) + s * h2(key)) mod m   # different keys get different step sizes
 '''
 cpp = '''
-int h2(int key, int m) { return 1 + (key % (m - 1)); }
+// h2 and probe: double hashing, the step size comes from a second hash of the key.
+// probe(key, s, m) = slot tried in probe number s = 0, 1, 2, ... Output in [0, m-1].
+// Data flow: start at hash(key), then jump h2(key) slots each step (wrapping mod m).
+// Assumes key >= 0 and m prime so every step size is coprime with m.
+int h2(int key, int m) { return 1 + (key % (m - 1)); }    // step in 1..m-1, never 0
 
 int probe(int key, int s, int m) {
-    return (hash(key, m) + s * h2(key, m)) % m;
+    return (hash(key, m) + s * h2(key, m)) % m;   // home slot + s steps of size h2
 }
 '''
 
@@ -274,27 +340,37 @@ aliases    = ["load factor", "belastningsfaktor", "rehash", "resize hash table",
 complexity = "rehash O(n + m) once, amortised O(1) per insert when m doubles"
 notes      = "load a = n/m. Rehash at a > 0.5-0.7 (open addressing, a < 1 required) or a > 1 (chaining). New m = next prime >= 2m. Must REinsert every key (hash depends on m). Rehash also clears tombstones."
 pseudo = '''
+# rehash(): grows the table and re-inserts every live key into the new table.
+# State: T = old table, m = size, n = stored count; load factor a = n / m.
+# Effect: m becomes the next prime >= 2m, n is rebuilt by insert; tombstones disappear.
+# Data flow: keep the old table, make an empty bigger one, insert each old entry again
+# (positions must be recomputed because hash(key) mod m changes with m).
 function rehash():
-    old = T
-    m = nextPrime(2 * m)
+    old = T                               # keep the old entries
+    m = nextPrime(2 * m)                  # new size: about double, prime
     T = new empty table of size m
-    n = 0
+    n = 0                                 # insert below counts the keys again
     for each entry e in old:              # skip EMPTY and DELETED
-        insert(e.key, e.value)
+        insert(e.key, e.value)            # recompute the slot with the new m
 
 # in insert, before adding:
-#   if (n + 1) / m > maxLoad: rehash()
+#   if (n + 1) / m > maxLoad: rehash()    # keeps probe chains short; amortised O(1)
 '''
 cpp = '''
+// rehash(): grows the table and re-inserts every live key into the new table.
+// State: K / state = old arrays, m = size, n = stored count (load factor a = n / m).
+// Effect: m becomes the next prime >= 2m, n is rebuilt by insert; tombstones disappear.
+// Data flow: copy the old arrays, reset to empty bigger ones, re-insert every USED key
+// (slots must be recomputed because hash(key, m) depends on m). Needs nextPrime.
 void rehash() {
-    std::vector<int> oldK = K;
-    std::vector<State> oldS = state;
-    m = nextPrime(2 * m);
-    K.assign(m, 0);
-    state.assign(m, EMPTY);
-    n = 0;
-    for (size_t j = 0; j < oldK.size(); j++)
-        if (oldS[j] == USED) insert(oldK[j]);
+    std::vector<int> oldK = K;                 // keep old keys
+    std::vector<State> oldS = state;           // keep old slot states
+    m = nextPrime(2 * m);                      // new size: about double, prime
+    K.assign(m, 0);                            // fresh key array
+    state.assign(m, EMPTY);                    // all slots empty again
+    n = 0;                                     // insert counts the keys again
+    for (size_t j = 0; j < oldK.size(); j++)   // j = old slot index
+        if (oldS[j] == USED) insert(oldK[j]);  // skip EMPTY and DELETED; re-place live keys
 }
 '''
 
@@ -345,21 +421,24 @@ aliases    = ["std::unordered_map", "std::unordered_set", "std::map", "std::set"
 complexity = "unordered_*: avg O(1), worst O(n); map/set: O(log n)"
 notes      = "operator[] inserts a default value if the key is missing; use find/count/contains (C++20) to only test. map/set iterate in sorted order."
 cpp = '''
+// STL cheat sheet: hash containers (unordered_*, average O(1)) and ordered ones (map/set, O(log n)).
+// Shows: counting frequencies, find/erase, iteration, a set for duplicates, lower_bound.
+// Data flow: each line is an independent usage example; names (words, x) come from the caller.
 #include <unordered_map>
 #include <unordered_set>
 #include <map>
 #include <set>
 
-std::unordered_map<std::string, int> freq;
+std::unordered_map<std::string, int> freq;        // word -> count, hash table, no order
 for (const std::string& w : words) freq[w]++;      // inserts 0 first
-auto it = freq.find("abc");
-if (it != freq.end()) std::cout << it->second;
-freq.erase("abc");
-for (const auto& [k, v] : freq) { /* unordered */ }
+auto it = freq.find("abc");                        // iterator to the entry, or end() if absent
+if (it != freq.end()) std::cout << it->second;     // it->first = key, it->second = value
+freq.erase("abc");                                 // remove by key (no effect if absent)
+for (const auto& [k, v] : freq) { /* unordered */ }   // structured binding: key k, value v
 
-std::unordered_set<int> seen;
+std::unordered_set<int> seen;                      // set of ints, no duplicates
 if (!seen.count(x)) seen.insert(x);                // or seen.insert(x).second
-bool has = seen.find(x) != seen.end();
+bool has = seen.find(x) != seen.end();             // membership test without inserting
 
 std::map<int, int> ordered;                        // red-black tree, sorted keys
 auto lo = ordered.lower_bound(5);                  // first key >= 5
