@@ -6,6 +6,16 @@ Python 3.11+, nothing to install. Run everything from the `exams` folder.
 2. `python tools/snip.py quicksort --cpp -c` : only C++, copied to clipboard (`--pseudo` for pseudocode).
 3. `python tools/draw.py "bst 42 15 68 8 30"` : open the drawing editor pre-filled.
 
+Step-by-step pictures in the editor (prefix `step`, one picture per step, captions with the arithmetic; press `?` there for the full list):
+
+    python tools/draw.py "step hash 11 quadratic 12 23 34 45 56"      # probes, collisions (red), free slot (green)
+    python tools/draw.py "step hash 11 double 12 23 34 R=7"           # also: linear, chaining; find K / delete K (tombstones)
+    python tools/draw.py "step sort quick 5 3 8 1 4"                  # bubble | insertion | selection | merge | quick
+    python tools/draw.py "step search binary 1 3 5 7 9 11 find 7"     # lo / mid / hi
+    python tools/draw.py "step heapify 9 4 7 1 8 2"                   # also: step heapsort 5 3 8 1 4
+    python tools/draw.py "graph A-B:4 B-C:2 A-C:7; step dijkstra A"   # also: step bfs A, step dfs A
+    (existing: avl/bst/heap first, then step insert 25, step delete 15, step extract)
+
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 
