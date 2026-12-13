@@ -45,10 +45,10 @@ button.sw{width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid 
 button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
 #top{position:relative;z-index:20}
 #syn{padding:0 10px 4px;font:12px ui-monospace,Consolas,monospace;color:#444;min-height:35px;line-height:1.35;overflow:hidden}#syn b{color:#0a4aa0}#syn i{color:#a05a00;font-style:normal;font-weight:600}#syn .ex{color:#777}
-#sugg{position:absolute;z-index:30;max-width:min(560px,96vw);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:6px;box-shadow:0 6px 18px #0003}
-#sugg .si{display:flex;gap:10px;align-items:baseline;padding:5px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #f0f1f3}#sugg .si b{font-family:ui-monospace,Consolas,monospace;color:#0a4aa0;white-space:nowrap}#sugg .si em{color:#888;font-style:normal;font-size:12px}#sugg .si span{color:#555;font-size:12px}
-#sugg .si.on,#sugg .si:hover{background:#e8f1fe}#sugg .si.ph{cursor:default;background:#fffbea}#sugg .si.ph b{color:#a05a00}#sugg .si.ph:hover{background:#fffbea}
-#chips{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}#chips .chip{flex:none;font:14px ui-monospace,Consolas,monospace;padding:6px 12px;border-radius:16px;border-color:var(--ac);color:var(--ac);background:#f3f8ff}#chips .chip.on{background:var(--ac);color:#fff}
+.sugglist{position:absolute;z-index:30;max-width:min(560px,96vw);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:6px;box-shadow:0 6px 18px #0003}
+.sugglist .si{display:flex;gap:10px;align-items:baseline;padding:5px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #f0f1f3}.sugglist .si b{font-family:ui-monospace,Consolas,monospace;color:#0a4aa0;white-space:nowrap}.sugglist .si em{color:#888;font-style:normal;font-size:12px}.sugglist .si span{color:#555;font-size:12px}
+.sugglist .si.on,.sugglist .si:hover{background:#e8f1fe}.sugglist .si.ph{cursor:default;background:#fffbea}.sugglist .si.ph b{color:#a05a00}.sugglist .si.ph:hover{background:#fffbea}
+.chiplist{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.chiplist .chip{flex:none;font:14px ui-monospace,Consolas,monospace;padding:6px 12px;border-radius:16px;border-color:var(--ac);color:var(--ac);background:#f3f8ff}.chiplist .chip.on{background:var(--ac);color:#fff}
 #tpl{position:absolute;right:0;top:0;bottom:0;width:470px;max-width:100%;background:#fff;border-left:1px solid var(--bd);padding:10px 14px;overflow:auto;z-index:8;box-shadow:-4px 0 14px #0002}
 .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ptop button{font-size:18px;padding:0 10px}
 #help .note,#tpl .note{font-size:12px;color:#555;margin-bottom:6px}#tpl h3{margin:14px 0 4px;font-size:14px}
@@ -56,7 +56,17 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
 .trow code,.hrow code{display:block;margin:3px 0;padding:4px 6px;background:#eef2f8;border-radius:4px;font:12.5px ui-monospace,Consolas,monospace;word-break:break-word;cursor:pointer;color:#0a3a80}
 .acts{display:inline-flex;gap:4px}.acts button{font-size:12px;padding:2px 10px}.hu{font-family:ui-monospace,Consolas,monospace;color:#0a4aa0;word-break:break-word}
 #help details{margin-top:14px}#help summary{cursor:pointer;font-weight:600}
-@media (max-width:700px){#cmdrow{flex-wrap:wrap;gap:4px}#cmd{flex:1 1 100%}#status{flex:1 1 100%;min-height:0}#syn{font-size:11px}#help,#tpl,#flow{width:100%;max-width:100%}#syn .dd,#syn .ex{display:none}#syn{min-height:0;max-height:none}#tools{max-height:84px;overflow:auto}}
+@media (max-width:700px){.chiplist{flex-wrap:wrap;max-height:96px;overflow-y:auto;overflow-x:hidden;white-space:normal;padding-bottom:4px}.cchex{width:96px}#cmdrow{flex-wrap:wrap;gap:4px}#cmd{flex:1 1 100%}#status{flex:1 1 100%;min-height:0}#syn{font-size:11px}#help,#tpl,#flow{width:100%;max-width:100%}#syn .dd,#syn .ex{display:none}#syn{min-height:0;max-height:none}#tools{max-height:124px;overflow:auto}}
+.sugglist .si.hdr{background:#f2f4f8;color:#556;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:3px 10px;cursor:default;position:sticky;top:0}
+.sugglist .si.star{background:#f1f8ff}.sugglist .si.star b{color:#0b57c9}.chiplist .chip.star{background:#dcebff;font-weight:700}.chiplist .chdr{flex:none;align-self:center;font-size:11px;color:#667;text-transform:uppercase;margin:0 2px 0 6px}
+#vzSyn{font:11.5px ui-monospace,Consolas,monospace;color:#444;line-height:1.35}#vzSyn b{color:#0a4aa0}#vzSyn .dd{color:#777}
+#vzSugg{position:static;max-width:none;max-height:130px;box-shadow:none;flex:none}#flow{position:absolute}.exrow{font-size:12px;color:#555}.exrow code{background:#eef2f8;border-radius:4px;padding:2px 6px;cursor:pointer;color:#0a3a80;font:12px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#vzRules{font-size:12px;color:#444}#vzRules summary{cursor:pointer}#vzRules div div{margin:2px 0}
+.grp.colours{flex-wrap:wrap}.cc{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:4px;padding-left:6px;border-left:1px solid var(--bd)}
+.ccwheel{width:30px;height:24px;padding:0;border:1px solid var(--bd);border-radius:4px;background:none;cursor:pointer}.cchex{width:84px;font:13px ui-monospace,Consolas,monospace;padding:2px 6px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}
+.cchex.bad{border-color:#d11;background:#fff0f0}.ccprev{width:18px;height:18px;border-radius:50%;border:1.5px solid #555;display:inline-block}.ccprev.empty{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px)}
+.cctarget{font:inherit;font-size:12px;padding:2px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}.ccrecent{display:inline-flex;gap:3px;flex-wrap:wrap}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1d22;--bar:#23262d;--bd:#444a55;--tx:#e6e8ec}button,.cchex,.cctarget{background:#2b2f37;color:var(--tx)}button:hover{background:#363b46}#syn,#vzSyn{color:#aab}#syn b,#vzSyn b{color:#7db3ff}.sugglist,#help,#tpl,#flow{background:#23262d;color:var(--tx)}.sugglist .si b{color:#7db3ff}.sugglist .si.on,.sugglist .si:hover{background:#2f3a4d}.sugglist .si.hdr{background:#2b2f37;color:#aab}.sugglist .si.star{background:#26324a}.trow code,.hrow code,.exrow code{background:#2b2f37;color:#9cc4ff}.cchex.bad{background:#4a2326}.chiplist .chip{background:#26324a}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -67,8 +77,8 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
     <div id="status"></div>
   </div>
   <div id="syn"></div>
-  <div id="sugg" hidden></div>
-  <div id="chips" hidden></div>
+  <div id="sugg" class="sugglist" hidden></div>
+  <div id="chips" class="chiplist" hidden></div>
   <div id="tools"></div>
 </div>
 <div id="main">
@@ -2579,6 +2589,7 @@ function buildToolbar() {
   for (const [n, p] of Object.entries(PRESETS)) sw(n, p.fill, () => setFill(n), 'Fill: ' + n);
   g = grp();
   for (const [n, c] of [['black', '#111'], ['red', '#d11'], ['green', '#1a8a2e'], ['blue', '#1a5fd9'], ['grey', '#888']]) sw(n, c, () => setColour(c), 'Colour: ' + n);
+  buildCustomColour(g);
   g = grp();
   btn(g, 'Dashed', 'Toggle dashed line', toggleDash); btn(g, 'Shape', 'Toggle circle / square', toggleShape); btn(g, 'Directed', 'Toggle arrowhead on edges (and default for new edges)', toggleDir);
   btn(g, 'Label', 'Edit text / weight of selection (F2 or Enter)', () => { const id = [...sel][0]; if (id != null) startEdit(id); });
@@ -2634,7 +2645,7 @@ cmdBox.addEventListener('keydown', e => {
 cmdBox.addEventListener('focus', () => cmdBox.select());
 const focusCmd = () => { cmdBox.focus(); cmdBox.select(); };
 document.addEventListener('keydown', e => {
-  if (e.target === cmdBox || e.target === editor || (e.target.closest && e.target.closest('#flow textarea, #flow select, #flow input'))) return;
+  if (e.target === cmdBox || e.target === editor || (e.target.closest && e.target.closest('.cc, .sugglist')) || (e.target.closest && e.target.closest('#flow textarea, #flow select, #flow input'))) return;
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (ctrl && k === 'k' || (!ctrl && e.key === '/')) { e.preventDefault(); return focusCmd(); }
   if (ctrl) {
@@ -2795,6 +2806,9 @@ function buildFlow() {
   <select id="vzAlgo" title="Ordered by how often the topic appears in old exams"></select>
   <div id="vzMeta"></div>
   <textarea id="vzIn" rows="3" spellcheck="false" title="Your own input. Separate operations with | or new lines. Ctrl+Enter runs."></textarea>
+  <div id="vzSyn"></div><div id="vzSugg" class="sugglist" hidden></div><div id="vzChips" class="chiplist" hidden></div>
+  <div class="fr exrow"><span>Example (click to fill):</span><code id="vzEx" title="put this example into the input"></code></div>
+  <details id="vzRules"><summary>Input rules: separators and words</summary><div></div></details>
   <div class="fr"><button id="vzRun" class="on">Run</button><button data-a="ex">Example input</button><span id="vzErr"></span></div>
   <div class="fr ctl"><button data-a="reset" title="First step (Home)">⏮ Reset</button><button data-a="prev" title="Previous step (←)">◀ Prev</button><button data-a="play" title="Play / pause">▶ Play</button><button data-a="next" title="Next step (→)">Next ▶</button>
     <select id="vzSpeed" title="Play speed"><option value="1800">slow</option><option value="1000" selected>normal</option><option value="450">fast</option></select><span id="vzPos"></span></div>
@@ -2804,7 +2818,9 @@ function buildFlow() {
   const s = fl('#vzAlgo');
   for (const g of VIZ.groups()) { const og = document.createElement('optgroup'); og.label = g.name; for (const a of g.algos) { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; og.appendChild(o); } s.appendChild(og); }
   s.onchange = () => { setAlgo(s.value, null); runViz(); };
+  s.addEventListener('change', () => setTimeout(vizSuggRefresh, 0));
   fl('#vzRun').onclick = () => runViz();
+  vizSuggInit();
   fl('#vzIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runViz(); } e.stopPropagation(); });
   f.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') closeFlow(); else if (a === 'ex') { fl('#vzIn').value = VIZ.byId(fl('#vzAlgo').value).example; runViz(); }
@@ -2816,7 +2832,7 @@ function setAlgo(id, input) {
   const a = VIZ.byId(id); if (!a) throw new Error('Unknown visualizer "' + id + '" — type  viz list');
   fl('#vzAlgo').value = id; fl('#vzIn').value = input == null ? a.example : input;
   fl('#vzMeta').innerHTML = ''; const m = fl('#vzMeta');
-  const d1 = document.createElement('div'); d1.className = 'syn'; d1.textContent = a.syntax; const d2 = document.createElement('div'); d2.className = 'src'; d2.textContent = 'Course: ' + a.src; m.append(d1, d2);
+  const d1 = document.createElement('div'); d1.className = 'syn'; d1.textContent = a.syntax; const d2 = document.createElement('div'); d2.className = 'src'; d2.textContent = 'Course: ' + a.src; m.append(d1, d2); vizSuggRefresh();
 }
 function openFlow(id, input, go = true) {
   buildFlow(); $('#flow').hidden = false; $('#main').classList.add('flow-open');
@@ -2946,6 +2962,8 @@ const GRAMMAR = (() => {
     N('bf', 'edit', 'toggle AVL balance factors', 'bf', 'bf'),
     N('help', 'edit', 'open the help panel (or press ?)', 'help', 'help')
   ];
+  for (const w of ['step', 'template', 'viz', 'help']) G.find(n => n.w === w).star = true;
+  G.splice(G.findIndex(n => n.w === 'clear'), 0, N('color', 'edit', 'colour the selection (or new items) with ANY colour: #rgb, #rrggbb or a name', 'color <#rrggbb | name> [fill|line|text]', 'color #ff8800', { seq: [{ ph: '<#rrggbb or name>', opts: [O('#ff8800', 'orange', { ins: '#ff8800' }), O('red', 'red'), O('green', 'green'), O('blue', 'blue'), O('black', 'black'), O('grey', 'grey')] }, { opts: [O('line', 'outline + text (default)'), O('fill', 'node fill'), O('text', 'text only')] }] }));
   const seen = new Set();   // Danish / short aliases come straight from the editor's ALIAS and STEPSUB tables
   for (const n of G) { n.alt = (n.alt || []).concat(Object.keys(ALIAS).filter(k => ALIAS[k] === n.w && k !== '?')); }
   for (const n of stepSubs) { n.alt = (n.alt || []).concat(Object.keys(STEPSUB).filter(k => STEPSUB[k] === n.w)); }
@@ -3020,7 +3038,6 @@ for (const k of ['sort', 'search', 'heapsort', 'dijkstra', 'bfs', 'dfs']) CMDS[k
 Object.assign(ALIAS, { sorter: 'sort', sorter_: 'sort', 'søg': 'search', soeg: 'search' });
 
 /* ---------- suggestion engine ---------- */
-const sugg = { items: [], active: -1, nav: false, open: false, hintNode: null, spec: null };
 const optsOf = spec => !spec || !spec.opts ? [] : typeof spec.opts === 'function' ? spec.opts() : spec.opts;
 const allWords = o => [o.w, ...(o.alt || [])];
 const fz = (q, w) => { q = q.toLowerCase(); w = w.toLowerCase(); if (!q) return 0; if (w.startsWith(q)) return (w.length - q.length) / 100; if (w.includes(q)) return 1; if (q.length >= 3) { let i = 0; for (const c of w) if (c === q[i]) i++; if (i === q.length) return 2; } return -1; };
@@ -3035,72 +3052,203 @@ function suggestFor(value, caret) {
     if (o && (o.seq || o.rest)) st = { seq: (o.seq || []).slice(), rest: o.rest || null, node: o.usage ? o : st.node };
   }
   const spec = st.seq[0] || st.rest, items = [];
+  if (!toks.length && !partial && !st.node && spec && spec.opts === GRAMMAR) {   // empty box: list EVERYTHING, beginner commands first, then by task
+    const out = [{ hdr: true, label: 'Start here: step-by-step pictures, templates, visualizer, help' }], row = (n, star) => ({ w: n.w, ins: n.w, label: n.w, desc: n.desc, star, alt: n.alt && n.alt[0] && !/^[a-z]{1,2}$/.test(n.alt[0]) ? [n.alt[0]] : [] });
+    ['step', 'template', 'viz', 'help'].map(w => GRAMMAR.find(n => n.w === w)).forEach(n => out.push(row(n, true)));
+    for (const g of ['draw', 'step', 'edit', 'tpl']) { const ns = GRAMMAR.filter(n => n.group === g && !n.star); if (!ns.length) continue; out.push({ hdr: true, label: GRP_TITLE[g] }); ns.forEach(n => out.push(row(n, false))); }
+    return { items: out, partial, hint: null, spec, caret };
+  }
   if (spec && spec.ph && (!partial || !/^[a-z]/i.test(partial) || !optsOf(spec).length)) items.push({ ph: true, label: spec.ph, desc: '' });
   const sc = [];
   optsOf(spec).forEach((o, idx) => { let best = -1; allWords(o).forEach((w, wi) => { let s = fz(partial, w); if (s >= 0 && wi) s += 0.5; if (s >= 0 && (best < 0 || s < best)) best = s; }); if (best >= 0) sc.push({ o, best, idx }); });
   sc.sort((a, b) => a.best - b.best || a.idx - b.idx);
-  for (const { o } of sc.slice(0, 12)) items.push({ w: o.w, ins: o.ins || o.w, label: o.w, desc: o.desc || '', alt: (o.alt || []).filter(x => partial && x.toLowerCase().startsWith(partial.toLowerCase())) });
+  for (const { o } of sc.slice(0, 40)) items.push({ w: o.w, ins: o.ins || o.w, label: o.w, desc: o.desc || '', alt: (o.alt || []).filter(x => partial && x.toLowerCase().startsWith(partial.toLowerCase())) });
   let hint = st.node; if (!hint && partial) hint = (sc[0] && sc[0].o.usage) ? sc[0].o : null; if (!hint && !toks.length && sc[0] && sc[0].o.usage) hint = sc[0].o;
   return { items, partial, hint, spec, caret };
 }
-const synEl = $('#syn'), suggEl = $('#sugg'), chipsEl = $('#chips');
 const isNarrow = () => window.matchMedia('(max-width:700px)').matches;
-function updateSugg() {
-  if (document.activeElement !== cmdBox) return hideSugg();
-  const r = suggestFor(cmdBox.value, cmdBox.selectionStart ?? cmdBox.value.length);
-  sugg.items = r.items; sugg.partial = r.partial; sugg.active = -1; sugg.nav = false;
-  const h = r.hint, nxt = r.items.find(i => i.ph);
-  synEl.textContent = '';
-  if (h) { const b = document.createElement('b'); b.textContent = h.usage; const dd = document.createElement('span'); dd.className = 'dd'; dd.textContent = ' — ' + h.desc; synEl.append(b, dd);
-    if (nxt) synEl.append(' · next: ', Object.assign(document.createElement('i'), { textContent: nxt.label })); const ex = document.createElement('span'); ex.className = 'ex'; ex.textContent = '   e.g. ' + h.ex; synEl.append(ex); }
-  else synEl.textContent = nxt ? 'next: ' + nxt.label : 'Type a command (Tab completes, Esc closes). e.g. bst 42 15 68 8 · step hash 11 quadratic 12 23 34 · template graph directed';
-  renderSugg();
+const isSel = it => it && !it.ph && !it.hdr;
+/* One suggestion component, used for the command box and the Visualizer input.
+   cfg: input, list (dropdown el), chips (el), tokRe/tailRe (what counts as the word being typed), compute(value, caret) -> {items}, paint(result), place(listEl), arrowsOK(e), always (compute even when not focused) */
+function makeSuggester(c) {
+  const sg = { items: [], active: -1, nav: false, open: false };
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  sg.update = () => {
+    if (document.activeElement !== c.input && !c.always) return sg.hide();
+    const v = c.input.value, r = c.compute(v, c.input.selectionStart ?? v.length);
+    sg.items = r.items; sg.active = -1; sg.nav = false; if (c.paint) c.paint(r); sg.render();
+  };
+  sg.hide = () => { sg.open = false; c.list.hidden = true; c.chips.hidden = true; };
+  sg.render = () => {
+    c.list.textContent = ''; c.chips.textContent = '';
+    sg.open = document.activeElement === c.input && sg.items.length > 0;
+    if (!sg.open) return sg.hide();
+    const narrow = isNarrow(), real = sg.items.filter(isSel);
+    c.list.hidden = narrow; c.chips.hidden = !narrow || !real.length;
+    sg.items.forEach((it, i) => {
+      if (it.hdr) { c.list.append(mk('div', 'si hdr', it.label)); if (narrow) c.chips.append(mk('span', 'chdr', it.label)); return; }
+      const el = mk('div', 'si' + (it.ph ? ' ph' : '') + (it.star ? ' star' : '') + (i === sg.active ? ' on' : '')); el.append(mk('b', null, (it.star ? '★ ' : '') + it.label));
+      if (it.alt && it.alt.length) el.append(mk('em', null, ' (' + it.alt[0] + ')')); if (it.desc) el.append(mk('span', null, it.desc));
+      if (!it.ph) { el.onpointerdown = e => e.preventDefault(); el.onclick = () => sg.accept(i); }
+      c.list.append(el);
+      if (!it.ph) { const b = mk('button', 'chip' + (it.star ? ' star' : '') + (i === sg.active ? ' on' : ''), it.label); b.title = it.desc || ''; b.onpointerdown = e => e.preventDefault(); b.onclick = () => sg.accept(i); c.chips.append(b); }
+    });
+    if (!narrow && c.place) c.place(c.list);
+  };
+  sg.accept = i => {
+    const it = sg.items[i]; if (!isSel(it)) return;
+    const inp = c.input, v = inp.value, p0 = inp.selectionStart ?? v.length, head = v.slice(0, p0), tail = v.slice(p0), tok = c.tokRe.exec(head)[0], sp = it.noSpace ? '' : ' ';
+    inp.value = head.slice(0, head.length - tok.length) + it.ins + sp + tail.replace(c.tailRe, '').replace(/^ /, '');
+    const pos = head.length - tok.length + it.ins.length + sp.length; inp.focus(); inp.setSelectionRange(pos, pos); sg.update();
+  };
+  sg.move = d => {
+    const idx = sg.items.map((it, i) => isSel(it) ? i : -1).filter(i => i >= 0); if (!idx.length) return false;
+    let k = idx.indexOf(sg.active); k = k < 0 ? (d > 0 ? 0 : idx.length - 1) : (k + d + idx.length) % idx.length; sg.active = idx[k]; sg.nav = true; sg.render();
+    const on = c.list.querySelector('.si.on'); if (on) on.scrollIntoView({ block: 'nearest' }); return true;
+  };
+  const inp = c.input;
+  inp.addEventListener('input', sg.update); inp.addEventListener('click', sg.update);
+  inp.addEventListener('keyup', e => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) sg.update(); });
+  inp.addEventListener('focus', () => setTimeout(sg.update, 0));
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) sg.hide(); }, 120));
+  window.addEventListener('resize', () => { if (sg.open) sg.render(); });
+  inp.addEventListener('keydown', e => {   // capture phase: acts only while the list is open; everything else keeps working
+    if (e.isComposing) return;
+    const open = sg.open && sg.items.some(isSel), first = () => sg.items.findIndex(isSel);
+    if (e.key === 'Tab' && !e.shiftKey && open) { e.preventDefault(); e.stopImmediatePropagation(); sg.accept(sg.active >= 0 ? sg.active : first()); }
+    else if (e.key === 'Enter' && open && sg.nav && sg.active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); sg.accept(sg.active); }
+    else if (e.key === 'Escape' && sg.open) { e.preventDefault(); e.stopImmediatePropagation(); sg.hide(); sg.items = []; }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && open && !isNarrow() && c.arrowsOK(e)) { if (sg.move(e.key === 'ArrowDown' ? 1 : -1)) { e.preventDefault(); e.stopImmediatePropagation(); } }
+  }, true);
+  return sg;
 }
-function renderSugg() {
-  const real = sugg.items.filter(i => !i.ph);
-  suggEl.textContent = ''; chipsEl.textContent = '';
-  const show = document.activeElement === cmdBox && sugg.items.length > 0;
-  sugg.open = show;
-  if (!show) { suggEl.hidden = true; chipsEl.hidden = true; return; }
-  const narrow = isNarrow();
-  suggEl.hidden = narrow || !sugg.items.length; chipsEl.hidden = !narrow || !real.length;
-  sugg.items.forEach((it, i) => {
-    const el = document.createElement('div'); el.className = 'si' + (it.ph ? ' ph' : '') + (i === sugg.active ? ' on' : ''); el.dataset.i = i;
-    const b = document.createElement('b'); b.textContent = it.label; el.append(b); if (it.alt && it.alt.length) { const a = document.createElement('em'); a.textContent = ' (' + it.alt[0] + ')'; el.append(a); }
-    if (it.desc) { const d = document.createElement('span'); d.textContent = it.desc; el.append(d); }
-    if (!it.ph) { el.onpointerdown = e => e.preventDefault(); el.onclick = () => acceptSugg(i); }
-    suggEl.append(el);
-    if (!it.ph) { const c = document.createElement('button'); c.className = 'chip' + (i === sugg.active ? ' on' : ''); c.textContent = it.label; c.title = it.desc; c.onpointerdown = e => e.preventDefault(); c.onclick = () => acceptSugg(i); chipsEl.append(c); }
-  });
-  if (!narrow) { const x = cmdBox.getBoundingClientRect(), t = $('#top').getBoundingClientRect(), s = synEl.getBoundingClientRect(); suggEl.style.left = Math.max(4, x.left - t.left) + 'px'; suggEl.style.top = (s.bottom - t.top + 1) + 'px'; suggEl.style.minWidth = Math.min(x.width, 420) + 'px'; }
+
+/* ----- command box instance ----- */
+const synEl = $('#syn');
+const sugg = makeSuggester({
+  input: cmdBox, list: $('#sugg'), chips: $('#chips'), tokRe: /\S*$/, tailRe: /^\S*/, compute: suggestFor,
+  /* ArrowUp/Down: history when the box is empty (ArrowUp) or shows a history entry; otherwise they move through the suggestions */
+  arrowsOK: e => { const v = cmdBox.value; if (hist.idx != null && v === hist[hist.idx]) return false; if (!v.trim()) return e.key === 'ArrowDown' && (hist.idx == null || hist.idx >= hist.length); return true; },
+  paint(r) {
+    const h = r.hint, nxt = r.items.find(i => i.ph); synEl.textContent = '';
+    if (h) { const b = document.createElement('b'); b.textContent = h.usage; const dd = document.createElement('span'); dd.className = 'dd'; dd.textContent = ' — ' + h.desc; synEl.append(b, dd);
+      if (nxt) synEl.append(' · next: ', Object.assign(document.createElement('i'), { textContent: nxt.label })); const ex = document.createElement('span'); ex.className = 'ex'; ex.textContent = '   e.g. ' + h.ex; synEl.append(ex); }
+    else synEl.textContent = nxt ? 'next: ' + nxt.label : 'Click a command or type: Tab completes, Esc closes. New here? Start with step, template, viz or help.';
+  },
+  place(list) { const x = cmdBox.getBoundingClientRect(), t = $('#top').getBoundingClientRect(), s = synEl.getBoundingClientRect(); list.style.left = Math.max(4, x.left - t.left) + 'px'; list.style.top = (s.bottom - t.top + 1) + 'px'; list.style.minWidth = Math.min(x.width, 420) + 'px'; }
+});
+const updateSugg = () => sugg.update(), hideSugg = () => sugg.hide();
+
+/* ---------- Visualizer input: grammar derived from the generators' parser (parse() + ops() + each run()'s K / opts tables) ----------
+   Input rules as parsed: segments split by | or a new line; tokens by blanks or commas; key=value anywhere = option; the first word of a segment is the operation
+   if known, else the segment is data for the default operation; segments starting with h / pos / goals / blocked are data lines (no commas split, no options). */
+const VIZ_RULES = [
+  'Operations are separated by  |  or a new line (Enter in the box). Ctrl+Enter runs.',
+  'Inside an operation, values are separated by spaces or commas:  1 2 3  is the same as  1,2,3.',
+  'key=value words (start=A, m=11, mode=quad, k=3) are options. They can stand anywhere and never count as values.',
+  'The first word of a segment is the operation if it is one of the words below (insert, find …). Otherwise the whole segment is data for the default operation (e.g. the keys to insert first).',
+  'A semicolon is not a separator. It only appears inside lists such as blocked=B;C or coins=20;10 (a comma works there too).',
+  'Segments that start with h, pos, goals or blocked are data lines:  h A=3 B=2,  pos A=0,1,  goals B C.  Their commas stay inside the tokens.'
+];
+function vizVertices() {
+  const out = [], seen = new Set(), t = (fl('#vzIn') || {}).value || '';
+  for (const raw of t.split(/[|\n]+/)) { const tk = raw.split(/\s+/).filter(Boolean); if (tk.length && /^(h|pos|goals|blocked)$/i.test(tk[0])) continue;
+    for (const x of tk.flatMap(s => s.split(','))) { if (x.includes('=')) continue; const m = /^([^<>:\-=]+?)\s*(?:<->|->|--|-|>|<-|<)\s*([^<>:\-=]+?)(?::-?[\d.]+)?$/.exec(x); for (const n of m ? [m[1], m[2]] : /^[^<>:\-=]+$/.test(x) ? [x] : []) if (!seen.has(n)) { seen.add(n); out.push(n); } } }
+  return out;
 }
-function hideSugg() { sugg.open = false; suggEl.hidden = true; chipsEl.hidden = true; }
-function acceptSugg(i) {
-  const it = sugg.items[i]; if (!it || it.ph) return;
-  const v = cmdBox.value, c = cmdBox.selectionStart ?? v.length, head = v.slice(0, c), tail = v.slice(c), p = /\S*$/.exec(head)[0];
-  const nv = head.slice(0, head.length - p.length) + it.ins + ' ' + tail.replace(/^\S*/, '').replace(/^ /, ''); cmdBox.value = nv;
-  const pos = head.length - p.length + it.ins.length + 1; cmdBox.focus(); cmdBox.setSelectionRange(pos, pos); updateSugg();
+const VIZG = (() => {
+  const o = (w, arg, desc, alt, more) => Object.assign({ w, arg, desc, alt: alt || [] }, more || {});
+  const kk = (key, desc, vals) => ({ key, desc, vals: vals || [] });
+  const START = kk('start', 'start vertex (default: first vertex)', vizVertices), GOAL = kk('goal', 'goal vertex', vizVertices), ORDER = kk('order', 'order=input: visit neighbours in typed order (default alphabetical)', ['input', 'alpha']);
+  const YES = ['yes', 'no'];
+  const edges = (opts, ops, note) => ({ first: '<edges…>', firstDesc: 'A-B undirected · A>B directed · A<->B both ways · A-B:4 weight · a lone name = isolated vertex', opts: opts || [], ops: ops || [], sep: true, note });
+  const vals = (d, ops, opts) => ({ first: d || '<values…>', ops: ops || [], opts: opts || [] });
+  const INS = o('insert', '<keys…>', 'insert keys', ['ins', 'add']), CON = o('contains', '<keys…>', 'look keys up', ['find', 'search']), REM = o('remove', '<keys…>', 'remove keys', ['delete', 'del']);
+  return {
+    bst: { first: '<keys to insert…>', ops: [INS, CON, o('min', '', 'smallest key', ['findmin']), o('max', '', 'largest key', ['findmax']), Object.assign({}, REM, { arg: '<keys…> [pred]', words: ['pred'], desc: 'remove keys; add the word pred to use the predecessor' }),
+      o('inorder', '', 'traversal', []), o('preorder', '', 'traversal'), o('postorder', '', 'traversal'), o('levelorder', '', 'traversal'), o('height', '', 'height in edges', ['size'])], opts: [] },
+    treecheck: { first: '<level order; null for a missing child>', words: ['null'], ops: [], opts: [] },
+    avl: { first: '<keys to insert…>', ops: [INS, REM, CON, o('inorder', '', 'traversal'), o('height', '', 'height')], opts: [] },
+    binsearch: { first: '<sorted values…>', ops: [o('find', '<x…> [rec]', 'search for x (rec = recursive version)', ['search', 'contains'], { words: ['rec'] })], opts: [] },
+    graphrep: edges([ORDER]), bfs: edges([START, GOAL, ORDER]), dfs: edges([START, ORDER, kk('all', 'yes: outer loop over every vertex (DFS forest)', YES)]),
+    components: edges(), topo: edges([ORDER]), cycle: edges(), bibfs: edges([START, GOAL, ORDER]),
+    dijkstra: edges([START, GOAL, kk('blocked', 'vertices never entered, e.g. blocked=B;C', vizVertices), kk('k', 'at most K edges (old-exam variant)', ['2', '3']), ORDER]),
+    astar: { first: '<map row, top row first>', firstDesc: '# wall · letter = named open square · . = unnamed open square; one row per |', ops: [], opts: [START, GOAL, kk('h', 'heuristic', ['manhattan', 'euclid', 'zero']), kk('diag', 'diagonal moves', YES)], sep: true },
+    astarg: edges([START, GOAL], [o('h', '<A=3 B=2 …>', 'heuristic values per vertex (missing = 0)', [], { data: true })]),
+    prim: edges([START, kk('maxdeg', 'old-exam variant: tree degree at most k', ['2', '3'])]), kruskal: edges(), floyd: edges(),
+    greedygoals: edges([START], [o('goals', '<X Y Z>', 'the goal vertices to visit', [], { data: true })]),
+    hash: { first: '<keys, or name:hash>', firstDesc: 'integers, or name:hash to give the hash value yourself (Anna:17)', ops: [INS, REM, CON], sep: true, opts: [kk('m', 'table size M', ['7', '10', '11', '13']), kk('mode', 'collision handling', ['chain', 'linear', 'quad', 'double']),
+      kk('rehash', 'rehash when too full (course default on)', ['on', 'off']), kk('r', 'R for double hashing, h2 = R − (k mod R)', ['5', '7']), kk('insert', 'chaining: head = insert at the front of the list', ['head'])] },
+    vector: { first: '<values to push…>', ops: [o('push', '<x…>', 'push_back', ['push_back']), o('pop', '', 'pop_back', ['pop_back']), o('insert', '<i> <x>', 'insert x before index i'), o('erase', '<i>', 'erase index i'), o('at', '<i>', 'read index i')], opts: [kk('cap', 'initial capacity (default 1)', ['1', '4'])] },
+    slist: { first: '<values to push_back…>', ops: [o('push_front', '<x…>', 'add at the front', ['pushfront']), o('push_back', '<x…>', 'add at the back', ['pushback', 'push']), o('insert_after', '<a> <x>', 'insert x after the value a', ['insert']), o('remove', '<x>', 'remove value x', ['erase']), o('find', '<x>', 'find x'), o('pop_front', '', 'remove the first node')], opts: [] },
+    dlist: { first: '<values to push_back…>', ops: [o('push_front', '<x…>', 'add at the front', ['pushfront']), o('push_back', '<x…>', 'add at the back', ['pushback', 'push']), o('pop_front', '', 'remove first'), o('pop_back', '', 'remove last'), o('insert', '<a> <x>', 'insert x after the value a', ['insert_after']), o('remove', '<x>', 'remove value x', ['erase']), o('find', '<x>', 'find x')], opts: [] },
+    stack: { first: '<values to push…>', ops: [o('push', '<x…>', 'push'), o('pop', '', 'pop'), o('top', '', 'look at the top', ['peek'])], opts: [] },
+    queue: { first: '<values to enqueue…>', ops: [o('enqueue', '<x…>', 'add at the back', ['push']), o('dequeue', '', 'remove the front', ['pop']), o('front', '', 'look at the front', ['peek'])], opts: [] },
+    heap: { first: '<values, inserted one by one>', ops: [o('insert', '<x…>', 'insert', ['ins', 'push']), o('deleteMin', '', 'delete the root', ['deletemax', 'extract', 'pop']), o('build', '<x…>', 'buildHeap on these values', ['buildheap', 'heapify'])], opts: [kk('max', 'yes = max-heap', YES)] },
+    heapsort: vals(), topk: vals('<values…>', [], [kk('k', 'how many largest values', ['3', '5'])]),
+    bubble: vals(), cocktail: vals(), insertion: vals(), selection: vals(), merge: vals(), quick: vals(), counting: vals('<integers ≥ 0…>'),
+    fib: { first: '<n, 0–9>', ops: [], opts: [kk('memo', 'yes = memoised version', YES)] }, hanoi: { first: '<number of disks, 1–6>', ops: [], opts: [] }, rsum: vals(),
+    coins: { first: '', ops: [], opts: [kk('target', 'amount, decimals allowed', ['38.50', '11']), kk('coins', 'coin values, comma or ;', ['20,10,5,2,1,0.5', '1,5,6,9'])] },
+    maxseg: vals('<integers, negatives allowed>'),
+    jobs: { first: '<job station station …>', firstDesc: 'one job per segment: its name, then its stations in the order to try', ops: [], opts: [kk('all', 'yes = list every allocation', YES)], sep: true },
+    bigo: { first: '<single|nested|triangle|triple|halving|doubling|nlogn>', words: ['single', 'nested', 'triangle', 'triple', 'halving', 'doubling', 'nlogn'], ops: [], opts: [kk('n', 'N, 1–4096', ['6', '8', '16'])] },
+    match: { first: '', ops: [o('A', '<values…>', 'the values to search in'), o('B', '<values…>', 'the values to look for')], opts: [], sep: true },
+    linsearch: { first: '<values…>', ops: [o('find', '<x…>', 'look for x', ['search'])], opts: [] },
+    kmp: { first: '', ops: [], opts: [kk('text', 'the text', []), kk('pattern', 'the pattern', ['abaa']), kk('p', 'short for pattern', [])] },
+    rabinkarp: { first: '', ops: [], opts: [kk('text', 'digits', []), kk('pattern', 'digits', ['26']), kk('q', 'prime modulus', ['11', '13', '23'])] }
+  };
+})();
+function vizCompute(value, caret) {
+  const id = fl('#vzAlgo').value, g = VIZG[id] || {}, ops = g.ops || [], opts = g.opts || [];
+  const pre = value.slice(0, caret), cut = Math.max(pre.lastIndexOf('|'), pre.lastIndexOf('\n')), seg = pre.slice(cut + 1), firstSeg = cut < 0;
+  const mm = /^([\s\S]*?)([^\s,]*)$/.exec(seg), before = mm[1], partial = mm[2], toks = before.split(/[\s,]+/).filter(Boolean);
+  const wl = o => [o.w ?? o.key, ...(o.alt || [])], same = (o, t) => wl(o).some(w => w.toLowerCase() === t.toLowerCase());
+  const op = toks.length ? ops.find(o => same(o, toks[0])) : null, ctx = { id, g, op, partial, atStart: !toks.length, firstSeg };
+  const rank = (list, label, mkItem) => { const sc = []; list.forEach((x, i) => { let best = -1; wl(x).forEach((w, wi) => { let s = fz(partial, w); if (s >= 0 && wi) s += 0.5; if (s >= 0 && (best < 0 || s < best)) best = s; }); if (best >= 0) sc.push({ x, best, i }); }); sc.sort((a, b) => a.best - b.best || a.i - b.i); return sc.map(s => mkItem(s.x)); };
+  const eq = partial.indexOf('=');
+  if (eq > 0 && !(op && op.data)) {
+    const key = partial.slice(0, eq).toLowerCase(), k = opts.find(x => x.key === key), items = [];
+    if (k) { items.push({ ph: true, label: key + '=<value>', desc: k.desc }); const vs = typeof k.vals === 'function' ? k.vals() : k.vals;
+      for (const v of vs) if (fz(partial.slice(eq + 1), v) >= 0) items.push({ ins: key + '=' + v, label: v, desc: '' }); }
+    return { items, ctx, hintText: k ? key + '=<value> — ' + k.desc : 'unknown option "' + key + '"' };
+  }
+  const A = [], Op = [], K = [], Sp = []; let hintText;
+  if (!toks.length) {
+    if (firstSeg && g.first) A.push({ ph: true, label: g.first, desc: g.firstDesc || 'data for the default operation' });
+    Op.push(...rank(ops, 'ops', x => ({ ins: x.w, label: x.w, desc: (x.arg ? x.arg + ' — ' : '') + x.desc, alt: (x.alt || []).filter(a => partial && a.toLowerCase().startsWith(partial.toLowerCase())) })));
+    if (g.words) Op.push(...rank(g.words.map(w => ({ w })), 'w', x => ({ ins: x.w, label: x.w, desc: 'keyword' })));
+    hintText = firstSeg && g.first ? 'now: ' + g.first : 'new operation: ' + (ops.map(x => x.w).join(' · ') || 'values');
+  } else if (op) {
+    A.push({ ph: true, label: op.arg || '(no arguments)', desc: op.desc });
+    if (op.words) Op.push(...rank(op.words.map(w => ({ w })), 'w', x => ({ ins: x.w, label: x.w, desc: 'keyword' })));
+    hintText = op.w + ' ' + (op.arg || '') + ' — ' + op.desc;
+  } else {
+    if (g.first) A.push({ ph: true, label: g.first, desc: g.firstDesc || '' });
+    if (g.words) Op.push(...rank(g.words.map(w => ({ w })), 'w', x => ({ ins: x.w, label: x.w, desc: 'keyword' })));
+    hintText = g.first ? 'more: ' + g.first : '';
+  }
+  if (!(op && op.data)) K.push(...rank(opts, 'k', x => ({ ins: x.key + '=', noSpace: true, label: x.key + '=', desc: x.desc })));
+  if (partial === '' && toks.length && (ops.length || g.sep)) Sp.push({ ins: '|', label: '|', desc: 'start the next operation (or a new line)' });
+  const items = [...A];
+  const head = (t, arr) => { if (!arr.length) return; if (!partial && (Op.length ? 1 : 0) + (K.length ? 1 : 0) + (Sp.length ? 1 : 0) > 1) items.push({ hdr: true, label: t }); items.push(...arr); };
+  head(toks.length ? 'Words for this operation' : 'Operations (first word of a segment)', Op); head('Options (key=value, anywhere)', K); head('Separator', Sp);
+  return { items: items.slice(0, 60), ctx, hintText };
 }
-function moveSugg(d) {
-  const idx = sugg.items.map((it, i) => it.ph ? -1 : i).filter(i => i >= 0); if (!idx.length) return false;
-  let k = idx.indexOf(sugg.active); k = k < 0 ? (d > 0 ? 0 : idx.length - 1) : (k + d + idx.length) % idx.length; sugg.active = idx[k]; sugg.nav = true; renderSugg();
-  const on = suggEl.querySelector('.si.on'); if (on) on.scrollIntoView({ block: 'nearest' }); return true;
+let vzS = null;
+function vizSuggInit() {
+  if (vzS) return; const inp = fl('#vzIn'), syn = fl('#vzSyn');
+  vzS = makeSuggester({ input: inp, list: fl('#vzSugg'), chips: fl('#vzChips'), tokRe: /[^\s,|]*$/, tailRe: /^[^\s,|]*/, compute: vizCompute, always: true,
+    arrowsOK: e => !/\n/.test(inp.value) || e.altKey,
+    paint(r) { syn.textContent = ''; const b = document.createElement('b'); b.textContent = r.hintText || ''; const d = document.createElement('span'); d.className = 'dd'; d.textContent = '  ·  | or new line = next operation · space or comma = between values · key=value anywhere'; syn.append(b, d); } });
+  fl('#vzEx').onclick = () => { inp.value = VIZ.byId(fl('#vzAlgo').value).example; inp.focus(); vzS.update(); };
+  vizSuggRefresh();
 }
-cmdBox.addEventListener('input', updateSugg);
-cmdBox.addEventListener('click', updateSugg);
-cmdBox.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') updateSugg(); });
-cmdBox.addEventListener('focus', () => setTimeout(updateSugg, 0));
-cmdBox.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== cmdBox) hideSugg(); }, 120));
-window.addEventListener('resize', () => { if (sugg.open) renderSugg(); });
-/* capture-phase keys: only act while the list is open; everything else keeps working as before (history, Enter runs) */
-cmdBox.addEventListener('keydown', e => {
-  if (e.isComposing) return;
-  const open = sugg.open && sugg.items.some(i => !i.ph);
-  if (e.key === 'Tab' && !e.shiftKey && open) { e.preventDefault(); e.stopImmediatePropagation(); acceptSugg(sugg.active >= 0 ? sugg.active : sugg.items.findIndex(i => !i.ph)); }
-  else if (e.key === 'Enter' && open && sugg.nav && sugg.active >= 0) { e.preventDefault(); e.stopImmediatePropagation(); acceptSugg(sugg.active); }
-  else if (e.key === 'Escape' && sugg.open) { e.preventDefault(); e.stopImmediatePropagation(); hideSugg(); sugg.items = []; }
-  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && open && cmdBox.value.trim() && !isNarrow()) { if (moveSugg(e.key === 'ArrowDown' ? 1 : -1)) { e.preventDefault(); e.stopImmediatePropagation(); } }
-}, true);
+function vizSuggRefresh() {
+  if (!vzS) return; const a = VIZ.byId(fl('#vzAlgo').value), g = VIZG[a.id] || {};
+  fl('#vzEx').textContent = a.example; const r = fl('#vzRules'); const dv = r.querySelector('div'); dv.textContent = '';
+  for (const t of VIZ_RULES.concat(g.note ? [g.note] : [], g.first || (g.ops || []).length ? ['Words for this algorithm: ' + ((g.ops || []).map(x => x.w).concat(g.words || []).join(', ') || '(values only)') + (g.opts && g.opts.length ? ' · options: ' + g.opts.map(k => k.key + '=').join(' ') : '')] : [])) { const p = document.createElement('div'); p.textContent = '• ' + t; dv.append(p); }
+  vzS.update();
+}
 
 /* ---------- Templates panel and grouped help (generated from the tables above) ---------- */
 const copyText = t => { try { navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove(); } };
@@ -3142,6 +3290,54 @@ function toggleHelp(show) {
   h.append(det);
 }
 
+/* ---------- custom colours: any #rgb / #rrggbb (or CSS colour name); recent ones are remembered ---------- */
+const COLOUR_NAMES = { black: '#111', red: '#d11', green: '#1a8a2e', blue: '#1a5fd9', grey: '#888', gray: '#888' };
+function parseColour(s) {
+  s = String(s == null ? '' : s).trim().toLowerCase(); if (!s) return null;
+  if (COLOUR_NAMES[s]) return COLOUR_NAMES[s]; if (PRESETS[s]) return PRESETS[s].fill;
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(s); if (m) { let h = m[1]; if (h.length === 3) h = [...h].map(c => c + c).join(''); return '#' + h; }
+  if (/^[a-z]+$/.test(s) && window.CSS && CSS.supports('color', s)) return s; return null;
+}
+const hexOnly = c => /^#[0-9a-f]{6}$/.test(c);
+const RECENT_KEY = 'draw-recent-colours'; let recentColours = [];
+try { const a = JSON.parse(localStorage.getItem(RECENT_KEY)); if (Array.isArray(a)) recentColours = a.filter(hexOnly).slice(0, 8); } catch (e) {}
+function pushRecent(c) { if (!hexOnly(c)) return; recentColours = [c, ...recentColours.filter(x => x !== c)].slice(0, 8); try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentColours)); } catch (e) {} }
+function applyColour(c, target) {
+  if (target === 'fill') applyStyle(it => { if (it.type === 'node') it.fill = c; }, () => { D.fill = c; });
+  else if (target === 'text') applyStyle(it => { it.tc = c; }, () => {});
+  else setColour(c);
+  pushRecent(c); if (typeof refreshRecent === 'function') refreshRecent();
+}
+CMDS.color = function (a) {
+  if (!a.length) throw new Error('color: usage  color #ff8800 [fill|line|text]   (also names: black red green blue grey, or any CSS colour name)');
+  let target = null, c = null;
+  for (const t of a) { const l = t.toLowerCase(); if (['fill', 'line', 'stroke', 'text'].includes(l)) target = l === 'stroke' ? 'line' : l; else { c = parseColour(t); if (!c) throw new Error('color: cannot read "' + t + '" (use #rgb, #rrggbb or a colour name)'); } }
+  if (!c) throw new Error('color: give a colour, e.g.  color #ff8800');
+  if (!target) target = PRESETS[(a.find(t => PRESETS[t.toLowerCase()]) || '').toLowerCase()] ? 'fill' : 'line';
+  applyColour(c, target); return `colour ${c} applied (${target}) to ` + (sel.size ? 'the selection' : 'new items');
+};
+Object.assign(ALIAS, { colour: 'color', farve: 'color', farver: 'color' });
+let refreshRecent = null;
+function buildCustomColour(g) {
+  const mk = (tag, cls, p) => Object.assign(document.createElement(tag), p || {}, cls ? { className: cls } : {});
+  const wrap = mk('span', 'cc'), wheel = mk('input', 'ccwheel', { type: 'color', value: '#ff8800', title: 'Custom colour wheel' }), prev = mk('span', 'ccprev', { title: 'preview' }),
+    hex = mk('input', 'cchex', { type: 'text', placeholder: '#rrggbb', maxLength: 7, spellcheck: false, title: 'Hex colour #rgb or #rrggbb: Enter or leaving the field applies' }),
+    tg = mk('select', 'cctarget', { title: 'What the custom colour paints' }), rec = mk('span', 'ccrecent', { title: 'Recent custom colours' });
+  hex.setAttribute('aria-label', 'custom colour hex'); hex.autocomplete = 'off';
+  for (const [v, t] of [['line', 'line + text'], ['fill', 'fill'], ['text', 'text only']]) tg.append(mk('option', null, { value: v, textContent: t }));
+  let dirty = false;
+  const norm = () => { const t = hex.value.trim(); return /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t) ? parseColour(t.startsWith('#') ? t : '#' + t) : null; };
+  const preview = () => { const c = norm(); hex.classList.toggle('bad', !!hex.value.trim() && !c); prev.style.background = c || ''; prev.classList.toggle('empty', !c); if (c) wheel.value = c; return c; };
+  const apply = () => { const c = preview(); if (!hex.value.trim() || !dirty) return; if (!c) { msg('Custom colour: "' + hex.value + '" is not #rgb or #rrggbb', true); return; } dirty = false; hex.value = c; applyColour(c, tg.value); msg('Colour ' + c + ' applied (' + tg.value + ') to ' + (sel.size ? 'the selection' : 'new items')); };
+  hex.addEventListener('input', () => { dirty = true; preview(); });
+  hex.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); apply(); } else if (e.key === 'Escape') hex.blur(); });
+  hex.addEventListener('blur', apply);
+  wheel.addEventListener('input', () => { hex.value = wheel.value; dirty = true; preview(); });
+  wheel.addEventListener('change', () => { hex.value = wheel.value; dirty = true; apply(); });
+  refreshRecent = () => { rec.textContent = ''; for (const c of recentColours) { const b = mk('button', 'sw', { title: 'Recent colour ' + c + ' (click to apply)' }); b.style.background = c; b.onclick = () => { hex.value = c; dirty = true; preview(); apply(); }; rec.append(b); } };
+  wrap.append(wheel, hex, prev, tg, rec); g.append(wrap); g.classList.add('colours'); refreshRecent(); preview();
+}
+
 /* ---------- init ---------- */
 buildToolbar(); setTool('select');
 { const EX = ['viz bst 8 3 10 1 6 14 | remove 3', 'viz dijkstra', 'avl 10 20 30 40 50', 'step insert 25', 'bst 42 15 68 8 30 20 25', 'step delete 15', 'heap min 5 3 8 4', 'step insert 1', 'array 5 3 8 1 i=0 j=3', 'hash 7 chain 10 22 31 4 17 28', 'step hash 11 quadratic 12 23 34 45 56', 'step sort quick 5 3 8 1 4', 'graph A-B:4 B-C:2 A-C; step dijkstra A', 'graph A-B:4 B-C:2 A-C', 'list 4 7 9', 'grid 5x7', 'rtree fib 5']; let n = 0;
@@ -3151,7 +3347,7 @@ if (!location.hash.slice(1)) {
 }
 render();
 if (location.hash.slice(1)) fromHash(); else focusCmd();
-window.DRAW = { suggest: v => suggestFor(v, v.length), templates: TEMPLATES, grammar: GRAMMAR, steps: () => lastSteps, viz: { open: openFlow, close: closeFlow, run: runViz, go: i => vzGo(i), state: () => vz, draw: vDraw }, S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, hl: () => 0, toPNG, buildSVG };
+window.DRAW = { vizg: VIZG, suggest: v => suggestFor(v, v.length), templates: TEMPLATES, grammar: GRAMMAR, steps: () => lastSteps, viz: { open: openFlow, close: closeFlow, run: runViz, go: i => vzGo(i), state: () => vz, draw: vDraw }, S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, hl: () => 0, toPNG, buildSVG };
 })();
 </script>
 </body>

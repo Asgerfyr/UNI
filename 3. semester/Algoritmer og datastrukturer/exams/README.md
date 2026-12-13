@@ -23,6 +23,10 @@ Editor help while typing (all generated from one grammar table in `draw/index.ht
 - `?` opens help grouped as "I want to draw / step through / edit", each with a copyable example and a "use" button.
 - Shortcuts: `sort quick 5 3 8`, `search binary ... find 7`, `heapsort ...`, `dijkstra A`, `bfs A`, `dfs A` = `step ...`. The `viz` panel (text flow, play controls, complexity) is unchanged.
 
+- Click or focus the empty command box and every command is listed, grouped by task, with `step`, `template`, `viz` and `help` starred at the top. On an empty box ArrowUp still browses history (ArrowDown moves into the list); once you type, arrows choose suggestions.
+- The Visualizer (`viz`) input has the same suggestions, driven by the chosen algorithm (operation words, `key=value` options and their values, vertex names for `start=`/`goal=`), a live syntax line, a clickable example and an "Input rules" box. Separators as the parser reads them: `|` or a new line between operations, spaces or commas between values, `key=value` anywhere, `;` only inside lists like `blocked=B;C`.
+- Any colour: the last item in the colour row is a wheel + hex field (`#rgb` / `#rrggbb`, Enter or leaving the field applies; target: line + text, fill, or text only) and the last custom colours are kept as swatches (localStorage, optional). Command: `color #ff8800 [fill|line|text]` (also `colour`, `farve`, colour names). Hex colours are stored as plain strings, so PNG, SVG and JSON keep them.
+
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 
