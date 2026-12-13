@@ -13,7 +13,7 @@ Step-by-step pictures in the editor (prefix `step`, one picture per step, captio
     python tools/draw.py "step sort quick 5 3 8 1 4"                  # bubble | insertion | selection | merge | quick
     python tools/draw.py "step search binary 1 3 5 7 9 11 find 7"     # lo / mid / hi
     python tools/draw.py "step heapify 9 4 7 1 8 2"                   # also: step heapsort 5 3 8 1 4
-    python tools/draw.py "graph A-B:4 B-C:2 A-C:7; step dijkstra A"   # also: step bfs A, step dfs A
+    python tools/draw.py "graph A-B:4 B-C:2 A-C:7 | step dijkstra A"   # also: step bfs A, step dfs A
     (existing: avl/bst/heap first, then step insert 25, step delete 15, step extract)
 
 Editor help while typing (all generated from one grammar table in `draw/index.html`):
@@ -29,6 +29,8 @@ Editor help while typing (all generated from one grammar table in `draw/index.ht
 
 - Text: the **Text** tool (key T) + click on the canvas opens an inline editor (Enter confirms, Esc cancels); or the command `text Hello world 200 100` (x y optional). Double-click (double-tap, or press and hold) any text, including captions of `step` pictures, node labels and edge weights, to edit it. Edits to step pictures live in the drawing (autosave, JSON, SVG, PNG); re-running the `step` command redraws and drops them (Ctrl+Z restores).
 - Help (`?`): tabs (Commands, Templates, Colours, How to edit text, Full reference), search, and a drag handle on its left edge to resize (width remembered; full width on phones). The interface is always light, whatever the OS theme.
+
+- Separators in the editor's command box: `;` starts a NEW, independent command (`avl 5 3 8; graph A-B B-C`); `|` chains follow-ups on the structure just built (`avl 5 3 8 | insert 7 | delete 3 | step insert 9`, `hash 11 quadratic 12 23 | insert 34 | find 34`, `heap min 5 3 8 | extract`). Follow-ups: insert, delete, extract, find, step insert/delete/extract/dijkstra/bfs/dfs, dijkstra/bfs/dfs, plus color, text, layout, fit, bf. A follow-up with nothing drawn gives "insert needs a structure first: write e.g. avl 5 3 | insert 7"; a standalone command after `|` runs but suggests `;`; the old `bst 5 3; insert 4` still works and shows a tip. Suggestions follow the rule (after `|` only follow-ups valid for the current structure, after `;` every command). Each command is flagged standalone / followup / both in the grammar table, which also drives the help badges. In the `viz` box and `viz ...` commands `|` still separates operations.
 
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.

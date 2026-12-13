@@ -71,6 +71,8 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
 #help{display:flex;flex-direction:column;padding:8px 12px;overflow:hidden}
 #help .ptop{gap:8px;margin-bottom:6px}#help .hq{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--bd);border-radius:5px;background:#fff;color:var(--tx)}
 .htabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.htab{border-radius:14px;padding:3px 12px}.htab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sepbox{background:#eef5ff;border:1px solid #b9d3f5;border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:13px;color:#16181d}.sepbox div{margin:3px 0}.sepbox code{background:#fff;border-radius:3px;padding:1px 5px;font:12.5px ui-monospace,Consolas,monospace;color:#0a3a80}.sepbox .sm{font-size:12px;color:#333}
+.badge{font:11px system-ui,sans-serif;border-radius:9px;padding:1px 7px;border:1px solid;white-space:nowrap}.badge.followup{background:#fff4e0;border-color:#c98a1a;color:#6b4300}.badge.standalone{background:#e8f5e8;border-color:#3b8a3b;color:#1d5a1d}.badge.both{background:#eef0f4;border-color:#7b8494;color:#333}
 .hbody{flex:1;min-height:0;overflow:auto}.hr-h{margin:12px 0 4px;font-size:14px}.hd2{font-size:13px;color:#333;margin:2px 0 4px;line-height:1.4}
 #helpRsz{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:9;touch-action:none;background:transparent}#helpRsz:hover,#helpRsz:active{background:#1a6dd933}
 #helpRsz::after{content:"";position:absolute;left:3px;top:50%;height:44px;width:3px;margin-top:-22px;border-radius:2px;background:#9aa3b2}
@@ -2557,9 +2559,33 @@ function exec(raw) {
   if (!f) throw new Error('Unknown command "' + tk[0] + '" - type help');
   return f(tk.slice(1), ap);
 }
+/* ';' / newline = new independent command.  '|' = follow-up on the structure built so far (not inside  viz ... , where | separates operations). */
+function parseLine(line) {
+  const out = [];
+  for (const c of String(line).split(/[;\n]+/)) {
+    if (!c.trim()) continue; const f = (c.trim().replace(/^\+/, '').trim().split(/[\s,]+/)[0] || '').toLowerCase(), verb = ALIAS[f] || f;
+    (verb === 'viz' ? [c] : c.split('|')).forEach((pc, i) => { if (pc.trim()) out.push({ text: pc.trim(), sep: i ? '|' : ';' }); });
+  }
+  return out;
+}
+function segInfo(text) {
+  const tk = text.trim().replace(/^\+/, '').trim().split(/[\s,]+/).filter(Boolean), l = (tk[0] || '').toLowerCase(), verb = ALIAS[l] || l, node = GRAMMAR.find(n => n.w === verb); let mode = node ? node.mode : null;
+  if (verb === 'step' && tk[1] && node) { const sl = (STEPSUB[tk[1].toLowerCase()] || tk[1]).toLowerCase(), s = optsOf(node.seq[0]).find(o => allWords(o).includes(sl)); if (s) mode = s.mode; }
+  return { verb, mode, node };
+}
+const hasStructure = () => !!S.model || S.items.some(i => i.type !== 'text' && i.type !== 'pen');
 function run(line) {
-  try { let r = ''; for (const c of line.split(/[;\n]+/)) { const x = exec(c); if (x) r = x; } msg(r || 'ok'); return true; }
-  catch (err) { msg(err.message, true); render(); return false; }
+  try {
+    let r = '', tip = '', idx = 0;
+    for (const { text, sep } of parseLine(line)) {
+      const info = segInfo(text);
+      if (info.mode === 'followup' && !hasStructure()) throw new Error(`${info.verb} needs a structure first: write e.g.  avl 5 3 | insert 7`);
+      if (sep === '|' && info.mode === 'standalone' && !tip) tip = `"${info.verb}" starts a NEW drawing: separate it with ;  (e.g. avl 5 3; graph A-B B-C). | is only for follow-ups like insert / delete / step insert.`;
+      if (sep === ';' && idx > 0 && info.mode === 'followup' && !tip) tip = 'tip: use | for follow-ups, e.g.  avl 5 3 | insert 7  (; starts a new, independent command).';
+      const x = exec(text); if (x) r = x; idx++;
+    }
+    msg((r || 'ok') + (tip ? '   ⚠ ' + tip : '')); return true;
+  } catch (err) { msg(err.message, true); render(); return false; }
 }
 
 /* ---------- export / files ---------- */
@@ -2633,7 +2659,7 @@ const HELP = {
     ['heap min|max 5 3 8 1', 'successive insertion (tree + array)'], ['heapify [min|max] 5 3 8 1', 'build-heap (Floyd)'],
     ['hash 7 chain [head] 10 22 31', 'm=7, k mod m, chaining (append; head = insert first)'], ['hash 7 linear|quad|double 10 22', 'open addressing'],
     ['graph A-B:4 B-C:2 A-C', 'undirected, optional weights, isolated: D'], ['digraph A>B:3 B>C B>A', 'directed (A-B also directed)'], ['grid 5x7', 'click cells: wall / start / goal'],
-    ['rtree fib 5 / rtree merge 8', 'recursion tree / merge-sort splits (or merge 5 3 8 1)'], ['+cmd', 'prefix + appends below the current drawing'], ['a; b', 'several commands'],
+    ['rtree fib 5 / rtree merge 8', 'recursion tree / merge-sort splits (or merge 5 3 8 1)'], ['+cmd', 'prefix + appends below the current drawing'], ['a; b', 'several INDEPENDENT commands, each starts a new drawing: avl 5 3 8; graph A-B B-C'], ['a | b | c', 'follow-ups: b and c act on the structure a just built: avl 5 3 8 | insert 7 | step delete 3'],
     ['clear, help, bf, layout, fit', 'misc. Danish aliases: tabel, liste, stak, kø, træ, søgetræ, indsæt, slet, hob, graf, gitter, ryd, hjælp'] ],
   'Insert / delete / index': [
     ['avl 10 20 30', 'BUILDS a new tree by inserting 10, 20, 30 in that order (rotations included). bst / heap work the same way.'],
@@ -2945,9 +2971,9 @@ const GRAMMAR = (() => {
     N('heapify', 'step', 'bottom-up build-heap (Floyd), one picture per sift-down swap', 'step heapify [min|max] <numbers…>', 'step heapify 9 4 7 1 8 2', { rest: nums('<numbers…>', MODES) }),
     N('heapsort', 'step', 'build a max-heap, then move the root to the end and sift down', 'step heapsort <numbers…> [min]', 'step heapsort 5 3 8 1 4', { rest: nums('<numbers…>', [O('min', 'sort descending with a min-heap')]) }),
     N('build heap', 'step', 'same as step heapify', 'step build heap <numbers…>', 'step build heap 9 4 7 1 8 2', { alt: ['build-heap', 'buildheap'], rest: nums('<numbers…>') }),
-    N('dijkstra', 'step', 'shortest paths on the drawn graph: distances, settled vertices, tree edges', 'step dijkstra <start vertex>', 'graph A-B:4 B-C:2 A-C:7; step dijkstra A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
-    N('bfs', 'step', 'breadth-first search on the drawn graph: queue, visit order', 'step bfs <start vertex>', 'graph A-B B-C A-D; step bfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
-    N('dfs', 'step', 'depth-first search on the drawn graph: stack, visit order', 'step dfs <start vertex>', 'graph A-B B-C A-D; step dfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] })
+    N('dijkstra', 'step', 'shortest paths on the drawn graph: distances, settled vertices, tree edges', 'step dijkstra <start vertex>', 'graph A-B:4 B-C:2 A-C:7 | step dijkstra A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
+    N('bfs', 'step', 'breadth-first search on the drawn graph: queue, visit order', 'step bfs <start vertex>', 'graph A-B B-C A-D | step bfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
+    N('dfs', 'step', 'depth-first search on the drawn graph: stack, visit order', 'step dfs <start vertex>', 'graph A-B B-C A-D | step dfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] })
   ];
   for (const n of stepSubs) n.group = 'step';
   const G = [
@@ -2974,11 +3000,13 @@ const GRAMMAR = (() => {
     N('sort', 'step', 'shortcut for  step sort …', 'sort <bubble|insertion|selection|merge|quick> <numbers…>', 'sort quick 5 3 8 1 4', { seq: [{ opts: SORTS }], rest: nums('<numbers…>') }),
     N('search', 'step', 'shortcut for  step search …', 'search binary <sorted numbers…> find <x>', 'search binary 1 3 5 7 9 11 find 7', { seq: [{ opts: [O('binary', 'binary search')] }], rest: nums('<sorted numbers…> find <x>', [O('find', 'the key to look for')]) }),
     N('heapsort', 'step', 'shortcut for  step heapsort …', 'heapsort <numbers…>', 'heapsort 5 3 8 1 4', { rest: nums('<numbers…>') }),
-    N('dijkstra', 'step', 'shortcut for  step dijkstra …', 'dijkstra <start vertex>', 'graph A-B:4 B-C:2 A-C:7; dijkstra A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
-    N('bfs', 'step', 'shortcut for  step bfs …', 'bfs <start vertex>', 'graph A-B B-C A-D; bfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
-    N('dfs', 'step', 'shortcut for  step dfs …', 'dfs <start vertex>', 'graph A-B B-C A-D; dfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
+    N('dijkstra', 'step', 'shortcut for  step dijkstra …', 'dijkstra <start vertex>', 'graph A-B:4 B-C:2 A-C:7 | dijkstra A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
+    N('bfs', 'step', 'shortcut for  step bfs …', 'bfs <start vertex>', 'graph A-B B-C A-D | bfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
+    N('dfs', 'step', 'shortcut for  step dfs …', 'dfs <start vertex>', 'graph A-B B-C A-D | dfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
     N('template', 'tpl', 'put a ready-made, editable command into this box (not executed)', 'template <graph [weighted] [directed|undirected] | bst | avl | heap | hash | step hash | …>', 'template graph directed', { alt: [], seq: [{ opts: () => tplTree() }] }),
     N('text', 'draw', 'add a text label (or use the Text tool and click); double-click any text to edit it', 'text <words…> [x y]', 'text Hello world 200 100', { rest: nums('<words…> [x y]') }),
+    N('extract', 'edit', 'heap: remove the root (extract-min / extract-max) and redraw', 'extract [count]', 'heap min 5 3 8 1 | extract', { rest: nums('[count]') }),
+    N('find', 'edit', 'highlight the node(s) / box(es) holding these values in the current drawing', 'find <values…>', 'bst 5 3 8 | find 3', { alt: ['contains'], rest: nums('<values…>') }),
     N('clear', 'edit', 'clear the canvas', 'clear', 'clear'),
     N('layout', 'edit', 're-lay out the current tree / graph', 'layout', 'layout'),
     N('fit', 'edit', 'zoom to fit the drawing', 'fit', 'fit'),
@@ -2986,7 +3014,16 @@ const GRAMMAR = (() => {
     N('help', 'edit', 'open the help panel (or press ?)', 'help', 'help')
   ];
   for (const w of ['step', 'template', 'viz', 'help']) G.find(n => n.w === w).star = true;
-  G.splice(G.findIndex(n => n.w === 'clear'), 0, N('color', 'edit', 'colour the selection (or new items) with ANY colour: #rgb, #rrggbb or a name', 'color <#rrggbb | name> [fill|line|text]', 'color #ff8800', { seq: [{ ph: '<#rrggbb or name>', opts: [O('#ff8800', 'orange', { ins: '#ff8800' }), O('red', 'red'), O('green', 'green'), O('blue', 'blue'), O('black', 'black'), O('grey', 'grey')] }, { opts: [O('line', 'outline + text (default)'), O('fill', 'node fill'), O('text', 'text only')] }] }));
+  /* ONE source of truth for the separators: ';' = new independent command (standalone), '|' = follow-up on the structure built so far (followup).  kinds = structures a follow-up applies to. */
+  const setM = (arr, w, mode, kinds) => { const n = arr.find(x => x.w === w); if (!n) throw new Error('grammar: ' + w); n.mode = mode; if (kinds) n.kinds = kinds; };
+  for (const w of ['array', 'list', 'dlist', 'stack', 'queue', 'tree', 'bst', 'avl', 'heap', 'heapify', 'hash', 'graph', 'digraph', 'grid', 'rtree', 'sort', 'search', 'heapsort', 'template', 'viz', 'help', 'clear']) setM(G, w, 'standalone');
+  for (const w of ['insert', 'delete', 'find']) setM(G, w, 'followup'); setM(G, 'extract', 'followup', ['heap', 'heapify']);
+  for (const w of ['dijkstra', 'bfs', 'dfs']) setM(G, w, 'followup', ['graph', 'digraph']);
+  for (const w of ['step', 'text', 'layout', 'fit', 'bf']) setM(G, w, 'both');
+  for (const w of ['hash', 'sort', 'search', 'heapify', 'heapsort', 'build heap']) setM(stepSubs, w, 'standalone');
+  setM(stepSubs, 'insert', 'followup', ['bst', 'avl', 'heap', 'heapify']); setM(stepSubs, 'delete', 'followup', ['bst', 'avl']); setM(stepSubs, 'extract', 'followup', ['heap', 'heapify']);
+  for (const w of ['dijkstra', 'bfs', 'dfs']) setM(stepSubs, w, 'followup', ['graph', 'digraph']);
+  G.splice(G.findIndex(n => n.w === 'clear'), 0, N('color', 'edit', 'colour the selection (or new items) with ANY colour: #rgb, #rrggbb or a name', 'color <#rrggbb | name> [fill|line|text]', 'color #ff8800', { mode: 'both', seq: [{ ph: '<#rrggbb or name>', opts: [O('#ff8800', 'orange', { ins: '#ff8800' }), O('red', 'red'), O('green', 'green'), O('blue', 'blue'), O('black', 'black'), O('grey', 'grey')] }, { opts: [O('line', 'outline + text (default)'), O('fill', 'node fill'), O('text', 'text only')] }] }));
   const seen = new Set();   // Danish / short aliases come straight from the editor's ALIAS and STEPSUB tables
   for (const n of G) { n.alt = (n.alt || []).concat(Object.keys(ALIAS).filter(k => ALIAS[k] === n.w && k !== '?')); }
   for (const n of stepSubs) { n.alt = (n.alt || []).concat(Object.keys(STEPSUB).filter(k => STEPSUB[k] === n.w)); }
@@ -3003,9 +3040,9 @@ const TEMPLATES = [
   { id: 'graph weighted', words: ['graph', 'weighted'], cat: 'Graphs', title: 'Weighted undirected graph', cmd: 'graph A-B:4 B-C:2 A-C:7 C-D:3 B-D:5' },
   { id: 'graph weighted directed', words: ['graph', 'weighted', 'directed'], cat: 'Graphs', title: 'Weighted directed graph', cmd: 'digraph A>B:4 B>C:2 A>C:7 C>D:3 B>D:5' },
   { id: 'graph weighted undirected', words: ['graph', 'weighted', 'undirected'], cat: 'Graphs', title: 'Weighted undirected graph', cmd: 'graph A-B:4 B-C:2 A-C:7 C-D:3 B-D:5' },
-  { id: 'dijkstra', words: ['dijkstra'], cat: 'Graphs', title: 'Dijkstra on a weighted graph', cmd: 'graph A-B:4 B-C:2 A-C:7 C-D:3 B-D:5; step dijkstra A' },
-  { id: 'bfs', words: ['bfs'], cat: 'Graphs', title: 'Breadth-first search', cmd: 'graph A-B A-C B-D C-D D-E; step bfs A' },
-  { id: 'dfs', words: ['dfs'], cat: 'Graphs', title: 'Depth-first search', cmd: 'graph A-B A-C B-D C-D D-E; step dfs A' },
+  { id: 'dijkstra', words: ['dijkstra'], cat: 'Graphs', title: 'Dijkstra on a weighted graph', cmd: 'graph A-B:4 B-C:2 A-C:7 C-D:3 B-D:5 | step dijkstra A' },
+  { id: 'bfs', words: ['bfs'], cat: 'Graphs', title: 'Breadth-first search', cmd: 'graph A-B A-C B-D C-D D-E | step bfs A' },
+  { id: 'dfs', words: ['dfs'], cat: 'Graphs', title: 'Depth-first search', cmd: 'graph A-B A-C B-D C-D D-E | step dfs A' },
   { id: 'bst', words: ['bst'], cat: 'Trees', title: 'Binary search tree', cmd: 'bst 42 15 68 8 30 20 25' },
   { id: 'avl', words: ['avl'], cat: 'Trees', title: 'AVL tree', cmd: 'avl 10 20 30 40 50 25' },
   { id: 'tree', words: ['tree'], cat: 'Trees', title: 'Plain binary tree (level order, null = gap)', cmd: 'tree 8 3 10 1 6 null 14' },
@@ -3019,10 +3056,10 @@ const TEMPLATES = [
   { id: 'step search', words: ['step', 'search'], cat: 'Step by step', title: 'Binary search', cmd: 'step search binary 1 3 5 7 9 11 find 7' },
   { id: 'step heapsort', words: ['step', 'heapsort'], cat: 'Step by step', title: 'Heapsort', cmd: 'step heapsort 5 3 8 1 4' },
   { id: 'step heapify', words: ['step', 'heapify'], cat: 'Step by step', title: 'Build-heap', cmd: 'step heapify 9 4 7 1 8 2' },
-  { id: 'exam avl', words: ['exam', 'avl'], cat: 'Exam style', title: 'AVL: insert sequence, then insert with rotation', cmd: 'avl 50 20 70 10 30 25; step insert 5 8' },
+  { id: 'exam avl', words: ['exam', 'avl'], cat: 'Exam style', title: 'AVL: insert sequence, then insert with rotation', cmd: 'avl 50 20 70 10 30 25 | step insert 5 8' },
   { id: 'exam hash', words: ['exam', 'hash'], cat: 'Exam style', title: 'Hash with collisions (double hashing, R=7)', cmd: 'step hash 11 double 12 23 34 45 56 R=7' },
-  { id: 'exam bst delete', words: ['exam', 'delete'], cat: 'Exam style', title: 'BST: delete a node with two children', cmd: 'bst 50 30 70 20 40 60 80; step delete 50' },
-  { id: 'exam heap', words: ['exam', 'heap'], cat: 'Exam style', title: 'Heap: insert then extract-min', cmd: 'heap min 7 3 9 5 1; step insert 2; step extract' },
+  { id: 'exam bst delete', words: ['exam', 'delete'], cat: 'Exam style', title: 'BST: delete a node with two children', cmd: 'bst 50 30 70 20 40 60 80 | step delete 50' },
+  { id: 'exam heap', words: ['exam', 'heap'], cat: 'Exam style', title: 'Heap: insert then extract-min', cmd: 'heap min 7 3 9 5 1 | step insert 2 | step extract' },
   { id: 'exam hash full', words: ['exam', 'hash', 'full'], cat: 'Exam style', title: 'Hash table that fills up (failure detected)', cmd: 'step hash 4 linear 1 5 9 13 17' }
 ];
 const TPLW = { bidirectional: 'undirected', twoway: 'undirected', urettet: 'undirected', rettet: 'directed', vaegtet: 'weighted', 'vægtet': 'weighted', graf: 'graph', trae: 'tree', 'træ': 'tree', hob: 'heap', tabel: 'array', liste: 'list', eksamen: 'exam' };
@@ -3059,23 +3096,32 @@ Object.assign(ALIAS, { skabelon: 'template', tpl: 'template', skabeloner: 'templ
 GRAMMAR.find(n => n.w === 'template').alt.push('skabelon', 'tpl', 'templates');
 const _unused = 0;
 for (const k of ['sort', 'search', 'heapsort', 'dijkstra', 'bfs', 'dfs']) CMDS[k] = a => CMDS.step([k, ...a]);
-Object.assign(ALIAS, { sorter: 'sort', sorter_: 'sort', 'søg': 'search', soeg: 'search' });
+Object.assign(ALIAS, { sorter: 'sort', sorter_: 'sort' });
 
 /* ---------- suggestion engine ---------- */
 const optsOf = spec => !spec || !spec.opts ? [] : typeof spec.opts === 'function' ? spec.opts() : spec.opts;
 const allWords = o => [o.w, ...(o.alt || [])];
 const fz = (q, w) => { q = q.toLowerCase(); w = w.toLowerCase(); if (!q) return 0; if (w.startsWith(q)) return (w.length - q.length) / 100; if (w.includes(q)) return 1; if (q.length >= 3) { let i = 0; for (const c of w) if (c === q[i]) i++; if (i === q.length) return 2; } return -1; };
 function suggestFor(value, caret) {
-  let pre = value.slice(0, caret); pre = pre.slice(Math.max(pre.lastIndexOf(';'), pre.lastIndexOf('\n')) + 1).replace(/^\s*\+/, '');
+  const pre0 = value.slice(0, caret), semi = Math.max(pre0.lastIndexOf(';'), pre0.lastIndexOf('\n')), cmdPart = pre0.slice(semi + 1);
+  const f0 = (cmdPart.trim().replace(/^\+/, '').trim().split(/[\s,]+/)[0] || '').toLowerCase(), isViz = (ALIAS[f0] || f0) === 'viz', pipe = isViz ? -1 : cmdPart.lastIndexOf('|'), follow = pipe >= 0;
+  let kind = stateKind(); for (const sgm of parseLine(pre0.slice(0, semi + 1 + (follow ? pipe : 0)))) { const inf = segInfo(sgm.text); if (inf.mode === 'standalone' && inf.node && inf.node.group === 'draw') kind = inf.verb; }
+  const keepF = n => n.mode !== 'standalone' && (!n.kinds || !kind || n.kinds.includes(kind));
+  let pre = (follow ? cmdPart.slice(pipe + 1) : cmdPart).replace(/^\s*\+/, '');
   const mm = /^([\s\S]*?)(\S*)$/.exec(pre), before = mm[1], partial = mm[2], toks = before.split(/[\s,]+/).filter(Boolean);
-  let st = { seq: [{ opts: GRAMMAR }], rest: null, node: null };
+  const rootOpts = follow ? GRAMMAR.filter(keepF) : GRAMMAR;
+  let st = { seq: [{ opts: rootOpts }], rest: null, node: null };
   for (let i = 0; i < toks.length; i++) {
     const spec = st.seq.length ? st.seq.shift() : st.rest; if (!spec) continue;
     const opts = optsOf(spec); let t = toks[i].toLowerCase(), o = opts.find(x => allWords(x).includes(t));
     if (!o && toks[i + 1] && (t + ' ' + toks[i + 1].toLowerCase()) in { 'build heap': 1, 'linked list': 1 }) { o = opts.find(x => x.w === t + ' ' + toks[i + 1].toLowerCase()); if (o) i++; }
-    if (o && (o.seq || o.rest)) st = { seq: (o.seq || []).slice(), rest: o.rest || null, node: o.usage ? o : st.node };
+    if (o && (o.seq || o.rest)) st = { seq: (follow && o.w === 'step' ? [{ opts: optsOf(o.seq[0]).filter(keepF) }] : (o.seq || [])).slice(), rest: o.rest || null, node: o.usage ? o : st.node };
   }
   const spec = st.seq[0] || st.rest, items = [];
+  if (follow && !toks.length && !partial && !st.node) {
+    const row = n => ({ w: n.w, ins: n.w, label: n.w, desc: n.desc, star: n.w === 'step', alt: [] }), ns = rootOpts;
+    return { items: [{ hdr: true, label: '| = follow-up on ' + (kind ? 'the ' + kind : 'the structure you just built') + '  (use ; for a new command)' }, ...['step', ...ns.filter(n => n.w !== 'step').map(n => n.w)].filter(w => ns.some(n => n.w === w)).map(w => row(ns.find(n => n.w === w)))], partial, hint: null, spec, caret, follow, kind };
+  }
   if (!toks.length && !partial && !st.node && spec && spec.opts === GRAMMAR) {   // empty box: list EVERYTHING, beginner commands first, then by task
     const out = [{ hdr: true, label: 'Start here: step-by-step pictures, templates, visualizer, help' }], row = (n, star) => ({ w: n.w, ins: n.w, label: n.w, desc: n.desc, star, alt: n.alt && n.alt[0] && !/^[a-z]{1,2}$/.test(n.alt[0]) ? [n.alt[0]] : [] });
     ['step', 'template', 'viz', 'help'].map(w => GRAMMAR.find(n => n.w === w)).forEach(n => out.push(row(n, true)));
@@ -3088,7 +3134,7 @@ function suggestFor(value, caret) {
   sc.sort((a, b) => a.best - b.best || a.idx - b.idx);
   for (const { o } of sc.slice(0, 40)) items.push({ w: o.w, ins: o.ins || o.w, label: o.w, desc: o.desc || '', alt: (o.alt || []).filter(x => partial && x.toLowerCase().startsWith(partial.toLowerCase())) });
   let hint = st.node; if (!hint && partial) hint = (sc[0] && sc[0].o.usage) ? sc[0].o : null; if (!hint && !toks.length && sc[0] && sc[0].o.usage) hint = sc[0].o;
-  return { items, partial, hint, spec, caret };
+  return { items, partial, hint, spec, caret, follow, kind };
 }
 const isNarrow = () => window.matchMedia('(max-width:700px)').matches;
 const isSel = it => it && !it.ph && !it.hdr;
@@ -3155,9 +3201,9 @@ const sugg = makeSuggester({
   arrowsOK: e => { const v = cmdBox.value; if (hist.idx != null && v === hist[hist.idx]) return false; if (!v.trim()) return e.key === 'ArrowDown' && (hist.idx == null || hist.idx >= hist.length); return true; },
   paint(r) {
     const h = r.hint, nxt = r.items.find(i => i.ph); synEl.textContent = '';
-    if (h) { const b = document.createElement('b'); b.textContent = h.usage; const dd = document.createElement('span'); dd.className = 'dd'; dd.textContent = ' — ' + h.desc; synEl.append(b, dd);
+    if (h) { const b = document.createElement('b'); b.textContent = h.usage; const dd = document.createElement('span'); dd.className = 'dd'; dd.textContent = ' — ' + (h.mode === 'followup' ? '[follow-up: after |] ' : h.mode === 'standalone' ? '[new command: start of line or after ;] ' : '') + h.desc; synEl.append(b, dd);
       if (nxt) synEl.append(' · next: ', Object.assign(document.createElement('i'), { textContent: nxt.label })); const ex = document.createElement('span'); ex.className = 'ex'; ex.textContent = '   e.g. ' + h.ex; synEl.append(ex); }
-    else synEl.textContent = nxt ? 'next: ' + nxt.label : 'Click a command or type: Tab completes, Esc closes. New here? Start with step, template, viz or help.';
+    else synEl.textContent = r.follow ? 'After |: follow-ups on ' + (r.kind || 'the current structure') + '. Use ; for a new, independent command.' : nxt ? 'next: ' + nxt.label : 'Click a command or type: Tab completes, Esc closes. New here? Start with step, template, viz or help.';
   },
   place(list) { const x = cmdBox.getBoundingClientRect(), t = $('#top').getBoundingClientRect(), s = synEl.getBoundingClientRect(); list.style.left = Math.max(4, x.left - t.left) + 'px'; list.style.top = (s.bottom - t.top + 1) + 'px'; list.style.minWidth = Math.min(x.width, 420) + 'px'; }
 });
@@ -3325,11 +3371,13 @@ function toggleHelp(show, tab) {
   const rowsOf = (sec) => sec;
   const sec = k => { const s = mk('div', 'hsec'); s.dataset.k = k; secs[k] = s; body.append(s); return s; };
   // commands
-  let s = sec('commands'); s.append(mk('div', 'note', 'Type in the command box: suggestions appear while you type (Tab accepts, arrows choose, Esc closes). "use" puts an example into the box, "copy" copies it.'));
+  let s = sec('commands');
+  const rule = mk('div', 'sepbox'); rule.innerHTML = '<b>Two separators</b><div><code>;</code> starts a <b>new, independent</b> command: <code>avl 5 3 8; graph A-B B-C</code></div><div><code>|</code> is a <b>follow-up</b> on the structure just built: <code>avl 5 3 8 | insert 7 | delete 3 | step insert 9</code></div><div><code>hash 11 quadratic 12 23 | insert 34 | find 34</code></div><div class="sm">Commands marked <i>follow-up</i> need a structure first. Old style <code>bst 5 3; insert 4</code> still works (a tip is shown).</div>'; s.append(rule);
+  s.append(mk('div', 'note', 'Type in the command box: suggestions appear while you type (Tab accepts, arrows choose, Esc closes). "use" puts an example into the box, "copy" copies it.'));
   const rows = []; const walk = ns => { for (const n of ns) { if (n.ex && n.group) rows.push(n); if (n.seq && n.w === 'step') for (const sp of n.seq) walk(optsOf(sp).filter(o => o.ex)); } }; walk(GRAMMAR);
   for (const g of ['draw', 'step', 'edit', 'tpl']) { s.append(mk('h3', 'hr-h', GRP_TITLE[g]));
     for (const n of rows.filter((n, i) => rows.indexOf(n) === i && n.group === g)) { const r = mk('div', 'hrow hr'); const e = mk('code', null, n.ex); e.onclick = () => { if (isNarrow()) toggleHelp(false); fillCmd(n.ex); };
-      r.append(mk('div', 'hu', n.usage), mk('div', 'hd', n.desc), e, useBtn(n.ex, () => toggleHelp(false))); s.append(r); } }
+      const bd = mk('span', 'badge ' + (n.mode || 'standalone'), n.mode === 'followup' ? 'follow-up  |' : n.mode === 'both' ? 'standalone or follow-up' : 'new command  ;'); const hu = mk('div', 'hu', n.usage); hu.append(' ', bd); r.append(hu, mk('div', 'hd', n.desc), e, useBtn(n.ex, () => toggleHelp(false))); s.append(r); } }
   // templates
   s = sec('templates'); s.append(mk('div', 'note', 'Click "use" (or the command): it is written into the command box, NOT run. Edit it, then press Enter. Also: type  template graph directed  etc.'));
   for (const c of [...new Set(TEMPLATES.map(t => t.cat))]) { s.append(mk('h3', 'hr-h', c));
@@ -3402,16 +3450,40 @@ function buildCustomColour(g) {
   wrap.append(wheel, hex, prev, tg, rec); g.append(wrap); g.classList.add('colours'); refreshRecent(); preview();
 }
 
+/* ---------- structures without a tree model (hash, lists, array, graph …): remember the command so follow-ups (| insert 34 | delete 12) can redraw it ---------- */
+const ARGS_VERBS = ['array', 'list', 'dlist', 'stack', 'queue', 'tree', 'hash', 'graph', 'digraph'];
+for (const v of ARGS_VERBS) { const orig = CMDS[v]; CMDS[v] = function (a, ap) { const r = orig.call(CMDS, a, ap); if (!ap) S.model = { kind: 'args', verb: v, args: a.slice() }; return r; }; }
+const stateKind = () => S.model ? (S.model.kind === 'args' ? S.model.verb : S.model.kind) : null;
+const NOSTRUCT = verb => `${verb} needs a structure first: write e.g.  avl 5 3 | insert 7`;
+{ const _ins = CMDS.insert, _del = CMDS.delete;
+  CMDS.insert = function (a) { const m = S.model; if (!m) throw new Error(NOSTRUCT('insert')); if (m.kind !== 'args') return _ins.call(CMDS, a);
+    needVals(a, 'insert'); return CMDS[m.verb](m.args.concat(a)) + '  (+' + a.join(' ') + ')'; };
+  CMDS.delete = function (a) { const m = S.model; if (!m) throw new Error(NOSTRUCT('delete')); if (m.kind !== 'args') return _del.call(CMDS, a);
+    const v = a.filter(t => !['pred', 'succ'].includes(t.toLowerCase())); needVals(v, 'delete'); const args = m.args.slice(), keep = m.verb === 'hash' ? 2 : 0;
+    for (const x of v) { let i = -1; for (let j = args.length - 1; j >= keep; j--) if (String(args[j]).toLowerCase() === String(x).toLowerCase()) { i = j; break; } if (i < 0) throw new Error('delete: ' + x + ' not found in the ' + m.verb); args.splice(i, 1); }
+    return CMDS[m.verb](args) + '  (-' + v.join(' ') + ')'; };
+}
+CMDS.extract = function (a) {
+  const m = S.model; if (!m) throw new Error(NOSTRUCT('extract')); if (m.kind !== 'heap') throw new Error('extract works on a heap, e.g.  heap min 5 3 8 | extract');
+  const n = Math.max(1, +a[0] || 1), out = []; for (let k = 0; k < n; k++) { if (!S.model || !S.model.arr || !S.model.arr.length) break; out.push(S.model.arr[0]); CMDS.delete([S.model.arr[0]]); } return 'extracted ' + out.join(', ');
+};
+CMDS.find = function (a) {
+  if (!hasStructure()) throw new Error(NOSTRUCT('find')); const v = needVals(a, 'find').map(String), hit = [];
+  checkpoint(); for (const it of S.items) if (it.type === 'node' && v.includes(String(it.text))) { it.fill = '#ffe066'; hit.push(it.text); } changed();
+  const miss = v.filter(x => !hit.map(String).includes(x)); return hit.length ? 'found ' + [...new Set(hit)].join(', ') + (miss.length ? '; not found: ' + miss.join(', ') : '') : 'not found: ' + v.join(', ');
+};
+Object.assign(ALIAS, { quadratic: 'quad', chaining: 'chain', contains: 'find', 'søg': 'find', soeg: 'find' });
+
 /* ---------- init ---------- */
 buildToolbar(); setTool('select');
-{ const EX = ['viz bst 8 3 10 1 6 14 | remove 3', 'viz dijkstra', 'avl 10 20 30 40 50', 'step insert 25', 'bst 42 15 68 8 30 20 25', 'step delete 15', 'heap min 5 3 8 4', 'step insert 1', 'array 5 3 8 1 i=0 j=3', 'hash 7 chain 10 22 31 4 17 28', 'step hash 11 quadratic 12 23 34 45 56', 'step sort quick 5 3 8 1 4', 'graph A-B:4 B-C:2 A-C; step dijkstra A', 'graph A-B:4 B-C:2 A-C', 'list 4 7 9', 'grid 5x7', 'rtree fib 5']; let n = 0;
+{ const EX = ['viz bst 8 3 10 1 6 14 | remove 3', 'viz dijkstra', 'avl 10 20 30 40 50', 'step insert 25', 'bst 42 15 68 8 30 20 25', 'step delete 15', 'heap min 5 3 8 4', 'step insert 1', 'array 5 3 8 1 i=0 j=3', 'hash 7 chain 10 22 31 4 17 28', 'step hash 11 quadratic 12 23 34 45 56', 'step sort quick 5 3 8 1 4', 'graph A-B:4 B-C:2 A-C | step dijkstra A', 'graph A-B:4 B-C:2 A-C', 'list 4 7 9', 'grid 5x7', 'rtree fib 5']; let n = 0;
   const set = () => { cmdBox.placeholder = 'Command, e.g.   ' + EX[n++ % EX.length] + '     (/ focuses, ? = help)'; }; set(); setInterval(() => { if (document.activeElement !== cmdBox) set(); }, 3500); }
 if (!location.hash.slice(1)) {
   try { const o = JSON.parse(localStorage.getItem('draw-editor-v1')); if (o && Array.isArray(o.items)) { Object.assign(S, { items: o.items, nextId: o.nextId, model: o.model || null, manual: !!o.manual, showBf: !!o.showBf, view: o.view || S.view }); } } catch (e) {}
 }
 render();
 if (location.hash.slice(1)) fromHash(); else focusCmd();
-window.DRAW = { vizg: VIZG, suggest: v => suggestFor(v, v.length), templates: TEMPLATES, grammar: GRAMMAR, steps: () => lastSteps, viz: { open: openFlow, close: closeFlow, run: runViz, go: i => vzGo(i), state: () => vz, draw: vDraw }, S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, hl: () => 0, toPNG, buildSVG };
+window.DRAW = { parse: parseLine, segInfo, vizg: VIZG, suggest: v => suggestFor(v, v.length), templates: TEMPLATES, grammar: GRAMMAR, steps: () => lastSteps, viz: { open: openFlow, close: closeFlow, run: runViz, go: i => vzGo(i), state: () => vz, draw: vDraw }, S: () => S, run, exec, sel: () => sel, render, ht, cnt, ins, del, undo: doUndo, redo: doRedo, fit: fitView, layout: autoLayout, cycle: cycleCell, hl: () => 0, toPNG, buildSVG };
 })();
 </script>
 </body>
