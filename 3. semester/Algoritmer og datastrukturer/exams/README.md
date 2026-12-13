@@ -16,6 +16,13 @@ Step-by-step pictures in the editor (prefix `step`, one picture per step, captio
     python tools/draw.py "graph A-B:4 B-C:2 A-C:7; step dijkstra A"   # also: step bfs A, step dfs A
     (existing: avl/bst/heap first, then step insert 25, step delete 15, step extract)
 
+Editor help while typing (all generated from one grammar table in `draw/index.html`):
+
+- Suggestions under the command box: type `s`, `step `, `step hash `, `template graph ` ... ; Tab or click accepts, arrows choose, Esc closes; chips on phones. A syntax line shows the expected arguments. Danish aliases work (`indsæt`, `søgetræ`, `skabelon`).
+- `template graph directed` (also `undirected` / `bidirectional`, `weighted`), `template bst|avl|heap|hash|list|array|tree|dijkstra|step hash|step sort|exam avl|exam hash ...` writes an editable command into the box (it is NOT run; edit, then Enter). The **Templates** button lists them all.
+- `?` opens help grouped as "I want to draw / step through / edit", each with a copyable example and a "use" button.
+- Shortcuts: `sort quick 5 3 8`, `search binary ... find 7`, `heapsort ...`, `dijkstra A`, `bfs A`, `dfs A` = `step ...`. The `viz` panel (text flow, play controls, complexity) is unchanged.
+
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 
