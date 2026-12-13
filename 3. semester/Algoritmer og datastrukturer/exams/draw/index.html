@@ -48,15 +48,14 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
 .sugglist{position:absolute;z-index:30;max-width:min(560px,96vw);max-height:260px;overflow:auto;background:#fff;border:1px solid var(--bd);border-radius:6px;box-shadow:0 6px 18px #0003}
 .sugglist .si{display:flex;gap:10px;align-items:baseline;padding:5px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #f0f1f3}.sugglist .si b{font-family:ui-monospace,Consolas,monospace;color:#0a4aa0;white-space:nowrap}.sugglist .si em{color:#888;font-style:normal;font-size:12px}.sugglist .si span{color:#555;font-size:12px}
 .sugglist .si.on,.sugglist .si:hover{background:#e8f1fe}.sugglist .si.ph{cursor:default;background:#fffbea}.sugglist .si.ph b{color:#a05a00}.sugglist .si.ph:hover{background:#fffbea}
-.chiplist{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.chiplist .chip{flex:none;font:14px ui-monospace,Consolas,monospace;padding:6px 12px;border-radius:16px;border-color:var(--ac);color:var(--ac);background:#f3f8ff}.chiplist .chip.on{background:var(--ac);color:#fff}
-#tpl{position:absolute;right:0;top:0;bottom:0;width:470px;max-width:100%;background:#fff;border-left:1px solid var(--bd);padding:10px 14px;overflow:auto;z-index:8;box-shadow:-4px 0 14px #0002}
+.chiplist{display:flex;gap:6px;padding:0 8px 6px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}.chiplist .chip{flex:none;font:14px ui-monospace,Consolas,monospace;padding:6px 12px;border-radius:16px;border-color:var(--ac);color:#0a4aa0;background:#f3f8ff}.chiplist .chip.on{background:var(--ac);color:#fff}
 .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.ptop button{font-size:18px;padding:0 10px}
-#help .note,#tpl .note{font-size:12px;color:#555;margin-bottom:6px}#tpl h3{margin:14px 0 4px;font-size:14px}
+#help .note{font-size:12px;color:#555;margin-bottom:6px}
 .trow,.hrow{border-bottom:1px solid #eee;padding:6px 0}.tt,.hu{font-weight:600;font-size:13px}.hd{font-size:12px;color:#555;margin:1px 0 3px}.tw{font:11px ui-monospace,Consolas,monospace;color:#888}
 .trow code,.hrow code{display:block;margin:3px 0;padding:4px 6px;background:#eef2f8;border-radius:4px;font:12.5px ui-monospace,Consolas,monospace;word-break:break-word;cursor:pointer;color:#0a3a80}
 .acts{display:inline-flex;gap:4px}.acts button{font-size:12px;padding:2px 10px}.hu{font-family:ui-monospace,Consolas,monospace;color:#0a4aa0;word-break:break-word}
 #help details{margin-top:14px}#help summary{cursor:pointer;font-weight:600}
-@media (max-width:700px){.chiplist{flex-wrap:wrap;max-height:96px;overflow-y:auto;overflow-x:hidden;white-space:normal;padding-bottom:4px}.cchex{width:96px}#cmdrow{flex-wrap:wrap;gap:4px}#cmd{flex:1 1 100%}#status{flex:1 1 100%;min-height:0}#syn{font-size:11px}#help,#tpl,#flow{width:100%;max-width:100%}#syn .dd,#syn .ex{display:none}#syn{min-height:0;max-height:none}#tools{max-height:124px;overflow:auto}}
+@media (max-width:700px){.chiplist{flex-wrap:wrap;max-height:96px;overflow-y:auto;overflow-x:hidden;white-space:normal;padding-bottom:4px}.cchex{width:96px}#cmdrow{flex-wrap:wrap;gap:4px}#cmd{flex:1 1 100%}#status{flex:1 1 100%;min-height:0}#syn{font-size:11px}#help,#flow{width:100%;max-width:100%}#syn .dd,#syn .ex{display:none}#syn{min-height:0;max-height:none}#tools{max-height:124px;overflow:auto}}
 .sugglist .si.hdr{background:#f2f4f8;color:#556;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:3px 10px;cursor:default;position:sticky;top:0}
 .sugglist .si.star{background:#f1f8ff}.sugglist .si.star b{color:#0b57c9}.chiplist .chip.star{background:#dcebff;font-weight:700}.chiplist .chdr{flex:none;align-self:center;font-size:11px;color:#667;text-transform:uppercase;margin:0 2px 0 6px}
 #vzSyn{font:11.5px ui-monospace,Consolas,monospace;color:#444;line-height:1.35}#vzSyn b{color:#0a4aa0}#vzSyn .dd{color:#777}
@@ -66,7 +65,15 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
 .ccwheel{width:30px;height:24px;padding:0;border:1px solid var(--bd);border-radius:4px;background:none;cursor:pointer}.cchex{width:84px;font:13px ui-monospace,Consolas,monospace;padding:2px 6px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}
 .cchex.bad{border-color:#d11;background:#fff0f0}.ccprev{width:18px;height:18px;border-radius:50%;border:1.5px solid #555;display:inline-block}.ccprev.empty{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px)}
 .cctarget{font:inherit;font-size:12px;padding:2px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}.ccrecent{display:inline-flex;gap:3px;flex-wrap:wrap}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1d22;--bar:#23262d;--bd:#444a55;--tx:#e6e8ec}button,.cchex,.cctarget{background:#2b2f37;color:var(--tx)}button:hover{background:#363b46}#syn,#vzSyn{color:#aab}#syn b,#vzSyn b{color:#7db3ff}.sugglist,#help,#tpl,#flow{background:#23262d;color:var(--tx)}.sugglist .si b{color:#7db3ff}.sugglist .si.on,.sugglist .si:hover{background:#2f3a4d}.sugglist .si.hdr{background:#2b2f37;color:#aab}.sugglist .si.star{background:#26324a}.trow code,.hrow code,.exrow code{background:#2b2f37;color:#9cc4ff}.cchex.bad{background:#4a2326}.chiplist .chip{background:#26324a}}
+
+:root{color-scheme:light}
+::selection{background:#b3d4ff;color:#000}input::selection,textarea::selection{background:#b3d4ff;color:#000}
+#help{display:flex;flex-direction:column;padding:8px 12px;overflow:hidden}
+#help .ptop{gap:8px;margin-bottom:6px}#help .hq{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--bd);border-radius:5px;background:#fff;color:var(--tx)}
+.htabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.htab{border-radius:14px;padding:3px 12px}.htab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.hbody{flex:1;min-height:0;overflow:auto}.hr-h{margin:12px 0 4px;font-size:14px}.hd2{font-size:13px;color:#333;margin:2px 0 4px;line-height:1.4}
+#helpRsz{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:9;touch-action:none;background:transparent}#helpRsz:hover,#helpRsz:active{background:#1a6dd933}
+#helpRsz::after{content:"";position:absolute;left:3px;top:50%;height:44px;width:3px;margin-top:-22px;border-radius:2px;background:#9aa3b2}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -86,7 +93,7 @@ button.vzbtn{font-weight:600;border-color:var(--ac);color:var(--ac)}
   <div id="hint">Type a command above and press Enter, e.g.<br><code>bst 42 15 68 8 30 20 25</code> <code>heap min 5 3 8 1</code> <code>graph A-B:4 B-C:2 A-C</code><br>Step-by-step visualizer with text flow: <code>viz</code> or the <b>Visualize</b> button (e.g. <code>viz dijkstra</code>)<br>Press <code>?</code> for all commands and shortcuts.</div>
   <input id="editor" hidden>
   <div id="help" hidden></div>
-  <div id="tpl" hidden></div>
+  <div id="helpRsz" hidden title="Drag to resize the help panel"></div>
   <div id="flow" hidden></div>
 </div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -1635,7 +1642,7 @@ function startEdit(id, pre) {
   const w = Math.max(90, tw(it.text || '') + 40);
   Object.assign(editor.style, { left: (S.view.x + cx * S.view.k - w / 2) + 'px', top: (S.view.y + cy * S.view.k - 16) + 'px', width: w + 'px' });
   editor.value = it.text || ''; editor.hidden = false; editor.focus(); editor.select();
-  editing = { id, pre, old: it.text || '' };
+  editing = { id, pre, old: it.text || '', t: performance.now() };
 }
 function commitEdit(ok = true) {
   if (!editing) return; const { id, pre, old } = editing; editing = null; const v = editor.value; editor.hidden = true;
@@ -1649,11 +1656,15 @@ function commitEdit(ok = true) {
   changed();
 }
 editor.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') { e.preventDefault(); commitEdit(false); } e.stopPropagation(); });
-editor.addEventListener('blur', () => commitEdit());
+/* The browser moves focus to the page when the mouse button goes down / the finger lifts, which used to blur the editor the instant it opened
+   (so text was never inserted and double-click never edited). Keep focus on the editor: no focus change on mousedown over the canvas, and ignore a blur right after opening. */
+svg.addEventListener('mousedown', e => e.preventDefault());
+editor.addEventListener('blur', () => { if (editing && performance.now() - editing.t < 400) { setTimeout(() => { if (editing) { editor.focus(); } }, 0); return; } commitEdit(); });
 
 function setTool(t) {
   tool = t; svg.className.baseVal = 't-' + t + (spaceDown ? ' pan' : '');
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  if (t === 'text') msg('Text tool: click on the canvas, type, Enter = confirm, Esc = cancel (empty text is discarded)');
 }
 function applyStyle(fn, defaults) {
   if (defaults) defaults();
@@ -1697,6 +1708,7 @@ function cycleCell(c) {
 }
 function styleCell(c) { const st = c.st || 0; c.fill = ['#fff', '#444', '#b6e8b6', '#ffb3b3'][st]; c.text = ['', '', 'S', 'G'][st]; }
 
+let lpTimer = 0;
 svg.addEventListener('pointerdown', e => {
   if (editing) commitEdit();
   if (document.activeElement === cmdBox) cmdBox.blur();
@@ -1714,6 +1726,7 @@ svg.addEventListener('pointerdown', e => {
       if (e.shiftKey) { sel.has(id) ? sel.delete(id) : sel.add(id); } else if (!sel.has(id)) sel = new Set([id]);
       render();
       drag = { type: 'move', p0: p, orig: new Map([...sel].map(i => [i, JSON.parse(JSON.stringify(map.get(i)))])), moved: false, hit: id, shift: e.shiftKey, sx: e.clientX, sy: e.clientY };
+      clearTimeout(lpTimer); const dr = drag; lpTimer = setTimeout(() => { if (drag === dr && !dr.moved) { drag = null; tmp = null; last = { id: null, t: 0 }; startEdit(id); } }, 600);   // long-press = edit (touch)
     } else {
       if (last.id === null && now - last.t < 400) { last = { id: null, t: 0 }; addNodeAt(p, D.shape); return; }
       last = { id: null, t: now };
@@ -1750,6 +1763,7 @@ svg.addEventListener('pointermove', e => {
   else if (drag.type === 'erase') { const id = itemAt(e); if (id != null) { removeItems([id]); changed(); } }
 });
 function endDrag(e) {
+  clearTimeout(lpTimer);
   if (!drag) return; const d = drag; drag = null; const p = toWorld(e); tmp = null;
   if (d.type === 'move') {
     if (!d.moved) {
@@ -2526,11 +2540,19 @@ CMDS.step = function (a) {
   return `step ${sub}: ${rows.length} row(s), ${rows.reduce((s, r) => s + r.stages.length, 0)} stages; the last stage is now the current ${model.kind}`;
 };
 CMDS.si = a => CMDS.step(['insert', ...a]);
+CMDS.text = function (raw) {
+  raw = String(raw || '').trim(); if (!raw) throw new Error('text: usage  text <your words> [x y]   e.g.  text Hello world 200 100  (x y optional; default: centre of the view)');
+  let x, y; const m = /^([\s\S]*?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)$/.exec(raw);
+  if (m && m[1].trim()) { raw = m[1].trim(); x = +m[2]; y = +m[3]; } else { const r = svg.getBoundingClientRect(); x = (r.width / 2 - S.view.x) / S.view.k; y = (r.height / 2 - S.view.y) / S.view.k; }
+  checkpoint(); const t = mkText(x, y, raw, { tc: D.stroke }); sel = new Set([t.id]); changed(); return `text "${raw}" added at ${Math.round(x)}, ${Math.round(y)} (double-click it to edit, drag to move)`;
+};
+Object.assign(ALIAS, { tekst: 'text', label: 'text' });
 
 function exec(raw) {
   let s = raw.trim(); if (!s) return; let ap = false;
   if (s[0] === '+') { ap = true; s = s.slice(1).trim(); }
   const tk = s.split(/[\s,]+/).filter(Boolean), l = tk[0].toLowerCase(), verb = ALIAS[l] || l, f = CMDS[verb];
+  if (verb === 'text') return CMDS.text(s.slice(s.indexOf(tk[0]) + tk[0].length).trim());   // raw: keeps spaces and commas
   if (verb === 'viz') return CMDS.viz(s.slice(s.indexOf(tk[0]) + tk[0].length), ap);   // raw text: keeps commas and |
   if (!f) throw new Error('Unknown command "' + tk[0] + '" - type help');
   return f(tk.slice(1), ap);
@@ -2592,7 +2614,7 @@ function buildToolbar() {
   buildCustomColour(g);
   g = grp();
   btn(g, 'Dashed', 'Toggle dashed line', toggleDash); btn(g, 'Shape', 'Toggle circle / square', toggleShape); btn(g, 'Directed', 'Toggle arrowhead on edges (and default for new edges)', toggleDir);
-  btn(g, 'Label', 'Edit text / weight of selection (F2 or Enter)', () => { const id = [...sel][0]; if (id != null) startEdit(id); });
+  btn(g, 'Edit text', 'Edit text / weight of the selected item (F2, Enter or double-click)', () => { const id = [...sel][0]; if (id != null) startEdit(id); });
   g = grp();
   btn(g, 'Undo', 'Undo (Ctrl+Z)', doUndo); btn(g, 'Redo', 'Redo (Ctrl+Y)', doRedo); btn(g, 'All', 'Select all (Ctrl+A)', selectAll); btn(g, 'Dup', 'Duplicate (Ctrl+D)', duplicate); btn(g, 'Del', 'Delete selection (Delete)', deleteSel);
   g = grp();
@@ -2654,7 +2676,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === ' ') { e.preventDefault(); if (!spaceDown) { spaceDown = true; svg.classList.add('pan'); } return; }
   if (e.key === '?') return toggleHelp();
-  if (e.key === 'Escape') { if (!$('#help').hidden) return toggleHelp(false); if (!$('#tpl').hidden) return openTemplates(false); stopPlay(); sel = new Set(); setTool('select'); msg(''); return render(); }
+  if (e.key === 'Escape') { if (!$('#help').hidden) return toggleHelp(false); stopPlay(); sel = new Set(); setTool('select'); msg(''); return render(); }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return deleteSel(); }
   if (e.key === 'F2' || e.key === 'Enter') { const id = [...sel][0]; if (id != null) { e.preventDefault(); startEdit(id); } return; }
   if (!$('#flow').hidden && vz.trace && !sel.size && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) { e.preventDefault(); stopPlay(); return vzGo(e.key === 'ArrowRight' ? vz.i + 1 : e.key === 'ArrowLeft' ? vz.i - 1 : e.key === 'Home' ? 0 : 1e9); }
@@ -2956,6 +2978,7 @@ const GRAMMAR = (() => {
     N('bfs', 'step', 'shortcut for  step bfs …', 'bfs <start vertex>', 'graph A-B B-C A-D; bfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
     N('dfs', 'step', 'shortcut for  step dfs …', 'dfs <start vertex>', 'graph A-B B-C A-D; dfs A', { seq: [{ ph: '<start vertex>', opts: vertices }] }),
     N('template', 'tpl', 'put a ready-made, editable command into this box (not executed)', 'template <graph [weighted] [directed|undirected] | bst | avl | heap | hash | step hash | …>', 'template graph directed', { alt: [], seq: [{ opts: () => tplTree() }] }),
+    N('text', 'draw', 'add a text label (or use the Text tool and click); double-click any text to edit it', 'text <words…> [x y]', 'text Hello world 200 100', { rest: nums('<words…> [x y]') }),
     N('clear', 'edit', 'clear the canvas', 'clear', 'clear'),
     N('layout', 'edit', 're-lay out the current tree / graph', 'layout', 'layout'),
     N('fit', 'edit', 'zoom to fit the drawing', 'fit', 'fit'),
@@ -2988,6 +3011,7 @@ const TEMPLATES = [
   { id: 'tree', words: ['tree'], cat: 'Trees', title: 'Plain binary tree (level order, null = gap)', cmd: 'tree 8 3 10 1 6 null 14' },
   { id: 'heap', words: ['heap'], cat: 'Trees', title: 'Min-heap by insertion', cmd: 'heap min 5 3 8 1 9 2' },
   { id: 'linked list', words: ['linked', 'list'], alt: ['list'], cat: 'Linear structures', title: 'Linked list', cmd: 'list 4 7 9 12' },
+  { id: 'text', words: ['text'], alt: ['label'], cat: 'Linear structures', title: 'Text label at a position', cmd: 'text Hello world 200 100' },
   { id: 'array', words: ['array'], cat: 'Linear structures', title: 'Array with pointers', cmd: 'array 5 3 8 1 6 i=0 j=4' },
   { id: 'hash', words: ['hash'], cat: 'Hashing', title: 'Hash table (linear probing)', cmd: 'hash 7 linear 10 22 31 4 17 28' },
   { id: 'step hash', words: ['step', 'hash'], cat: 'Step by step', title: 'Hash probes, one picture each', cmd: 'step hash 11 quadratic 12 23 34 45 56' },
@@ -3258,36 +3282,76 @@ function useBtn(text, closeFn) {
   const c = document.createElement('button'); c.textContent = 'copy'; c.onclick = () => { copyText(text); c.textContent = 'copied'; setTimeout(() => c.textContent = 'copy', 900); };
   w.append(u, c); return w;
 }
-function openTemplates(show) {
-  const p = $('#tpl'); if (show === undefined) show = p.hidden; p.hidden = !show; if (!show) return;
-  $('#help').hidden = true; p.textContent = '';
-  const top = document.createElement('div'); top.className = 'ptop'; const t = document.createElement('b'); t.textContent = 'Templates'; const x = document.createElement('button'); x.textContent = '×'; x.onclick = () => openTemplates(false); top.append(t, x);
-  const note = document.createElement('div'); note.className = 'note'; note.textContent = 'Click "use" (or the command): it is written into the command box, NOT run. Edit it, then press Enter. Also: type  template graph directed  etc.'; p.append(top, note);
-  const cats = [...new Set(TEMPLATES.map(t => t.cat))];
-  for (const c of cats) { const h = document.createElement('h3'); h.textContent = c; p.append(h);
-    for (const tp of TEMPLATES.filter(t => t.cat === c && !(t.id === 'graph undirected' || t.id === 'graph weighted undirected'))) {
-      const r = document.createElement('div'); r.className = 'trow'; const a = document.createElement('div'); a.className = 'tt'; a.textContent = tp.title; const k = document.createElement('code'); k.textContent = tp.cmd; k.onclick = () => { if (isNarrow()) openTemplates(false); fillCmd(tp.cmd); };
-      const w = document.createElement('div'); w.className = 'tw'; w.textContent = 'template ' + tp.id; r.append(a, k, w, useBtn(tp.cmd, () => openTemplates(false))); p.append(r); } }
+/* ---------- Help panel: tabs, search, resizable. Templates live in its "Templates" tab. ---------- */
+const HELP_W_KEY = 'draw-help-width';
+const HELP_TABS = [['commands', 'Commands'], ['templates', 'Templates'], ['colours', 'Colours'], ['edit', 'How to edit text'], ['ref', 'Full reference']];
+const HELP_EDIT = [
+  ['Add text', 'Click the Text button in the toolbar (or press T), then click on the canvas: a text box opens right there. Type, Enter confirms, Esc cancels; empty text is discarded. Or type the command  text Hello world 200 100  (x y are optional; without them the label goes to the middle of the view).'],
+  ['Add a node with a label', 'Select tool: double-click an empty spot (or Node / Box tool and click). The label box opens at once.'],
+  ['Edit text', 'Double-click any text: node labels, edge weights, captions, titles and the values in the boxes of a step picture. On a touch screen double-tap, or press and hold for about 0.6 s. You can also select the item and press F2 or Enter, or use the Edit text button. Enter confirms, Esc cancels. (Grid cells from the grid command cycle wall / start / goal when clicked instead.)'],
+  ['Move', 'Select tool, drag the text (or select it and press the arrow keys, Shift for bigger steps). Drag on empty canvas = marquee select; Space + drag or middle mouse = pan.'],
+  ['Recolour', 'Select the text, then click a colour swatch (line + text), or pick a custom colour with the wheel / hex field and set its target to "text only". Command:  color #ff8800 text.'],
+  ['Delete', 'Select it and press Delete or Backspace (or the Del button), or use the Erase tool. Clearing all the text of a label and pressing Enter also removes it. Ctrl+Z undoes any of this.'],
+  ['Step pictures (step hash, step sort, …)', 'Their titles, captions and values are ordinary items, so you can edit, move, recolour and delete them like any other text. The edits are kept in the drawing: they survive a reload (autosave) and are in the JSON, SVG and PNG exports. Running the step command again redraws everything from scratch and drops your edits; use Undo (Ctrl+Z) to get them back.']
+];
+const HELP_COL = [
+  ['Preset colours', 'Fill swatches (white, yellow, blue, green, grey) colour the selected nodes; the five dark dots colour lines and text. With nothing selected they set the colour for the next things you draw.'],
+  ['Any colour', 'The last item of the colour row is a wheel plus a hex field (#rgb or #rrggbb). Enter or leaving the field applies it; the selector chooses line + text, fill, or text only. The last colours you used appear as small swatches.'],
+  ['Command', 'color #ff8800  ·  color #3a7 fill  ·  color red text   (names: black red green blue grey or any CSS colour name; also colour, farve).'],
+  ['Export', 'Colours are stored as plain hex in the drawing, so PNG, SVG and JSON keep them exactly.']
+];
+const helpW = () => { let w = 430; try { const v = +localStorage.getItem(HELP_W_KEY); if (v >= 300) w = v; } catch (e) {} return Math.max(300, Math.min(w, Math.min(900, window.innerWidth - 60))); };
+function layoutHelpRsz() {
+  const h = $('#help'), r = $('#helpRsz'), narrow = isNarrow(); if (narrow) h.style.width = ''; else h.style.width = helpW() + 'px';
+  r.hidden = h.hidden || narrow; if (!r.hidden) r.style.right = (h.offsetWidth - 4) + 'px';
 }
-function toggleHelp(show) {
-  const h = $('#help'); if (show === undefined) show = h.hidden; h.hidden = !show; if (!show) return;
-  $('#tpl').hidden = true; h.textContent = '';
-  const top = document.createElement('div'); top.className = 'ptop'; const t = document.createElement('b'); t.textContent = 'Help (? or Esc to close)'; const x = document.createElement('button'); x.textContent = '×'; x.onclick = () => toggleHelp(false); top.append(t, x); h.append(top);
-  const intro = document.createElement('div'); intro.className = 'note'; intro.textContent = 'Type a command in the box on top; suggestions appear while you type (Tab accepts, arrows choose, Esc closes). "use" copies an example into the box, "copy" to the clipboard.'; h.append(intro);
-  const rows = [];
-  const walk = ns => { for (const n of ns) { if (n.ex && n.group) rows.push(n); if (n.seq && n.w === 'step') for (const sp of n.seq) walk(optsOf(sp).filter(o => o.ex)); } };
-  walk(GRAMMAR);
-  const flat = rows.filter((n, i) => rows.indexOf(n) === i);
-  for (const g of ['draw', 'step', 'edit', 'tpl']) {
-    const hd = document.createElement('h3'); hd.textContent = GRP_TITLE[g]; h.append(hd);
-    for (const n of flat.filter(n => n.group === g)) {
-      const r = document.createElement('div'); r.className = 'hrow'; const u = document.createElement('div'); u.className = 'hu'; u.textContent = n.usage; const d = document.createElement('div'); d.className = 'hd'; d.textContent = n.desc;
-      const e = document.createElement('code'); e.textContent = n.ex; e.onclick = () => { if (isNarrow()) toggleHelp(false); fillCmd(n.ex); }; r.append(u, d, e, useBtn(n.ex, () => toggleHelp(false))); h.append(r); }
-    if (g === 'tpl') { const b = document.createElement('button'); b.textContent = 'Open all templates'; b.onclick = () => openTemplates(true); h.append(b); } }
-  const det = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = 'Full reference (all commands, visualizer, shortcuts)'; det.append(sm);
-  for (const [name, rws] of Object.entries(HELP)) { const hd = document.createElement('h3'); hd.textContent = name; det.append(hd); const tb = document.createElement('table');
-    for (const [a, b] of rws) { const tr = tb.insertRow(); tr.insertCell().textContent = a; tr.insertCell().textContent = b; } det.append(tb); }
-  h.append(det);
+(() => {
+  const r = $('#helpRsz'); let d = null;
+  r.addEventListener('pointerdown', e => { d = { x: e.clientX, w: $('#help').offsetWidth }; r.setPointerCapture(e.pointerId); e.preventDefault(); });
+  r.addEventListener('pointermove', e => { if (!d) return; const w = Math.max(300, Math.min(900, window.innerWidth - 60, d.w + d.x - e.clientX)); $('#help').style.width = w + 'px'; r.style.right = (w - 4) + 'px'; });
+  const up = () => { if (!d) return; d = null; try { localStorage.setItem(HELP_W_KEY, String($('#help').offsetWidth)); } catch (e) {} };
+  r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
+  window.addEventListener('resize', () => { if (!$('#help').hidden) layoutHelpRsz(); });
+})();
+function openTemplates(show) { if (show === undefined) show = $('#help').hidden || helpTab !== 'templates'; if (show) toggleHelp(true, 'templates'); else if (!$('#help').hidden && helpTab === 'templates') toggleHelp(false); }
+let helpTab = 'commands';
+function toggleHelp(show, tab) {
+  const h = $('#help'); if (show === undefined) show = h.hidden; h.hidden = !show; if (!show) { layoutHelpRsz(); return; }
+  if (tab) helpTab = tab; h.textContent = '';
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const top = mk('div', 'ptop'), q = mk('input', 'hq'); q.type = 'search'; q.placeholder = 'Search help…'; q.setAttribute('aria-label', 'search help'); q.autocomplete = 'off';
+  const x = mk('button', null, '×'); x.title = 'Close (Esc)'; x.onclick = () => toggleHelp(false); top.append(mk('b', null, 'Help'), q, x);
+  const tabs = mk('div', 'htabs'), body = mk('div', 'hbody'), secs = {};
+  const rowsOf = (sec) => sec;
+  const sec = k => { const s = mk('div', 'hsec'); s.dataset.k = k; secs[k] = s; body.append(s); return s; };
+  // commands
+  let s = sec('commands'); s.append(mk('div', 'note', 'Type in the command box: suggestions appear while you type (Tab accepts, arrows choose, Esc closes). "use" puts an example into the box, "copy" copies it.'));
+  const rows = []; const walk = ns => { for (const n of ns) { if (n.ex && n.group) rows.push(n); if (n.seq && n.w === 'step') for (const sp of n.seq) walk(optsOf(sp).filter(o => o.ex)); } }; walk(GRAMMAR);
+  for (const g of ['draw', 'step', 'edit', 'tpl']) { s.append(mk('h3', 'hr-h', GRP_TITLE[g]));
+    for (const n of rows.filter((n, i) => rows.indexOf(n) === i && n.group === g)) { const r = mk('div', 'hrow hr'); const e = mk('code', null, n.ex); e.onclick = () => { if (isNarrow()) toggleHelp(false); fillCmd(n.ex); };
+      r.append(mk('div', 'hu', n.usage), mk('div', 'hd', n.desc), e, useBtn(n.ex, () => toggleHelp(false))); s.append(r); } }
+  // templates
+  s = sec('templates'); s.append(mk('div', 'note', 'Click "use" (or the command): it is written into the command box, NOT run. Edit it, then press Enter. Also: type  template graph directed  etc.'));
+  for (const c of [...new Set(TEMPLATES.map(t => t.cat))]) { s.append(mk('h3', 'hr-h', c));
+    for (const tp of TEMPLATES.filter(t => t.cat === c && !(t.id === 'graph undirected' || t.id === 'graph weighted undirected'))) { const r = mk('div', 'trow hr'); const k = mk('code', null, tp.cmd); k.onclick = () => { if (isNarrow()) toggleHelp(false); fillCmd(tp.cmd); };
+      r.append(mk('div', 'tt', tp.title), k, mk('div', 'tw', 'template ' + tp.id), useBtn(tp.cmd, () => toggleHelp(false))); s.append(r); } }
+  // colours, edit text
+  for (const [k, list] of [['colours', HELP_COL], ['edit', HELP_EDIT]]) { s = sec(k); for (const [t, d] of list) { const r = mk('div', 'hrow hr'); r.append(mk('div', 'hu', t), mk('div', 'hd2', d)); s.append(r); } }
+  // full reference
+  s = sec('ref'); for (const [name, rws] of Object.entries(HELP)) { s.append(mk('h3', 'hr-h', name)); const tb = mk('table'); for (const [a, b] of rws) { const tr = tb.insertRow(); tr.className = 'hr'; tr.insertCell().textContent = a; tr.insertCell().textContent = b; } s.append(tb); }
+  const show_ = () => {
+    const needle = q.value.trim().toLowerCase();
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', !needle && b.dataset.k === helpTab));
+    for (const [k, el] of Object.entries(secs)) {
+      if (!needle) { el.hidden = k !== helpTab; el.querySelectorAll('.hr,.hr-h').forEach(r => r.hidden = false); continue; }
+      let any = false; el.querySelectorAll('.hr').forEach(r => { const ok = r.textContent.toLowerCase().includes(needle); r.hidden = !ok; if (ok) any = true; });
+      el.querySelectorAll('.hr-h').forEach(r => r.hidden = true); el.hidden = !any;
+    }
+    if (needle && !Object.values(secs).some(e => !e.hidden)) { if (!body.querySelector('.none')) body.append(mk('div', 'note none', 'Nothing found.')); } else { const n = body.querySelector('.none'); if (n) n.remove(); }
+  };
+  for (const [k, t] of HELP_TABS) { const b = mk('button', 'htab', t); b.dataset.k = k; b.onclick = () => { helpTab = k; q.value = ''; show_(); body.scrollTop = 0; }; tabs.append(b); }
+  q.addEventListener('input', show_); q.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') toggleHelp(false); });
+  h.append(top, tabs, body); show_(); layoutHelpRsz();
 }
 
 /* ---------- custom colours: any #rgb / #rrggbb (or CSS colour name); recent ones are remembered ---------- */

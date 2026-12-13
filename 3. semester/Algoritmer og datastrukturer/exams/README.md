@@ -27,6 +27,9 @@ Editor help while typing (all generated from one grammar table in `draw/index.ht
 - The Visualizer (`viz`) input has the same suggestions, driven by the chosen algorithm (operation words, `key=value` options and their values, vertex names for `start=`/`goal=`), a live syntax line, a clickable example and an "Input rules" box. Separators as the parser reads them: `|` or a new line between operations, spaces or commas between values, `key=value` anywhere, `;` only inside lists like `blocked=B;C`.
 - Any colour: the last item in the colour row is a wheel + hex field (`#rgb` / `#rrggbb`, Enter or leaving the field applies; target: line + text, fill, or text only) and the last custom colours are kept as swatches (localStorage, optional). Command: `color #ff8800 [fill|line|text]` (also `colour`, `farve`, colour names). Hex colours are stored as plain strings, so PNG, SVG and JSON keep them.
 
+- Text: the **Text** tool (key T) + click on the canvas opens an inline editor (Enter confirms, Esc cancels); or the command `text Hello world 200 100` (x y optional). Double-click (double-tap, or press and hold) any text, including captions of `step` pictures, node labels and edge weights, to edit it. Edits to step pictures live in the drawing (autosave, JSON, SVG, PNG); re-running the `step` command redraws and drops them (Ctrl+Z restores).
+- Help (`?`): tabs (Commands, Templates, Colours, How to edit text, Full reference), search, and a drag handle on its left edge to resize (width remembered; full width on phones). The interface is always light, whatever the OS theme.
+
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 
