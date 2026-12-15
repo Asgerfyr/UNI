@@ -32,6 +32,8 @@ Editor help while typing (all generated from one grammar table in `draw/index.ht
 
 - Separators in the editor's command box: `;` starts a NEW, independent command (`avl 5 3 8; graph A-B B-C`); `|` chains follow-ups on the structure just built (`avl 5 3 8 | insert 7 | delete 3 | step insert 9`, `hash 11 quadratic 12 23 | insert 34 | find 34`, `heap min 5 3 8 | extract`). Follow-ups: insert, delete, extract, find, step insert/delete/extract/dijkstra/bfs/dfs, dijkstra/bfs/dfs, plus color, text, layout, fit, bf. A follow-up with nothing drawn gives "insert needs a structure first: write e.g. avl 5 3 | insert 7"; a standalone command after `|` runs but suggests `;`; the old `bst 5 3; insert 4` still works and shows a tip. Suggestions follow the rule (after `|` only follow-ups valid for the current structure, after `;` every command). Each command is flagged standalone / followup / both in the grammar table, which also drives the help badges. In the `viz` box and `viz ...` commands `|` still separates operations.
 
+- In the Visualize input the arrow keys always just move the cursor; accept suggestions with Tab or a click/tap, close with Esc, move the highlight with Ctrl+Up/Down.
+
 On Windows use `py` or `python`. More: `--list [topic]`, `--complexity [words]`, `-n 2` (pick result 2), `--check`.
 Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 

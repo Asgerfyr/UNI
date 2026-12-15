@@ -3308,8 +3308,8 @@ let vzS = null;
 function vizSuggInit() {
   if (vzS) return; const inp = fl('#vzIn'), syn = fl('#vzSyn');
   vzS = makeSuggester({ input: inp, list: fl('#vzSugg'), chips: fl('#vzChips'), tokRe: /[^\s,|]*$/, tailRe: /^[^\s,|]*/, compute: vizCompute, always: true,
-    arrowsOK: e => !/\n/.test(inp.value) || e.altKey,
-    paint(r) { syn.textContent = ''; const b = document.createElement('b'); b.textContent = r.hintText || ''; const d = document.createElement('span'); d.className = 'dd'; d.textContent = '  ·  | or new line = next operation · space or comma = between values · key=value anywhere'; syn.append(b, d); } });
+    arrowsOK: e => e.ctrlKey || e.altKey,   // plain ArrowUp/Down always move the caret in the textarea
+    paint(r) { syn.textContent = ''; const b = document.createElement('b'); b.textContent = r.hintText || ''; const d = document.createElement('span'); d.className = 'dd'; d.textContent = '  ·  Tab accepts · Esc closes · Ctrl+↑/↓ moves the highlight (↑/↓ move the cursor) · | or new line = next operation · space or comma = between values · key=value anywhere'; syn.append(b, d); } });
   fl('#vzEx').onclick = () => { inp.value = VIZ.byId(fl('#vzAlgo').value).example; inp.focus(); vzS.update(); };
   vizSuggRefresh();
 }
@@ -3373,7 +3373,7 @@ function toggleHelp(show, tab) {
   // commands
   let s = sec('commands');
   const rule = mk('div', 'sepbox'); rule.innerHTML = '<b>Two separators</b><div><code>;</code> starts a <b>new, independent</b> command: <code>avl 5 3 8; graph A-B B-C</code></div><div><code>|</code> is a <b>follow-up</b> on the structure just built: <code>avl 5 3 8 | insert 7 | delete 3 | step insert 9</code></div><div><code>hash 11 quadratic 12 23 | insert 34 | find 34</code></div><div class="sm">Commands marked <i>follow-up</i> need a structure first. Old style <code>bst 5 3; insert 4</code> still works (a tip is shown).</div>'; s.append(rule);
-  s.append(mk('div', 'note', 'Type in the command box: suggestions appear while you type (Tab accepts, arrows choose, Esc closes). "use" puts an example into the box, "copy" copies it.'));
+  s.append(mk('div', 'note', 'Type in the command box: suggestions appear while you type (Tab accepts, arrows choose, Esc closes). In the Visualize input, ↑/↓ only move the cursor: use Tab or a click to accept, Ctrl+↑/↓ to move the highlight. "use" puts an example into the box, "copy" copies it.'));
   const rows = []; const walk = ns => { for (const n of ns) { if (n.ex && n.group) rows.push(n); if (n.seq && n.w === 'step') for (const sp of n.seq) walk(optsOf(sp).filter(o => o.ex)); } }; walk(GRAMMAR);
   for (const g of ['draw', 'step', 'edit', 'tpl']) { s.append(mk('h3', 'hr-h', GRP_TITLE[g]));
     for (const n of rows.filter((n, i) => rows.indexOf(n) === i && n.group === g)) { const r = mk('div', 'hrow hr'); const e = mk('code', null, n.ex); e.onclick = () => { if (isNarrow()) toggleHelp(false); fillCmd(n.ex); };
