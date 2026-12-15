@@ -19,6 +19,8 @@ HELP = """snip - exam snippet finder
   python tools/snip.py hurtigsortering --cpp -c    cpp only, copy to clipboard
   -n 2        pick result number 2 from the list
   --list [topic]    all ids       --complexity [words]   complexity table
+  python tools/snip.py answer loop       answer templates (prose for Word): svar loekke, --topic answer
+      --plain  ready-to-paste text    --latex  only the math (paste in Word: Alt+=, then paste)
   --check     validate snippet files      -h  full help
 """
 
@@ -76,7 +78,35 @@ def cmd_complexity(words: list[str]) -> int:
     return 0 if snippets else 1
 
 
-def show(s: lib.Snippet, kind: str | None, copy: bool) -> int:
+def show_answer(s: lib.Snippet, plain: bool, latex: bool, copy: bool) -> int:
+    meta = [f"== {s.title} ({s.id}) =="]
+    if s.notes:
+        meta.append(f"notes: {s.notes}")
+    print("\n".join(meta), file=sys.stderr)
+    if latex:
+        parts = lib.latex_parts(s.answer)
+        if not parts:
+            print("(no math in this answer)", file=sys.stderr)
+        text = "\n".join(parts) + ("\n" if parts else "")
+    elif plain or copy:
+        text = s.body("answer")
+    else:
+        text = lib.answer_raw(s.answer)
+    sys.stdout.write(text)
+    if copy:
+        tool = copy_to_clipboard(text if (latex or plain) else s.body("answer"))
+        what = "math" if latex else "text"
+        print(f"(copied {what} via {tool})" if tool else
+              "(no clipboard tool found: wl-copy/xclip/xsel/pbcopy/clip; text printed above)", file=sys.stderr)
+    return 0
+
+
+def show(s: lib.Snippet, kind: str | None, copy: bool, plain: bool = False, latex: bool = False) -> int:
+    if s.answer and not (s.pseudo or s.cpp):
+        return show_answer(s, plain, latex, copy)
+    if plain or latex:
+        print(f"'{s.id}' is not an answer template (--plain/--latex apply to answers only)", file=sys.stderr)
+        return 1
     kinds = [kind] if kind else [k for k in ("pseudo", "cpp") if getattr(s, k)]
     if kind and not getattr(s, kind):
         print(f"'{s.id}' has no {kind} version", file=sys.stderr)
@@ -109,6 +139,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("words", nargs="*", help="search words")
     ap.add_argument("--cpp", action="store_true", help="only the C++ version")
     ap.add_argument("--pseudo", action="store_true", help="only the pseudocode version")
+    ap.add_argument("--topic", metavar="T", help="only this topic (e.g. answer); alone: list it")
+    ap.add_argument("--plain", action="store_true", help="answers: plain text, tab stops as default words")
+    ap.add_argument("--latex", action="store_true", help="answers: only the math, unwrapped, for Word's equation box")
     ap.add_argument("-c", "--copy", action="store_true", help="copy code to clipboard")
     ap.add_argument("-n", type=int, metavar="N", help="pick result number N")
     ap.add_argument("--list", nargs="?", const="", metavar="TOPIC", help="list ids by topic")
@@ -122,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_list(a.list)
     if a.complexity:
         return cmd_complexity(a.words)
+    if a.topic and not a.words:
+        return cmd_list(a.topic)
     if not a.words:
         print(HELP)
         return 0
@@ -129,7 +164,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.cpp and a.pseudo:
         kind = None
 
-    ranked = lib.search(load_or_warn(), a.words)
+    pool = load_or_warn()
+    if a.topic:
+        pool = [x for x in pool if x.topic.startswith(a.topic.lower())]
+    ranked = lib.search(pool, a.words)
     if not ranked:
         print("no match for:", " ".join(a.words), "\ntry: --list", file=sys.stderr)
         return 1
@@ -137,9 +175,9 @@ def main(argv: list[str] | None = None) -> int:
         if not 1 <= a.n <= len(ranked):
             print(f"-n must be 1..{len(ranked)}", file=sys.stderr)
             return 1
-        return show(ranked[a.n - 1][1], kind, a.copy)
+        return show(ranked[a.n - 1][1], kind, a.copy, a.plain, a.latex)
     if lib.clear_top(ranked):
-        return show(ranked[0][1], kind, a.copy)
+        return show(ranked[0][1], kind, a.copy, a.plain, a.latex)
 
     ranked = ranked[:9]
     for i, (_, s) in enumerate(ranked, 1):
@@ -150,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
         except (EOFError, KeyboardInterrupt):
             return 1
         if pick.isdigit() and 1 <= int(pick) <= len(ranked):
-            return show(ranked[int(pick) - 1][1], kind, a.copy)
+            return show(ranked[int(pick) - 1][1], kind, a.copy, a.plain, a.latex)
         print("no selection", file=sys.stderr)
         return 1
     print("several matches: repeat with -n NUMBER", file=sys.stderr)

@@ -47,6 +47,19 @@ Printed code is plain (tab stops removed), so selecting and pasting it is safe.
 
 Several matches give a numbered list: type the number, or repeat with `-n NUMBER`.
 
+## Answer templates (text for Word)
+
+Prose answers with LaTeX math (topic `answer`, ids `ans-...`, all listed with full text in `generated/ANSWERS.md`).
+
+- VS Code prefixes: `ans-`, `svar-`, `txt-`, `docx-` + the name words, e.g. `ans-nested-loop`, `svar-dobbelt-loekke`, `docx-master`.
+  Type `ans`, `svar`, `txt` or `docx`; works in plaintext, markdown, latex, untitled and C++ files (no scope set; only these four
+  prefix families are used, so the C++ list is not flooded). Tab jumps between the parts to tailor.
+- Terminal: `python tools/snip.py answer loop`, `svar loekke`, `--topic answer` (list all). `--plain` prints ready-to-paste text
+  (tab stops replaced by their default words), `-c` copies it. Without `--plain` the tab stops (`${1:n}`) stay visible.
+- Math into Word: `python tools/snip.py svar loekke --latex -c` prints/copies only the formulas (`\[ \]` and `\( \)` removed).
+  In Word press Alt+= (equation box), paste the LaTeX, then Space/Enter to convert (WordMat: paste into its LaTeX input).
+  Pasting a whole answer from VS Code: convert each `\[ ... \]` line the same way.
+
 ## Add a snippet
 
 Write a `[[snippet]]` in `snippets/NN-name.toml`; format and rules are in `snippets/FORMAT.md`.
@@ -56,7 +69,7 @@ Then `python tools/snip.py --check` (must say 0 errors) and `python tools/gen_vs
 
 `python tools/gen_vscode.py` writes (idempotent):
 - `../.vscode/exam.code-snippets` (VS Code snippets),
-- `generated/CHEATSHEET.md` (everything by topic) and `generated/COMPLEXITY.md` (one table).
+- `generated/CHEATSHEET.md` (everything by topic), `generated/COMPLEXITY.md` (one table) and `generated/ANSWERS.md` (answer templates, full text).
 
 Tests: `python -m unittest discover -s tests`.
 

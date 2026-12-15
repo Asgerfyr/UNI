@@ -1,0 +1,1186 @@
+# Answer templates (prose) for graphs, shortest paths, spanning trees, algorithm design, sorting, recursion.
+# Paste, then tailor the tab stops. Math is LaTeX for Word's equation editor.
+
+[[snippet]]
+id = "ans-graph-definitions"
+title = "Answer: graph definitions (directed, weighted, simple, connected, cycle, DAG, degree)"
+topic = "answer"
+aliases = ["svar graf definitioner", "answer graph terminology", "forklaring graf begreber", "txt graph definition", "docx graph definition", "dag definition"]
+tags = ["graphs", "definitions"]
+notes = "Paste the definitions the question needs and delete the rest. Always say which kind of graph you assume (directed or undirected, weighted or not)."
+answer = '''
+Definition
+A graph \( G = (V, E) \) consists of a set of vertices V and a set of edges E, where each edge connects two vertices. We write \( V \) for the number of vertices and \( E \) for the number of edges when we analyse running times.
+- Undirected graph: an edge \( \{u, v\} \) has no direction, so it can be used both from u to v and from v to u.
+- Directed graph: an edge \( (u, v) \) goes from u to v only.
+- Weighted graph: every edge has a weight \( w(u,v) \), for example distance, time or cost. In an unweighted graph every edge counts as 1.
+- Simple graph: no self-loops (an edge from a vertex to itself) and at most one edge between the same pair of vertices.
+- Path: a sequence of vertices where each consecutive pair is joined by an edge. Its length is the number of edges (unweighted) or the sum of the weights (weighted).
+- Cycle: a path of at least one edge that starts and ends in the same vertex and repeats no other vertex.
+- Connected: in an undirected graph, there is a path between every pair of vertices.
+- DAG: a directed graph with no directed cycle.
+- Degree: the number of edges at a vertex. In a directed graph we separate in-degree and out-degree.
+In this task I assume that the graph is ${1:undirected, weighted, simple and connected}.
+'''
+
+[[snippet]]
+id = "ans-graph-sparse-dense"
+title = "Answer: sparse versus dense graphs and the maximum number of edges"
+topic = "answer"
+aliases = ["svar sparse dense", "answer sparse graph", "forklaring tynd tæt graf", "txt dense graph", "docx sparse dense", "max edges"]
+tags = ["graphs", "sparse", "dense", "edges"]
+notes = "Use when you must justify list versus matrix or state E in terms of V. Tailor the example graph."
+answer = '''
+Definition
+Let V be the number of vertices and E the number of edges of a simple graph. The maximum number of edges is
+\[ \frac{V(V-1)}{2} \]
+in an undirected graph, because each of the V vertices can be joined to the other \( V-1 \) vertices and every edge is counted twice. In a directed graph the maximum is
+\[ V(V-1) \]
+because (u, v) and (v, u) are different edges. In both cases \( E = O(V^2) \).
+A graph is sparse if \( E = O(V) \), that is, the number of edges grows at most linearly with the number of vertices. A graph is dense if \( E = \Theta(V^2) \), that is, a constant fraction of all possible edges is present.
+Why it matters
+Running times such as \( O(V+E) \) become \( O(V) \) on a sparse graph and \( O(V^2) \) on a dense graph. ${1:A road or underground map is sparse, because each junction or station has only a few neighbours (degree at most a small constant), so \( E = O(V) \).}
+'''
+
+[[snippet]]
+id = "ans-tree-definition"
+title = "Answer: tree, forest and spanning tree definitions"
+topic = "answer"
+aliases = ["svar trae definition", "answer what is a tree", "forklaring udspaendende trae", "txt tree graph", "docx spanning tree definition", "mst definition"]
+tags = ["graphs", "trees", "spanning tree"]
+notes = "Gives the V-1 edges fact with its reason. Tailor for a spanning tree or minimum spanning tree question."
+answer = '''
+Definition
+A tree is a connected undirected graph with no cycle. A forest is an undirected graph with no cycle (each connected part is a tree).
+A tree with V vertices has exactly \( V-1 \) edges. Reason: start with V isolated vertices, which form V components. Every edge added without creating a cycle joins two different components, so it lowers the number of components by one. To reach one connected component we need \( V-1 \) such edges, and a further edge would close a cycle.
+A spanning tree of a connected graph G is a subgraph that contains all vertices of G, is a tree, and uses only edges of G. If G is weighted, a minimum spanning tree (MST) is a spanning tree whose total edge weight
+\[ \sum_{e \in T} w(e) \]
+is as small as possible among all spanning trees. In this task the graph has \( V = ${1:7} \) vertices, so every spanning tree has \( ${2:6} \) edges.
+'''
+
+[[snippet]]
+id = "ans-graph-model-map"
+title = "Answer: model a map or network as a graph"
+topic = "answer"
+aliases = ["svar graf model", "answer model as graph", "forklaring modeller graf kort", "txt graph model", "docx graph modelling", "model graph"]
+tags = ["graphs", "modelling", "map"]
+notes = "Typical exam task: nodes, edges, directed or not, weights, small example subgraph. Replace all bracketed parts with the concrete map."
+answer = '''
+Graph model
+I model ${1:the map} as a weighted graph \( G = (V, E) \).
+- Vertices: ${2:each junction, building entrance or station}. Each vertex represents one physical place where a choice of direction or a stop is possible.
+- Edges: ${3:a direct path between two neighbouring places with no other vertex in between}.
+- Directed or undirected: the graph is ${4:undirected}, because ${5:every connection can be travelled in both directions}. A one-way connection would be modelled as a directed edge.
+- Weights: the weight of an edge is ${6:the travel distance in metres (or travel time in minutes)}. The weight of a path is the sum of its edge weights, so a cheapest path is a shortest route. All weights are non-negative, which Dijkstra and A* require.
+Example
+A connected subgraph of five neighbouring vertices is ${7:A, B, C, D, E with edges A-B (40), B-C (25), B-D (30), C-D (15), D-E (50)}.
+The graph is connected and sparse: each vertex has only a few neighbours, so \( E = O(V) \).
+'''
+
+[[snippet]]
+id = "ans-matrix-vs-list"
+title = "Answer: adjacency list versus adjacency matrix (space and operations)"
+topic = "answer"
+aliases = ["svar naboliste nabomatrix", "answer adjacency matrix list", "forklaring graf repraesentation", "txt adjacency", "docx adjacency list matrix", "matrix vs list"]
+tags = ["graphs", "representation", "space"]
+notes = "General comparison with justification of every number. For a concrete choice use ans-matrix-or-list-choice."
+answer = '''
+Comparison
+Let V be the number of vertices and E the number of edges.
+Adjacency matrix: a \( V \times V \) table where entry (u, v) stores the weight, or 1 or 0, for the edge from u to v.
+- Space: \( \Theta(V^2) \), because the table has \( V^2 \) entries regardless of how many edges exist.
+- Edge test (is there an edge from u to v): \( O(1) \), by reading one entry.
+- Iterate the neighbours of u: \( \Theta(V) \), because we must scan the whole row of u, also when u has few neighbours.
+- Iterate all edges: \( \Theta(V^2) \).
+Adjacency list: an array with one list of neighbours for each vertex.
+- Space: \( \Theta(V+E) \), one list head per vertex plus one entry per edge (two entries per edge in an undirected graph).
+- Edge test: \( O(\deg(u)) \), because we scan the list of u. It is \( O(1) \) on average if the neighbours are stored in a hash set.
+- Iterate the neighbours of u: \( \Theta(\deg(u)) \), because only existing edges are visited.
+- Iterate all edges: \( \Theta(V+E) \).
+Conclusion
+The list is better when the graph is sparse, because both space and traversals depend on E rather than \( V^2 \). The matrix is better when the graph is dense, or when constant-time edge tests dominate, or for algorithms that work on the whole matrix such as Floyd-Warshall.
+'''
+
+[[snippet]]
+id = "ans-matrix-or-list-choice"
+title = "Answer: choose list or matrix for a given graph, with numbers"
+topic = "answer"
+aliases = ["svar vaelg naboliste", "answer would you use list or matrix", "forklaring begrund repraesentation", "txt choose representation", "docx justify adjacency list", "matrix or list"]
+tags = ["graphs", "representation", "justification"]
+notes = "Exam wording: 'would you use a matrix or a list, justify'. Fill in V and E from the task and keep the numbers."
+answer = '''
+Answer
+I would use an adjacency ${1:list}.
+Justification
+The graph has about \( V = ${2:300} \) vertices and about \( E = ${3:400} \) edges, and each vertex has only a few neighbours, so the graph is sparse: \( E = O(V) \), far below the maximum of \( \frac{V(V-1)}{2} \).
+- An adjacency list needs \( \Theta(V+E) \) memory, here about ${4:700} entries.
+- An adjacency matrix needs \( \Theta(V^2) \) memory, here about ${5:90000} entries, and almost all of them would be empty.
+- The main algorithms (BFS, DFS, Dijkstra) repeatedly ask for the neighbours of a vertex. With a list this costs \( O(\deg(u)) \); with a matrix it costs \( \Theta(V) \) for every vertex, which makes a full traversal \( \Theta(V^2) \) instead of \( \Theta(V+E) \).
+- The only advantage of the matrix, an \( O(1) \) test for whether a given edge exists, is rarely needed here.
+Therefore the list is smaller and faster for this graph. The matrix would only be preferable if the graph were dense, \( E = \Theta(V^2) \).
+'''
+
+[[snippet]]
+id = "ans-bfs-how"
+title = "Answer: how breadth-first search works"
+topic = "answer"
+aliases = ["svar bredde foerst soegning", "answer explain BFS", "forklaring BFS", "txt bfs", "docx bfs explanation", "breadth first"]
+tags = ["graphs", "bfs", "queue"]
+notes = "Short prose description of BFS with its data structures. Add the trace of the specific graph after it."
+answer = '''
+Idea
+Breadth-first search (BFS) explores a graph in layers around a start vertex s: first s, then all vertices one edge away, then all vertices two edges away, and so on.
+Step-by-step
+- Mark every vertex as unvisited, set \( dist[s] = 0 \), mark s as visited and put s in a FIFO queue.
+- While the queue is not empty: remove the vertex u at the front. For every neighbour v of u that is not visited, mark v as visited, set \( dist[v] = dist[u] + 1 \), set \( prev[v] = u \) and put v at the back of the queue.
+- When the queue is empty, every vertex reachable from s has been visited exactly once.
+Because the queue is first-in first-out, all vertices at distance d are removed before any vertex at distance \( d+1 \). The visited marks prevent a vertex from being queued twice, so the search also terminates on graphs with cycles.
+Result for this graph
+Starting at ${1:A}, the order in which the vertices are removed from the queue is ${2:A, B, C, D, E}.
+'''
+
+[[snippet]]
+id = "ans-bfs-complexity"
+title = "Answer: BFS running time and space with the argument"
+topic = "answer"
+aliases = ["svar bfs tid", "answer bfs complexity", "forklaring bfs kompleksitet", "txt bfs O(V+E)", "docx bfs running time", "bfs runtime"]
+tags = ["graphs", "bfs", "complexity"]
+notes = "State the assumption (adjacency list). With a matrix the answer changes to O(V^2); a sentence for that is included."
+answer = '''
+Claim
+BFS runs in \( O(V+E) \) time and uses \( O(V) \) extra space, when the graph is stored as an adjacency list. Here V is the number of vertices and E the number of edges.
+Justification
+- Each vertex is put in the queue at most once, because it is marked visited at the moment it is queued. So there are at most V queue insertions and V removals, each \( O(1) \). This gives \( O(V) \).
+- When a vertex u is removed, we scan its adjacency list once, which costs \( O(\deg(u)) \). Summing over all vertices:
+\[ \sum_{u \in V} \deg(u) = E \quad \text{(directed)} \qquad \text{or} \qquad 2E \quad \text{(undirected)} \]
+so every edge is looked at once in a directed graph and twice in an undirected graph. This gives \( O(E) \).
+- Initialising the arrays visited, dist and prev costs \( O(V) \).
+In total \( O(V) + O(E) = O(V+E) \). The bound is the same in the best, average and worst case when the whole graph is reachable (if BFS stops early at a goal, the best case can be smaller).
+Space
+The arrays and the queue hold at most V entries, so \( O(V) \) extra space (the graph itself takes \( O(V+E) \)).
+With an adjacency matrix the neighbours of u are found by scanning a row of length V, so the total becomes \( O(V^2) \).
+'''
+
+[[snippet]]
+id = "ans-bfs-shortest-unweighted"
+title = "Answer: why BFS finds shortest paths in unweighted graphs (layer argument)"
+topic = "answer"
+aliases = ["svar bfs korteste vej", "answer bfs shortest path", "forklaring bfs lag bevis", "txt bfs correctness", "docx bfs shortest", "bfs layers"]
+tags = ["graphs", "bfs", "shortest path", "correctness"]
+notes = "Also state the limit: fewest edges, not least weight. Use for 'what does BFS give' and 'why not BFS on a weighted graph'."
+answer = '''
+Claim
+In an unweighted graph, BFS from s computes for every reachable vertex v the smallest number of edges \( \delta(s, v) \) on any path from s to v, and the predecessor pointers give such a path.
+Justification
+Define layer \( L_d \) as the set of vertices with \( \delta(s, v) = d \). We show by induction on d that BFS removes the vertices of \( L_d \) from the queue after those of \( L_{d-1} \) and assigns them \( dist = d \).
+- Base: \( L_0 = \{ s \} \) and \( dist[s] = 0 \).
+- Step: every vertex in \( L_{d} \) has a neighbour in \( L_{d-1} \). The queue is first-in first-out, so all vertices of \( L_{d-1} \) are processed before any vertex of \( L_{d} \) (they were queued earlier). The first time a vertex v of \( L_d \) is discovered it is from a vertex u of \( L_{d-1} \) with \( dist[u] = d-1 \), so \( dist[v] = d \). It cannot be discovered earlier, because that would give a path with fewer than d edges.
+Following prev from v back to s gives a path with exactly \( dist[v] \) edges, which is therefore a shortest path.
+Limit
+BFS minimises the number of edges, not the total weight. On a weighted graph it can return a path that has few edges but a large weight, so Dijkstra must be used there (unless all weights are equal).
+'''
+
+[[snippet]]
+id = "ans-bidirectional-bfs"
+title = "Answer: bidirectional BFS idea, correctness and gain"
+topic = "answer"
+aliases = ["svar tovejs bfs", "answer bidirectional search", "forklaring bidirektional soegning", "txt bidirectional bfs", "docx bidirectional bfs", "two-sided bfs"]
+tags = ["graphs", "bfs", "bidirectional"]
+notes = "Exam question: modify BFS to search from both ends. Works for unweighted graphs; for directed graphs the backward search must follow edges in reverse."
+answer = '''
+Idea
+Bidirectional BFS runs two breadth-first searches at the same time: one forward from the source s and one backward from the target t, each with its own queue, visited set and distance array. When one search reaches a vertex that the other has already visited, the two searches have met.
+Step-by-step
+- Expand the two searches one full layer at a time (or always expand the smaller frontier).
+- If a vertex m is discovered by the forward search and has already been visited by the backward search (or the other way around), the path from s to m joined with the path from m to t is a candidate.
+- The shortest length is \( dist_s[m] + dist_t[m] \), minimised over all meeting vertices found while finishing the layer that caused the first meeting. (Stopping at the very first meeting without finishing the layer can return a path that is one edge too long.)
+Why it helps
+If the shortest path has length d and each vertex has about b neighbours, a normal BFS visits about \( b^d \) vertices, while the two searches each go only to depth \( d/2 \) and visit about \( 2 b^{d/2} \) vertices. In the worst case, the running time is still \( O(V+E) \).
+Applied to this graph, the searches meet at ${1:vertex p3} after ${2:3} rounds, and the shortest path has length ${3:6}.
+'''
+
+[[snippet]]
+id = "ans-dfs-how"
+title = "Answer: how depth-first search works"
+topic = "answer"
+aliases = ["svar dybde foerst soegning", "answer explain DFS", "forklaring DFS", "txt dfs", "docx dfs explanation", "depth first"]
+tags = ["graphs", "dfs", "recursion", "stack"]
+notes = "Prose description with discovery and finish times. DFS uses recursion (call stack) or an explicit stack."
+answer = '''
+Idea
+Depth-first search (DFS) follows one path as far as possible before backing up. From the current vertex it moves to an unvisited neighbour; when a vertex has no unvisited neighbours left, the search returns to the vertex it came from and tries the next neighbour.
+Step-by-step
+- Mark all vertices as unvisited. Start DFS in the start vertex ${1:s}.
+- DFS(u): mark u as visited and record its discovery time. For each neighbour v of u: if v is unvisited, set \( prev[v] = u \) and call DFS(v). When all neighbours are handled, record the finish time of u and return.
+- To cover a graph that is not connected, start a new DFS from every vertex that is still unvisited after the previous search has finished.
+The recursion is the stack: the current path from the start vertex to u is exactly the set of active calls. An explicit stack gives the same running time but may visit neighbours in a different order.
+Result for this graph
+With neighbours taken in ${2:alphabetical} order, the visit order is ${3:A, B, D, C, E}.
+'''
+
+[[snippet]]
+id = "ans-dfs-complexity"
+title = "Answer: DFS running time and space with the argument"
+topic = "answer"
+aliases = ["svar dfs tid", "answer dfs complexity", "forklaring dfs kompleksitet", "txt dfs O(V+E)", "docx dfs running time", "dfs runtime"]
+tags = ["graphs", "dfs", "complexity"]
+notes = "Assumes adjacency list. Mention the recursion depth, which can be V on a path graph."
+answer = '''
+Claim
+DFS runs in \( O(V+E) \) time on a graph stored as an adjacency list, and uses \( O(V) \) extra space in the worst case. V is the number of vertices and E the number of edges.
+Justification
+- DFS is called on a vertex only if it is unvisited, and it is marked visited at the start of the call. So the body of DFS runs exactly once per vertex, which gives \( O(V) \) work for the calls themselves.
+- Inside the call for u we scan the adjacency list of u once, costing \( O(\deg(u)) \). Since
+\[ \sum_{u \in V} \deg(u) = E \quad \text{(directed)} \qquad \text{or} \qquad 2E \quad \text{(undirected)} \]
+all adjacency lists together are scanned in \( O(E) \) time. Edges to already visited vertices cost \( O(1) \) each and do not start a new call.
+- Initialising the visited array costs \( O(V) \).
+Total: \( O(V+E) \), in the best, average and worst case when the whole graph is explored.
+Space
+The visited and prev arrays take \( O(V) \). The recursion depth equals the length of the current path, which is at most V, reached for example on a path graph. So the call stack takes \( O(V) \) in the worst case.
+With an adjacency matrix the time becomes \( O(V^2) \).
+'''
+
+[[snippet]]
+id = "ans-dfs-edge-classification"
+title = "Answer: DFS edge classification and what DFS is used for"
+topic = "answer"
+aliases = ["svar dfs kanttyper", "answer tree back forward cross edges", "forklaring dfs anvendelse", "txt dfs edge types", "docx dfs uses", "dfs applications"]
+tags = ["graphs", "dfs", "edge classification"]
+notes = "Use for questions about what DFS can be used for or how to detect cycles. Colours: white = unvisited, grey = on the current path, black = finished."
+answer = '''
+Edge classification
+Colour a vertex white while unvisited, grey while its DFS call is active (it is on the current path), and black when its call has finished. When DFS follows an edge (u, v) from u:
+- Tree edge: v is white. The edge is used to discover v and is part of the DFS tree.
+- Back edge: v is grey. The edge goes to an ancestor of u, so it closes a cycle.
+- Forward edge: v is black and was discovered after u. It goes from u to a descendant that is not a child. (Directed graphs only.)
+- Cross edge: v is black and was discovered before u, in a different branch. (Directed graphs only.)
+In an undirected graph only tree edges and back edges occur, where the edge back to the parent does not count as a back edge.
+Uses of DFS
+- Cycle detection: a directed graph has a cycle if and only if DFS finds a back edge. An undirected graph has a cycle if and only if DFS finds an edge to a visited vertex other than the parent.
+- Topological sorting of a DAG: list vertices in decreasing finish time.
+- Connected components (undirected) or reachability: each DFS start covers one component.
+- Strongly connected components (two DFS passes), and finding paths or solving maze and backtracking problems.
+All of these run in \( O(V+E) \).
+'''
+
+[[snippet]]
+id = "ans-cycle-detection-undirected"
+title = "Answer: detect a cycle in an undirected graph"
+topic = "answer"
+aliases = ["svar cyklus udirigeret", "answer find cycle undirected graph", "forklaring cykel detektion", "txt cycle detection undirected", "docx cycle undirected", "cycle dfs undirected"]
+tags = ["graphs", "dfs", "cycle"]
+notes = "Exam: re-exam 2026 asked for cycle detection with DFS. Remember the parent exception."
+answer = '''
+Method
+To find out whether an undirected graph has a cycle, run DFS from every unvisited vertex and pass the parent of each vertex along in the recursive call.
+- When DFS is at vertex u and looks at a neighbour v:
+- If v is unvisited, call DFS(v) with parent u.
+- If v is visited and v is not the parent of u, then there is a cycle: the path in the DFS tree from v down to u together with the edge (u, v) forms it.
+- If v is the parent of u, ignore it, since that edge is the one we just came along.
+- If the search ends without such an edge, the graph has no cycle (it is a forest).
+Why it is correct
+In an undirected graph every non-tree edge goes between an ancestor and a descendant, so a visited neighbour that is not the parent is an ancestor reached by a back edge, which closes a cycle. If there is no such edge, all edges are tree edges and a graph that consists only of tree edges has no cycle.
+Running time
+\( O(V+E) \) with an adjacency list, since it is a normal DFS with \( O(1) \) extra work per edge. Observation: a connected graph with \( E \ge V \) edges always has a cycle, so we can stop early when this holds. If parallel edges are allowed, compare edges instead of parent vertices.
+'''
+
+[[snippet]]
+id = "ans-cycle-detection-directed"
+title = "Answer: detect a cycle in a directed graph"
+topic = "answer"
+aliases = ["svar cyklus rettet graf", "answer find cycle directed graph", "forklaring cykel dirigeret", "txt cycle detection directed", "docx cycle directed", "back edge"]
+tags = ["graphs", "dfs", "cycle", "directed"]
+notes = "Grey/black colouring is the key. A visited vertex is not enough in a directed graph (cross and forward edges are fine)."
+answer = '''
+Method
+A directed graph has a cycle if and only if DFS finds a back edge, that is, an edge to a vertex that is still on the current recursion path. Use three states for each vertex: white (unvisited), grey (its DFS call is active) and black (finished).
+- DFS(u): colour u grey. For each edge (u, v): if v is grey, report a cycle; if v is white, call DFS(v). Afterwards colour u black.
+- Run DFS from every white vertex.
+Why it is correct
+- If DFS meets a grey vertex v from u, then v is an ancestor of u in the DFS tree, so there is a path from v to u. Together with the edge (u, v) this is a directed cycle.
+- Conversely, suppose a cycle exists and let v be the first vertex of the cycle that DFS discovers. All other vertices on the cycle are reachable from v and white at that time, so they become descendants of v. The vertex u just before v on the cycle is then a descendant, and when DFS examines the edge (u, v), v is still grey. So the back edge is found.
+A visited vertex alone is not enough: an edge to a black vertex is a forward or cross edge and does not give a cycle.
+Running time
+\( O(V+E) \) with an adjacency list; space \( O(V) \).
+'''
+
+[[snippet]]
+id = "ans-connected-components"
+title = "Answer: find connected components"
+topic = "answer"
+aliases = ["svar sammenhaengende komponenter", "answer connected components", "forklaring komponenter", "txt components bfs dfs", "docx connected components", "is graph connected"]
+tags = ["graphs", "components", "bfs", "dfs", "union-find"]
+notes = "Undirected graphs. For directed graphs the question is about strongly connected components, which needs two DFS passes."
+answer = '''
+Definition
+A connected component of an undirected graph is a maximal set of vertices in which every two vertices are joined by a path. The graph is connected if it has exactly one component.
+Method with BFS or DFS
+- Set component[v] = unassigned for all vertices and a counter \( c = 0 \).
+- For each vertex v in turn: if v is unassigned, increase c, and run BFS (or DFS) from v, giving every vertex it reaches the label c.
+- When all vertices are labelled, c is the number of components, and vertices with the same label are connected.
+Why it is correct
+A search from v reaches exactly the vertices that have a path from v, which is the component of v. A vertex that is already labelled was reached from an earlier start, so it is never searched twice.
+Running time
+Each vertex is started or reached once and each adjacency list is scanned once, so \( O(V+E) \) time and \( O(V) \) space.
+Alternative
+With union-find, start with V single sets and call union(u, v) for every edge. The components are the final sets. This costs \( O(E \cdot \alpha(V)) \), which is almost linear, and works when edges arrive one at a time.
+'''
+
+[[snippet]]
+id = "ans-toposort-kahn"
+title = "Answer: topological sort with Kahn's algorithm"
+topic = "answer"
+aliases = ["svar topologisk sortering kahn", "answer topological sort in-degree", "forklaring topologisk orden", "txt kahn", "docx toposort kahn", "topo sort"]
+tags = ["graphs", "topological sort", "dag", "kahn"]
+notes = "Also detects a cycle: if fewer than V vertices are output the graph has a cycle."
+answer = '''
+Definition
+A topological order of a directed graph is a list of all vertices such that for every edge (u, v), u comes before v in the list.
+Kahn's algorithm
+- Compute the in-degree of every vertex.
+- Put all vertices with in-degree 0 in a queue.
+- While the queue is not empty: remove a vertex u, append it to the output, and for every edge (u, v) decrease the in-degree of v by one. If the in-degree of v becomes 0, put v in the queue.
+- If the output contains V vertices, it is a topological order. If it contains fewer, the remaining vertices all lie on or after a cycle, so the graph is not a DAG.
+Why it is correct
+A vertex is output only when all its predecessors have been output (its in-degree has dropped to 0), so every edge (u, v) has u before v. In a DAG there is always a vertex with in-degree 0 among the remaining vertices (otherwise, following edges backwards would eventually repeat a vertex and give a cycle), so the algorithm never gets stuck.
+Running time
+Computing in-degrees costs \( O(V+E) \). Each vertex is queued and removed once, and each edge is processed once when its start vertex is removed. In total \( O(V+E) \) time and \( O(V) \) space.
+'''
+
+[[snippet]]
+id = "ans-toposort-dfs"
+title = "Answer: topological sort with DFS (reverse finish order)"
+topic = "answer"
+aliases = ["svar topologisk sortering dfs", "answer topological sort dfs", "forklaring finish time orden", "txt toposort dfs", "docx topological dfs", "reverse postorder"]
+tags = ["graphs", "topological sort", "dfs", "dag"]
+notes = "Contains the correctness argument via finish times."
+answer = '''
+Method
+Run DFS from every unvisited vertex of the DAG. When a vertex u finishes (all its out-neighbours have been handled), put u at the front of a list (or push it on a stack). When all vertices have finished, the list is a topological order, which equals the vertices in decreasing finish time.
+Why it is correct
+We must show that for every edge (u, v), u finishes after v. Consider the moment DFS examines the edge (u, v):
+- If v is white, v becomes a descendant of u and finishes before u.
+- If v is black, v has already finished, so it finishes before u.
+- If v is grey, v is an ancestor of u and the edge closes a cycle. This cannot happen in a DAG.
+So in the list u always stands before v.
+Running time
+\( O(V+E) \), the same as DFS, and \( O(V) \) space. If DFS ever meets a grey vertex, the graph has a cycle and no topological order exists.
+Example
+For the graph in the task, ${1:one valid order is A, C, B, D}. Topological orders are usually not unique.
+'''
+
+[[snippet]]
+id = "ans-toposort-only-dag"
+title = "Answer: why a topological order exists only for a DAG"
+topic = "answer"
+aliases = ["svar kun dag topologisk", "answer why toposort needs dag", "forklaring topologisk cyklus", "txt toposort dag only", "docx toposort acyclic", "dag requirement"]
+tags = ["graphs", "topological sort", "dag", "proof"]
+notes = "Both directions: cycle implies no order, DAG implies an order exists."
+answer = '''
+Claim
+A directed graph has a topological order if and only if it is a DAG, that is, it has no directed cycle.
+No order if there is a cycle
+Suppose the graph has a cycle \( v_1 \rightarrow v_2 \rightarrow \dots \rightarrow v_k \rightarrow v_1 \). In a topological order each edge must point forward, so \( v_1 \) must come before \( v_2 \), \( v_2 \) before \( v_3 \), and so on up to \( v_k \) before \( v_1 \). This gives that \( v_1 \) comes before itself, which is impossible. So a graph with a cycle has no topological order.
+An order exists if there is no cycle
+Every DAG has a vertex with in-degree 0: otherwise, start anywhere and keep stepping backwards along an incoming edge. After at most V steps a vertex repeats, which gives a cycle. Place that vertex first, remove it, and repeat on the remaining graph, which is still a DAG. This builds a topological order (this is exactly Kahn's algorithm).
+Consequence
+The algorithms for topological sorting also work as cycle tests: Kahn's algorithm outputs fewer than V vertices, and DFS finds a back edge, when the graph is not a DAG.
+'''
+
+[[snippet]]
+id = "ans-dijkstra-idea"
+title = "Answer: Dijkstra's algorithm idea and assumptions"
+topic = "answer"
+aliases = ["svar dijkstra idee", "answer explain dijkstra", "forklaring dijkstra korteste vej", "txt dijkstra", "docx dijkstra", "shortest path single source"]
+tags = ["graphs", "dijkstra", "shortest path"]
+notes = "Start with the assumptions an examiner wants stated: weighted, non-negative, single source."
+answer = '''
+Problem and assumptions
+Dijkstra's algorithm solves the single-source shortest path problem: given a weighted graph \( G = (V, E) \) with source s, it finds the minimum total weight \( dist[v] \) from s to every vertex v. It assumes that all edge weights are non-negative; the graph may be directed or undirected.
+Idea
+The algorithm keeps for every vertex a tentative distance \( dist[v] \) (initially 0 for s and infinity for all others) and a priority queue ordered by this value. It repeatedly takes the unfinished vertex u with the smallest tentative distance, declares \( dist[u] \) final, and relaxes all edges (u, v):
+\[ \text{if } dist[u] + w(u,v) < dist[v] \text{ then } dist[v] = dist[u] + w(u,v), \; prev[v] = u \]
+Step-by-step
+- Set \( dist[s] = 0 \), all other distances to infinity, and put all vertices in the priority queue.
+- While the queue is not empty: extract the vertex u with the smallest dist and relax every outgoing edge of u.
+- At the end \( dist \) holds the shortest distances, and following prev from a vertex back to s gives a shortest path (reverse it to read it from s).
+Vertices that cannot be reached from s keep the distance infinity.
+'''
+
+[[snippet]]
+id = "ans-dijkstra-correctness"
+title = "Answer: Dijkstra correctness invariant"
+topic = "answer"
+aliases = ["svar dijkstra korrekthed", "answer why dijkstra correct", "forklaring dijkstra bevis invariant", "txt dijkstra proof", "docx dijkstra correctness", "dijkstra invariant"]
+tags = ["graphs", "dijkstra", "correctness", "invariant"]
+notes = "Proof by contradiction on the first wrongly finalised vertex. Needs non-negative weights, which is used in the last step."
+answer = '''
+Claim
+When Dijkstra extracts a vertex u from the priority queue, \( dist[u] \) equals the true shortest distance \( \delta(s, u) \). The weights must be non-negative.
+Invariant
+For every vertex already extracted, \( dist \) is final and correct; for every other vertex, \( dist[v] \) is the length of the shortest path from s that uses only extracted vertices as intermediate vertices.
+Proof sketch
+Assume u is the first extracted vertex with \( dist[u] > \delta(s, u) \). Take a true shortest path from s to u, and let y be the first vertex on it that is not extracted, with x its predecessor, which is extracted. Since x was correctly finalised and the edge (x, y) was relaxed when x was extracted, \( dist[y] = \delta(s, y) \). Because all weights are non-negative, \( \delta(s, y) \le \delta(s, u) \). Then
+\[ dist[y] = \delta(s,y) \le \delta(s,u) < dist[u] \]
+so y has a smaller key than u. But Dijkstra extracted u and not y, which means \( dist[u] \le dist[y] \). This is a contradiction, so u cannot exist.
+Where non-negativity is used
+The step \( \delta(s,y) \le \delta(s,u) \) holds only if the rest of the path from y to u cannot have a negative weight.
+Conclusion
+Each vertex is extracted once and then never changes, so at the end all distances are correct.
+'''
+
+[[snippet]]
+id = "ans-dijkstra-negative"
+title = "Answer: why Dijkstra fails with negative edge weights (counterexample)"
+topic = "answer"
+aliases = ["svar dijkstra negative kanter", "answer dijkstra negative weights", "forklaring negative vaegte", "txt dijkstra negative", "docx dijkstra counterexample", "negative edge"]
+tags = ["graphs", "dijkstra", "negative weights", "counterexample"]
+notes = "Concrete counterexample with three vertices; check the numbers if you change them."
+answer = '''
+Claim
+Dijkstra's algorithm can give wrong answers when the graph has an edge with negative weight.
+Reason
+Dijkstra finalises the distance of a vertex when it is extracted, because it assumes that any other route to it must pass through vertices that are at least as far away, and adding more edges can only increase the length. A negative edge breaks this assumption: a longer route can become shorter after a later negative edge.
+Counterexample
+Take a directed graph with vertices s, a and b and edges s to a with weight 2, s to b with weight 3, and b to a with weight -2.
+- Dijkstra starts with \( dist[s] = 0 \). It relaxes the edges from s: \( dist[a] = 2 \) and \( dist[b] = 3 \).
+- It extracts a, the smallest, and finalises \( dist[a] = 2 \). Then it extracts b and relaxes the edge to a, but a is already finalised and is not updated (or is not re-extracted).
+- The true shortest path to a is s, b, a with weight \( 3 + (-2) = 1 \), which is less than 2. So the result for a is wrong.
+Remedy
+Use Bellman-Ford, which allows negative weights and detects negative cycles, in \( O(VE) \) time. Adding a constant to all weights does not help, because paths with more edges are then penalised more.
+'''
+
+[[snippet]]
+id = "ans-dijkstra-complexity"
+title = "Answer: Dijkstra running time with array, binary heap and Fibonacci heap"
+topic = "answer"
+aliases = ["svar dijkstra tid", "answer dijkstra complexity", "forklaring dijkstra kompleksitet", "txt dijkstra O((V+E) log V)", "docx dijkstra running time", "dijkstra runtime"]
+tags = ["graphs", "dijkstra", "complexity", "heap"]
+notes = "Gives all three variants with the counting argument. Pick the one that matches the code in the task."
+answer = '''
+Claim
+Dijkstra's algorithm runs in \( O((V+E) \log V) \) time with a binary heap, \( O(V^2) \) time with an unsorted array, and \( O(E + V \log V) \) with a Fibonacci heap. The space is \( O(V) \) for dist, prev and the queue, plus the graph. V is the number of vertices and E the number of edges, and the graph is stored as an adjacency list.
+Justification
+The algorithm performs V extract-min operations (one per vertex) and at most E decrease-key operations (one per successful relaxation, at most one per edge). So the total cost is
+\[ V \cdot T_{extract} + E \cdot T_{decrease} \]
+- Unsorted array: extract-min scans all entries, \( T_{extract} = O(V) \), and decrease-key is \( O(1) \). Total \( O(V^2 + E) = O(V^2) \), since \( E = O(V^2) \). This is best for dense graphs.
+- Binary heap: both operations cost \( O(\log V) \). Total \( O(V \log V + E \log V) = O((V+E) \log V) \). On a connected graph \( E \ge V - 1 \), so this is \( O(E \log V) \). On a sparse graph with \( E = O(V) \) it is \( O(V \log V) \).
+- Fibonacci heap: extract-min is \( O(\log V) \) amortised and decrease-key is \( O(1) \) amortised, giving \( O(E + V \log V) \). It is rarely faster in practice because of large constants.
+If a heap without decrease-key is used, a vertex may be inserted several times (up to E entries), but \( \log E \le 2 \log V \), so the bound stays \( O((V+E) \log V) \).
+The best, average and worst case have the same order when the whole graph is processed. With a binary heap on this graph, \( V = ${1:1000} \) and \( E = ${2:3000} \) give roughly \( (V+E) \log_2 V \approx ${3:40000} \) steps.
+'''
+
+[[snippet]]
+id = "ans-bellman-ford"
+title = "Answer: Bellman-Ford idea, running time and negative cycle detection"
+topic = "answer"
+aliases = ["svar bellman ford", "answer bellman-ford negative cycle", "forklaring negative cyklus", "txt bellman ford O(VE)", "docx bellman-ford", "bellman ford"]
+tags = ["graphs", "bellman-ford", "shortest path", "negative cycle"]
+notes = "Use when the graph may have negative weights. Includes why V-1 rounds are enough."
+answer = '''
+Claim
+Bellman-Ford finds the shortest distances from a source s to all vertices in \( O(VE) \) time and \( O(V) \) space, also when edges have negative weights, and it detects a negative cycle that is reachable from s.
+Algorithm
+- Set \( dist[s] = 0 \) and all other distances to infinity.
+- Repeat \( V-1 \) times: relax every edge (u, v), that is, if \( dist[u] + w(u,v) < dist[v] \) then update \( dist[v] \) and \( prev[v] \).
+- Do one more pass over all edges. If any edge can still be relaxed, the graph has a negative cycle reachable from s, and the distances are not defined. Otherwise the distances are correct.
+Why V-1 rounds are enough
+If there is no negative cycle, a shortest path to any vertex is simple, so it has at most \( V-1 \) edges. After round i, every vertex whose shortest path has at most i edges has its correct distance (induction on i: the last edge of the path is relaxed in round i, using the correct distance of its predecessor). Hence after \( V-1 \) rounds all distances are correct and no edge can be relaxed further.
+Why the extra pass detects a negative cycle
+If a reachable negative cycle exists, going around it lowers the total weight, so some edge on it can always be relaxed again, however many rounds we run.
+Running time
+Each pass costs \( O(E) \) and there are V passes, so \( O(VE) \). Dijkstra is faster, \( O((V+E)\log V) \), but needs non-negative weights.
+'''
+
+[[snippet]]
+id = "ans-floyd-warshall"
+title = "Answer: Floyd-Warshall idea, recurrence and running time"
+topic = "answer"
+aliases = ["svar floyd warshall", "answer all pairs shortest path", "forklaring alle par korteste vej", "txt floyd warshall O(V^3)", "docx floyd-warshall", "apsp"]
+tags = ["graphs", "floyd-warshall", "all pairs", "dynamic programming"]
+notes = "Exam E2023 asked for the all-pairs method. State why it fits (all pairs, matrix input, small V)."
+answer = '''
+Claim
+Floyd-Warshall computes the shortest distance between every pair of vertices in \( \Theta(V^3) \) time and \( \Theta(V^2) \) space. It allows negative edge weights but no negative cycles.
+Idea
+Number the vertices 1 to V. Let \( d_k[i][j] \) be the length of the shortest path from i to j that uses only vertices 1 to k as intermediate vertices. Then
+\[ d_k[i][j] = \min \left( d_{k-1}[i][j], \; d_{k-1}[i][k] + d_{k-1}[k][j] \right) \]
+because a shortest path either does not use vertex k (first case) or passes through k once, in which case it is a shortest path from i to k followed by a shortest path from k to j, both using only vertices below k.
+Base case: \( d_0[i][j] \) is the weight of the edge from i to j, 0 if \( i = j \), and infinity if there is no edge.
+Algorithm
+Three nested loops over k, then i, then j (k must be the outermost loop), updating the matrix in place. After the loop, \( d[i][j] \) is the shortest distance. If some \( d[i][i] < 0 \), there is a negative cycle.
+Running time
+There are \( V^3 \) iterations, each \( O(1) \), so \( \Theta(V^3) \) in the best, average and worst case. The space is the V by V matrix.
+When to use it
+All pairs are needed, the graph is dense or small, or the input is already a matrix. For sparse graphs with non-negative weights, running Dijkstra from every vertex costs \( O(V(V+E)\log V) \), which is better.
+'''
+
+[[snippet]]
+id = "ans-astar"
+title = "Answer: A* search, heuristic, admissible and consistent"
+topic = "answer"
+aliases = ["svar a stjerne", "answer a star heuristic admissible", "forklaring A* heuristik", "txt astar", "docx a* search", "a*"]
+tags = ["graphs", "astar", "heuristic", "shortest path"]
+notes = "Course covers A*. Tailor the heuristic: Euclidean distance on a map with coordinates; weights must not be smaller than the straight-line distance."
+answer = '''
+Idea
+A* finds a shortest path from a start vertex s to one goal vertex t. It works like Dijkstra but orders the priority queue by
+\[ f(n) = g(n) + h(n) \]
+where \( g(n) \) is the cost of the best path found so far from s to n, and \( h(n) \) is a heuristic estimate of the cheapest cost from n to t. The search stops when t is extracted from the queue. With \( h(n) = 0 \) for all n, A* is exactly Dijkstra.
+Conditions for optimality
+- Admissible: \( h(n) \le h^*(n) \) for all n, where \( h^*(n) \) is the true cheapest cost from n to t. The heuristic never overestimates. Then A* returns an optimal path.
+- Consistent: \( h(n) \le w(n,m) + h(m) \) for every edge (n, m), and \( h(t) = 0 \). A consistent heuristic is admissible, and with it each vertex is expanded at most once.
+Heuristic for this task
+${1:Straight-line (Euclidean) distance to the goal} is admissible, because no path between two points is shorter than the straight line, provided the edge weights are measured in the same unit and are at least the straight-line distance between their end points. (Manhattan distance is admissible only if movement is restricted to horizontal and vertical steps.)
+Why use A*
+The heuristic steers the search towards the goal, so fewer vertices are expanded than with Dijkstra, which expands in all directions. In the worst case, with a poor heuristic, A* is no better than Dijkstra, \( O((V+E)\log V) \) with a binary heap. It needs a heuristic (coordinates) and handles one goal at a time.
+'''
+
+[[snippet]]
+id = "ans-algorithm-choice-shortest-path"
+title = "Answer: compare BFS, Dijkstra, A* and Bellman-Ford and choose"
+topic = "answer"
+aliases = ["svar vaelg algoritme korteste vej", "answer bfs vs dijkstra vs astar", "forklaring fordele ulemper bfs dijkstra", "txt algorithm choice", "docx pros cons shortest path", "which algorithm"]
+tags = ["graphs", "bfs", "dijkstra", "astar", "comparison"]
+notes = "Exam Q4c: pros and cons of each and the graph features that decide. Tailor the final recommendation."
+answer = '''
+Comparison
+The choice depends on whether the graph is weighted, whether weights can be negative, whether a good heuristic exists, and whether we need one goal or all vertices.
+- BFS: time \( O(V+E) \). Finds the path with the fewest edges, which is a cheapest path only when the graph is unweighted or all weights are equal. Pro: simple and fastest. Con: ignores weights, so on a weighted graph it can return an expensive route.
+- Dijkstra: time \( O((V+E)\log V) \) with a binary heap. Finds cheapest paths to all vertices, for non-negative weights. Pro: correct on any weighted graph with non-negative weights, no extra information needed. Con: expands vertices in all directions, also away from the goal, and fails with negative weights.
+- A*: same worst case as Dijkstra. Finds a cheapest path to one goal if the heuristic is admissible. Pro: usually expands far fewer vertices. Con: needs a heuristic such as coordinates, handles one goal, and gives wrong results with an inadmissible heuristic.
+- Bellman-Ford: time \( O(VE) \). Handles negative weights and detects negative cycles, but is slower.
+Features that decide
+Weighted or unweighted, negative weights, coordinates for a heuristic, one goal or many, size and density of the graph, and whether an approximate answer is enough.
+Choice for this task
+${1:The graph is weighted with non-negative distances and coordinates are available, so I would use A* with the Euclidean heuristic; Dijkstra is the safe alternative if no coordinates exist.}
+'''
+
+[[snippet]]
+id = "ans-layered-graph-transfers"
+title = "Answer: layered graph model for line changes (transfer penalties)"
+topic = "answer"
+aliases = ["svar lagdelt graf skift", "answer graph model transfer time", "forklaring linjeskift model", "txt layered graph", "docx transfer graph dijkstra", "underground model"]
+tags = ["graphs", "modelling", "dijkstra", "transfer"]
+notes = "Re-exam 2026 Q4c (London Underground). Replace station and line names; keep the argument that all weights are non-negative."
+answer = '''
+Graph model
+Each physical station s is split into one vertex \( (s, L) \) for every line L that serves it. A vertex means that the passenger is at station s on line L.
+- Ride edges: between \( (s, L) \) and \( (s', L) \) for neighbouring stations s and s' on the same line L, with weight equal to the travel time between them.
+- Transfer edges: between \( (s, L_1) \) and \( (s, L_2) \) at an interchange station, with weight equal to the time needed to change line (walking and waiting), for example ${1:4} minutes. They are used in both directions if the graph is undirected.
+- Source and target: the start station is reached by a new source vertex with edges of weight 0 to all vertices \( (S, L) \), and similarly a new target vertex receives edges of weight 0 from all \( (T, L) \). Alternatively take the minimum of dist over all \( (T, L) \).
+Why Dijkstra gives the quickest route
+Every weight is non-negative, so Dijkstra is correct. The weight of a path in this graph equals the sum of ride times plus one transfer time for each line change, because a line change can only happen by taking a transfer edge. Hence the minimum-weight path is the route with the smallest total journey time including changes.
+Size
+With V' vertices and E' edges in the new graph, Dijkstra runs in \( O((V' + E') \log V') \). V' is at most the sum over stations of the number of lines, so the graph is only a small constant factor larger.
+'''
+
+[[snippet]]
+id = "ans-multi-goal-greedy"
+title = "Answer: visit several goals with repeated Dijkstra (greedy, not optimal)"
+topic = "answer"
+aliases = ["svar flere maal", "answer multiple goals nearest neighbour", "forklaring flere destinationer", "txt multi goal", "docx multi goal dijkstra", "delivery robot"]
+tags = ["graphs", "dijkstra", "greedy", "tsp", "approximation"]
+notes = "Exam 2026 Q4d. Pseudocode is in the code snippets (multi-goal-dijkstra); this is the prose and the complexity and optimality statements."
+answer = '''
+Idea
+Visiting k goals in a good order is a travelling-salesman-like problem, which is NP-hard, so I use a greedy approximation: always go to the nearest remaining goal.
+Algorithm
+- Let current be the start vertex and remaining the set of goals. The path so far is empty and the total cost is 0.
+- While remaining is not empty: run Dijkstra from current (once, giving the distance to all vertices) and pick the goal g in remaining with the smallest distance. If that distance is infinity, g is unreachable and is reported or skipped.
+- Append the shortest path to g (without repeating the vertex current), add its cost to the total, set current to g and remove g from remaining.
+- Return the full path and the total cost.
+Complexity
+Dijkstra with a binary heap costs \( O((V+E)\log V) \) and it is run k times (one per goal chosen), so the total is \( O(k (V+E) \log V) \). If instead Dijkstra is called separately for each pair (current, goal), it is \( O(k^2) \) calls.
+Optimality
+The result is not optimal in general: the nearest goal first can force a long detour later. The optimal order would try all \( k! \) orders (or use dynamic programming over subsets in \( O(k^2 2^k) \) after computing all pairwise distances). Since an approximate solution is accepted, the greedy version is a reasonable answer.
+'''
+
+[[snippet]]
+id = "ans-cut-property"
+title = "Answer: the cut property of minimum spanning trees"
+topic = "answer"
+aliases = ["svar snit egenskab", "answer cut property mst", "forklaring cut property bevis", "txt cut property", "docx mst cut", "light edge"]
+tags = ["graphs", "mst", "cut property", "proof"]
+notes = "This is the correctness basis for both Prim and Kruskal. Use the exchange proof."
+answer = '''
+Definition
+A cut of a graph is a split of the vertices into two non-empty sets S and \( V \setminus S \). An edge crosses the cut if it has one end in each set.
+Cut property
+Let A be a set of edges that is part of some minimum spanning tree, and let (S, \( V \setminus S \)) be a cut that no edge of A crosses. Then the lightest edge e that crosses the cut can be added to A, and \( A \cup \{e\} \) is still part of some minimum spanning tree. If e is the unique lightest crossing edge, it belongs to every minimum spanning tree.
+Proof (exchange argument)
+Let T be a minimum spanning tree that contains A. If e is in T we are done. Otherwise adding e to T creates a cycle. That cycle crosses the cut at e and must cross it again at another edge f of T. Then \( w(e) \le w(f) \), since e is the lightest crossing edge. Remove f and add e:
+\[ T' = T - \{f\} + \{e\}, \qquad w(T') = w(T) - w(f) + w(e) \le w(T) \]
+T' is still a spanning tree (it is connected and has \( V-1 \) edges), contains A (f is not in A, because A has no crossing edge), and is not heavier than T. So T' is also a minimum spanning tree and contains e.
+Use
+Prim chooses the cut to be the tree built so far against the rest. Kruskal chooses the cut to be one component of the current forest against the rest.
+'''
+
+[[snippet]]
+id = "ans-cycle-property"
+title = "Answer: the cycle property of minimum spanning trees"
+topic = "answer"
+aliases = ["svar cyklus egenskab", "answer cycle property mst", "forklaring cycle property", "txt cycle property", "docx mst cycle", "heaviest edge cycle"]
+tags = ["graphs", "mst", "cycle property", "proof"]
+notes = "Explains why Kruskal may skip an edge that closes a cycle."
+answer = '''
+Cycle property
+In a weighted undirected graph, if an edge e is the heaviest edge on some cycle, and it is strictly heavier than every other edge of that cycle, then e does not belong to any minimum spanning tree.
+Proof
+Suppose a minimum spanning tree T contains e. Removing e splits T into two components. The rest of the cycle is a path between the two end points of e, so it contains another edge f that connects the two components. Then
+\[ T' = T - \{e\} + \{f\}, \qquad w(T') = w(T) - w(e) + w(f) < w(T) \]
+because \( w(f) < w(e) \). T' is a spanning tree that is lighter than T, which contradicts that T is minimum. So e is not in any minimum spanning tree.
+Use
+Kruskal's algorithm considers the edges in increasing weight order and skips an edge whose end points are already in the same component. That edge would close a cycle in which it is the heaviest edge among the edges already chosen, so skipping it is safe. (If the weights are not distinct, an edge that ties for heaviest may be skipped without making the tree heavier, but it may not be the only choice.)
+'''
+
+[[snippet]]
+id = "ans-prim"
+title = "Answer: Prim's algorithm, correctness and running time"
+topic = "answer"
+aliases = ["svar prim", "answer prim algorithm", "forklaring prims algoritme mst", "txt prim", "docx prim mst", "prim running time"]
+tags = ["graphs", "mst", "prim", "complexity"]
+notes = "Includes array and heap variants. The course Prim code uses an array, O(V^2)."
+answer = '''
+Idea
+Prim's algorithm builds a minimum spanning tree of a connected, undirected, weighted graph by growing one tree from a start vertex. In every step it adds the cheapest edge that connects a vertex in the tree to a vertex outside the tree.
+Step-by-step
+- Start with the tree containing only ${1:vertex A}.
+- Keep for every vertex outside the tree the weight of the cheapest edge connecting it to the tree (key), initially infinity.
+- Repeat \( V-1 \) times: pick the vertex u outside the tree with the smallest key, add it and its edge to the tree, and update the key of each neighbour v of u outside the tree if \( w(u,v) < key[v] \).
+Correctness
+At every step the tree and the rest of the graph form a cut that no tree edge crosses. The chosen edge is the lightest edge crossing this cut, so by the cut property it belongs to a minimum spanning tree. After \( V-1 \) edges the tree spans all vertices.
+Running time
+- With an array and a linear scan for the minimum key: V rounds with an \( O(V) \) scan, plus \( O(E) \) updates, so \( O(V^2) \). Good for dense graphs.
+- With a binary heap: V extract-min operations and at most E decrease-key operations, each \( O(\log V) \), so \( O(E \log V) \) on a connected graph.
+- With a Fibonacci heap: \( O(E + V \log V) \).
+The space is \( O(V) \) beyond the graph. In this task the order in which vertices are added is ${2:A, C, B, D, E}.
+'''
+
+[[snippet]]
+id = "ans-kruskal"
+title = "Answer: Kruskal's algorithm, correctness and running time"
+topic = "answer"
+aliases = ["svar kruskal", "answer kruskal algorithm", "forklaring kruskals algoritme mst", "txt kruskal", "docx kruskal mst", "kruskal running time"]
+tags = ["graphs", "mst", "kruskal", "union-find", "complexity"]
+notes = "Shows why log E equals O(log V). Pair it with ans-union-find."
+answer = '''
+Idea
+Kruskal's algorithm builds a minimum spanning tree of a weighted undirected graph by sorting all edges by weight and adding them one by one, skipping any edge that would close a cycle.
+Step-by-step
+- Sort the edges in non-decreasing order of weight.
+- Start with V single-vertex sets in a union-find structure.
+- For each edge (u, v) in sorted order: if find(u) differs from find(v), add the edge to the tree and call union(u, v). Otherwise skip it.
+- Stop when the tree has \( V-1 \) edges. If the graph is not connected, the result is a minimum spanning forest.
+Correctness
+When an edge (u, v) joins two different components, consider the cut formed by the component of u against the rest. No chosen edge crosses it, and (u, v) is the lightest remaining edge that crosses it (all lighter edges were already considered and either added or skipped because they stayed inside a component). By the cut property it is safe. Skipped edges close cycles in which they are the heaviest, so by the cycle property they are not needed.
+Running time
+- Sorting: \( O(E \log E) \).
+- At most E find and union operations on union-find with path compression and union by rank: \( O(E \cdot \alpha(V)) \), almost linear.
+Since \( E \le V^2 \), we have \( \log E \le 2 \log V \), so \( O(E \log E) = O(E \log V) \). The sorting dominates, so the total is \( O(E \log V) \). The space is \( O(V + E) \).
+'''
+
+[[snippet]]
+id = "ans-union-find"
+title = "Answer: union-find with path compression and union by rank"
+topic = "answer"
+aliases = ["svar union find", "answer disjoint set path compression", "forklaring disjunkte maengder", "txt union find", "docx union-find", "dsu"]
+tags = ["graphs", "union-find", "mst", "amortized"]
+notes = "State the amortised bound with the inverse Ackermann function and say it is at most 4 for all practical n."
+answer = '''
+Definition
+A union-find (disjoint-set) structure maintains a partition of n elements into disjoint sets. It supports find(x), which returns the representative of the set containing x, and union(x, y), which merges the sets of x and y.
+Implementation
+Each set is a tree in which every element points to a parent, and the root is the representative. The elements are stored in an array parent[].
+- find(x): follow parent pointers up to the root.
+- Path compression: during find, make every visited vertex point directly to the root.
+- union(x, y): find both roots and make one root the child of the other.
+- Union by rank (or size): attach the root of the shorter (smaller) tree below the root of the taller (larger) tree, so trees stay shallow.
+Running time
+With union by rank alone the height of a tree is at most \( \log_2 n \), so find and union cost \( O(\log n) \). With both path compression and union by rank, a sequence of m operations on n elements costs
+\[ O(m \cdot \alpha(n)) \]
+where \( \alpha \) is the inverse Ackermann function, which grows so slowly that \( \alpha(n) \le 4 \) for any practical n. So each operation is almost constant amortised time. The cost is amortised: a single find can still be expensive, but the average over a sequence is almost constant.
+Space
+\( O(n) \) for the parent and rank arrays.
+'''
+
+[[snippet]]
+id = "ans-mst-unique"
+title = "Answer: when is the minimum spanning tree unique"
+topic = "answer"
+aliases = ["svar entydig mst", "answer is mst unique", "forklaring unikt udspaendende trae", "txt unique mst", "docx mst uniqueness", "distinct weights"]
+tags = ["graphs", "mst", "uniqueness", "proof"]
+notes = "The MST weight is always unique; the tree is unique if all weights are distinct (sufficient, not necessary)."
+answer = '''
+Claim
+All minimum spanning trees of a graph have the same total weight, but there may be several different trees. If all edge weights are distinct, the minimum spanning tree is unique. The converse does not hold: the tree can be unique even if some weights are equal.
+Example without uniqueness
+A triangle with three edges of weight 1 has three different minimum spanning trees, each consisting of two of the edges and having weight 2.
+Proof for distinct weights
+Assume two different minimum spanning trees \( T_1 \) and \( T_2 \) exist. Let e be the lightest edge that is in exactly one of them, say in \( T_1 \). Adding e to \( T_2 \) creates a cycle. This cycle contains an edge f that is not in \( T_1 \), since \( T_1 \) has no cycle. Then f is in exactly one of the trees, so \( w(f) > w(e) \) by the choice of e and distinct weights. Now
+\[ T_2' = T_2 - \{f\} + \{e\} \]
+is a spanning tree with \( w(T_2') = w(T_2) - w(f) + w(e) < w(T_2) \). This contradicts that \( T_2 \) is minimum. So there is only one minimum spanning tree.
+Consequence
+Prim and Kruskal may give different trees on a graph with equal weights, depending on tie-breaking, but both trees have the same weight.
+'''
+
+[[snippet]]
+id = "ans-greedy-exchange"
+title = "Answer: greedy algorithm and the exchange argument template"
+topic = "answer"
+aliases = ["svar graedig algoritme", "answer greedy choice property", "forklaring greedy bevis udskiftning", "txt greedy exchange argument", "docx greedy proof", "greedy"]
+tags = ["design", "greedy", "proof", "exchange argument"]
+notes = "Fill the bracketed problem. If the greedy choice is not optimal, replace the proof by a counterexample and say the result is approximate."
+answer = '''
+Greedy algorithm
+A greedy algorithm builds a solution step by step and at each step makes the choice that looks best right now, without revisiting earlier choices. For ${1:the problem} the greedy rule is: ${2:always take the interval that finishes first among those that do not overlap the chosen ones}.
+Why greedy may work
+It works when the problem has two properties.
+- Greedy-choice property: some optimal solution contains the greedy first choice.
+- Optimal substructure: after making the choice, the rest of the problem is a smaller instance of the same problem, and an optimal solution to it combined with the choice is optimal for the whole.
+Exchange argument
+Let O be any optimal solution. If O already contains the greedy choice g, we are done. Otherwise take the first element x of O that differs from g. Replace x by g in O. We show that the result O' is still feasible (${3:g finishes no later than x, so it does not overlap the following intervals}) and has value at least as good as O. Hence O' is also optimal and contains g. By induction on the number of steps, the greedy algorithm produces an optimal solution.
+Running time
+${4:Sorting costs \( O(n \log n) \) and the single pass costs \( O(n) \), so \( O(n \log n) \).}
+If no such argument holds, the greedy result may be only approximate: for example, with coins 1, 3 and 4 and amount 6, greedy gives 4+1+1 (three coins) while the optimum is 3+3 (two coins).
+'''
+
+[[snippet]]
+id = "ans-divide-conquer"
+title = "Answer: divide and conquer template with recurrence"
+topic = "answer"
+aliases = ["svar del og hersk", "answer divide and conquer", "forklaring divide conquer rekursionsligning", "txt divide conquer master theorem", "docx recurrence master theorem", "master theorem"]
+tags = ["design", "divide and conquer", "recurrence", "master theorem"]
+notes = "Fill a, b and f(n) from your algorithm and apply the master theorem. Merge sort numbers shown as default."
+answer = '''
+Template
+A divide and conquer algorithm has three steps.
+- Divide: split the problem of size n into a subproblems of size about \( n/b \). Here ${1:the array is split into two halves}, so \( a = ${2:2} \) and \( b = ${3:2} \).
+- Conquer: solve each subproblem recursively. The base case is ${4:an array of size 0 or 1, which is already sorted}.
+- Combine: build the answer from the sub-answers, costing \( f(n) \) time. Here ${5:merging two sorted halves}, so \( f(n) = \Theta(${6:n}) \).
+Recurrence
+\[ T(n) = a \, T(n/b) + f(n) \]
+Master theorem
+Compare f(n) with \( n^{\log_b a} \).
+- If \( f(n) = O(n^{\log_b a - \epsilon}) \) for some \( \epsilon > 0 \), then \( T(n) = \Theta(n^{\log_b a}) \).
+- If \( f(n) = \Theta(n^{\log_b a}) \), then \( T(n) = \Theta(n^{\log_b a} \log n) \).
+- If \( f(n) = \Omega(n^{\log_b a + \epsilon}) \) and \( a f(n/b) \le c f(n) \) for some \( c < 1 \), then \( T(n) = \Theta(f(n)) \).
+Result
+For \( a = 2 \), \( b = 2 \) and \( f(n) = \Theta(n) \) we have \( n^{\log_2 2} = n \), which matches f(n), so
+\[ T(n) = \Theta(n \log n) \]
+The recursion tree has \( \log_2 n \) levels, each costing \( \Theta(n) \) in total. The extra space is ${7:\( O(n) \) for the merge buffer plus \( O(\log n) \) for the recursion stack}.
+'''
+
+[[snippet]]
+id = "ans-dp-template"
+title = "Answer: dynamic programming template (subproblem, recurrence, base case, order, time, space)"
+topic = "answer"
+aliases = ["svar dynamisk programmering", "answer dynamic programming steps", "forklaring dp skabelon", "txt dp template", "docx dynamic programming", "dp"]
+tags = ["design", "dynamic programming", "template"]
+notes = "The general answer skeleton for any DP question; fill in the six items, then add a small table if asked."
+answer = '''
+Why dynamic programming applies
+The problem has optimal substructure (an optimal solution is built from optimal solutions to smaller subproblems) and overlapping subproblems (the same subproblem is needed many times, so storing its answer avoids repeated work).
+Step-by-step
+- Subproblem: let \( ${1:D[i][j]} \) be ${2:the best value for the first i items and capacity j}.
+- Recurrence: \( ${3:D[i][j] = \max(D[i-1][j], \; v_i + D[i-1][j - w_i])} \), because ${4:the optimal solution either skips or takes item i}.
+- Base cases: ${5:\( D[0][j] = 0 \) and \( D[i][0] = 0 \)}.
+- Order of computation: ${6:increasing i, and increasing j inside}, so that every entry depends only on entries that are already computed.
+- Answer: ${7:\( D[n][W] \)}. To recover the solution itself (not just its value), follow the choices backwards from this entry.
+Running time and space
+The table has ${8:\( (n+1)(W+1) \)} entries and each is computed in \( O(${9:1}) \) time, so the time is \( \Theta(${10:nW}) \) and the table needs \( \Theta(${10:nW}) \) space. If each entry depends only on the previous row, two rows (or one row) suffice, which reduces the space to \( \Theta(${11:W}) \), but then the solution cannot be recovered by walking back through the table.
+Memoisation (top-down recursion with a cache) computes the same entries and has the same running time, but only the entries that are needed.
+'''
+
+[[snippet]]
+id = "ans-dp-knapsack"
+title = "Answer: 0/1 knapsack by dynamic programming, pseudo-polynomial time"
+topic = "answer"
+aliases = ["svar rygsaek", "answer knapsack dynamic programming", "forklaring knapsack pseudopolynomiel", "txt knapsack nW", "docx knapsack", "0/1 knapsack"]
+tags = ["design", "dynamic programming", "knapsack", "pseudo-polynomial"]
+notes = "n items with weights w_i and values v_i, capacity W (integers). Includes the pseudo-polynomial wording."
+answer = '''
+Problem
+Given n items with integer weights \( w_i \) and values \( v_i \), and a knapsack of capacity W, choose a subset of the items with total weight at most W and the largest total value. Each item is used at most once.
+Subproblem and recurrence
+Let \( K[i][c] \) be the best value using only the first i items with capacity c. For each item we choose between skipping it and taking it:
+\[ K[i][c] = \max \left( K[i-1][c], \; v_i + K[i-1][c - w_i] \right) \quad \text{if } w_i \le c \]
+and \( K[i][c] = K[i-1][c] \) if \( w_i > c \). Base cases: \( K[0][c] = 0 \) for all c, and \( K[i][0] = 0 \). The answer is \( K[n][W] \).
+Running time and space
+The table has \( (n+1)(W+1) \) entries, each computed in \( O(1) \), so the time is \( \Theta(nW) \). Filling it row by row, only the previous row is needed, so the space can be reduced to \( \Theta(W) \) if the row is updated from large c down to small c (so that an item is not used twice).
+Pseudo-polynomial
+\( \Theta(nW) \) is polynomial in the value of W but not in the size of the input, because W is written with only \( \log_2 W \) bits. If W doubles in value but gains just one bit, the running time doubles. The problem is NP-hard, so no polynomial-time algorithm is known. A greedy rule such as best value per weight is not optimal in general for the 0/1 version.
+'''
+
+[[snippet]]
+id = "ans-dp-lcs"
+title = "Answer: longest common subsequence (LCS) by dynamic programming"
+topic = "answer"
+aliases = ["svar laengste faelles delsekvens", "answer LCS dynamic programming", "forklaring lcs", "txt longest common subsequence", "docx lcs", "lcs table"]
+tags = ["design", "dynamic programming", "lcs", "strings"]
+notes = "Strings X of length n and Y of length m. A subsequence need not be contiguous (unlike a substring)."
+answer = '''
+Problem
+A subsequence of a string keeps the characters in order but may skip characters. Given strings X of length n and Y of length m, find the length of the longest string that is a subsequence of both.
+Subproblem and recurrence
+Let \( L[i][j] \) be the LCS length of the first i characters of X and the first j characters of Y.
+\[ L[i][j] = L[i-1][j-1] + 1 \quad \text{if } x_i = y_j \]
+\[ L[i][j] = \max \left( L[i-1][j], \; L[i][j-1] \right) \quad \text{if } x_i \ne y_j \]
+Base cases: \( L[i][0] = 0 \) and \( L[0][j] = 0 \). The answer is \( L[n][m] \).
+Why the recurrence is correct
+If the last characters match, some optimal common subsequence ends with that character, and the rest is an LCS of the shorter prefixes. If they differ, at least one of the two last characters is not used, so the LCS is the better of dropping the last character of X or of Y.
+Running time and space
+The table has \( (n+1)(m+1) \) entries, each computed in \( O(1) \), so the time is \( \Theta(nm) \) and the space is \( \Theta(nm) \). If only the length is needed, two rows suffice and the space is \( O(\min(n, m)) \). To print the subsequence itself, follow the choices back from \( L[n][m] \) in \( O(n+m) \) time.
+For X = ${1:ABCB} and Y = ${2:BDCAB} the length is ${3:3}.
+'''
+
+[[snippet]]
+id = "ans-dp-edit-distance"
+title = "Answer: edit distance (Levenshtein) by dynamic programming"
+topic = "answer"
+aliases = ["svar redigeringsafstand", "answer edit distance", "forklaring levenshtein", "txt edit distance", "docx levenshtein", "string distance"]
+tags = ["design", "dynamic programming", "edit distance", "strings"]
+notes = "Operations: insert, delete, substitute, each costing 1."
+answer = '''
+Problem
+The edit distance between strings X of length n and Y of length m is the smallest number of single-character insertions, deletions and substitutions that turn X into Y.
+Subproblem and recurrence
+Let \( D[i][j] \) be the edit distance between the first i characters of X and the first j characters of Y.
+\[ D[i][j] = \min \left( D[i-1][j] + 1, \; D[i][j-1] + 1, \; D[i-1][j-1] + c \right) \]
+where \( c = 0 \) if \( x_i = y_j \) and \( c = 1 \) otherwise. The three terms are: delete \( x_i \), insert \( y_j \), and match or substitute.
+Base cases: \( D[i][0] = i \) (delete all i characters) and \( D[0][j] = j \) (insert all j characters). The answer is \( D[n][m] \).
+Order
+Fill the table row by row, from small i and j to large, since every entry depends on the entry above, to the left and diagonally above-left.
+Running time and space
+\( (n+1)(m+1) \) entries at \( O(1) \) each give \( \Theta(nm) \) time and \( \Theta(nm) \) space, or \( O(\min(n,m)) \) space if only the distance is needed.
+Example: the distance between ${1:kitten} and ${2:sitting} is ${3:3}.
+'''
+
+[[snippet]]
+id = "ans-dp-coin-change"
+title = "Answer: coin change (minimum number of coins) by dynamic programming"
+topic = "answer"
+aliases = ["svar moentveksling", "answer coin change", "forklaring coin change dp", "txt coin change", "docx coin change", "making change"]
+tags = ["design", "dynamic programming", "coin change", "greedy"]
+notes = "Includes the counterexample showing that greedy fails for general coin systems."
+answer = '''
+Problem
+Given n coin values \( c_1, \dots, c_n \) (unlimited supply of each) and an amount A, find the smallest number of coins that sum to A, or report that it is impossible.
+Subproblem and recurrence
+Let \( C[a] \) be the minimum number of coins for amount a.
+\[ C[a] = 1 + \min_{c_i \le a} C[a - c_i] \]
+Base case: \( C[0] = 0 \). If no coin fits or all sub-results are infinity, then \( C[a] = \infty \). The answer is \( C[A] \).
+The recurrence is correct because the last coin in an optimal solution for a has some value \( c_i \), and the remaining coins must be optimal for \( a - c_i \).
+Order
+Compute \( C[0], C[1], \dots, C[A] \) in increasing order, so that smaller amounts are ready when needed.
+Running time and space
+There are \( A+1 \) entries and each tries n coins, so the time is \( \Theta(nA) \), which is pseudo-polynomial in A, and the space is \( \Theta(A) \).
+Why not greedy
+Taking the largest coin first is optimal for some coin systems, but not in general. With coins 1, 3 and 4 and amount 6, greedy gives 4+1+1 (three coins), while the optimum is 3+3 (two coins).
+'''
+
+[[snippet]]
+id = "ans-dp-rod-cutting"
+title = "Answer: rod cutting by dynamic programming"
+topic = "answer"
+aliases = ["svar stang opdeling", "answer rod cutting", "forklaring rod cutting dp", "txt rod cutting", "docx rod cutting", "cut rod"]
+tags = ["design", "dynamic programming", "rod cutting"]
+notes = "Rod of length n, price p_i for a piece of length i. Time Theta(n^2)."
+answer = '''
+Problem
+A rod of length n can be cut into pieces of integer length. A piece of length i sells for the price \( p_i \). Find the cuts that give the largest total price.
+Subproblem and recurrence
+Let \( r[j] \) be the best total price for a rod of length j. The first piece in an optimal solution has some length i between 1 and j, and the rest is an optimal solution for length \( j - i \):
+\[ r[j] = \max_{1 \le i \le j} \left( p_i + r[j-i] \right) \]
+Base case: \( r[0] = 0 \). The answer is \( r[n] \).
+Order
+Compute \( r[1], r[2], \dots, r[n] \) in increasing order. To recover the cuts, store for each j the first-piece length i that gave the maximum.
+Running time and space
+Computing \( r[j] \) takes j steps, so the total is
+\[ \sum_{j=1}^{n} j = \frac{n(n+1)}{2} = \Theta(n^2) \]
+time and \( \Theta(n) \) space. Without storing results, the plain recursion recomputes subproblems and takes \( \Theta(2^n) \) time, which is why the table is needed.
+'''
+
+[[snippet]]
+id = "ans-sort-insertion"
+title = "Answer: insertion sort correctness and running time"
+topic = "answer"
+aliases = ["svar indsaettelsessortering", "answer insertion sort", "forklaring insertion sort", "txt insertion sort O(n^2)", "docx insertion sort", "insertion sort"]
+tags = ["sorting", "insertion sort", "complexity"]
+notes = "Best/worst/average stated. Stable and in place."
+answer = '''
+Idea
+Insertion sort keeps the first i elements sorted. In each step it takes the next element and moves it left past all larger elements until it is in its place in the sorted prefix.
+Correctness (loop invariant)
+Before iteration i, the elements in positions 0 to \( i-1 \) are the original first i elements in sorted order. Iteration i inserts the element at position i into its place, so the invariant holds for \( i+1 \). When \( i = n \) the whole array is sorted.
+Running time
+Inserting element i takes between 0 and i comparisons and shifts.
+- Worst case (reverse sorted input): element i is moved all the way, so the total is
+\[ \sum_{i=1}^{n-1} i = \frac{n(n-1)}{2} = \Theta(n^2) \]
+- Best case (already sorted input): one comparison per element, \( \Theta(n) \).
+- Average case (random order): about half the worst-case work, still \( \Theta(n^2) \).
+The running time is \( \Theta(n + I) \), where I is the number of inversions, so it is fast on nearly sorted data.
+Properties
+Space \( O(1) \) extra, so it is in place. It is stable if an element is moved only past strictly larger elements. It is a good choice for small or nearly sorted arrays.
+'''
+
+[[snippet]]
+id = "ans-sort-selection-bubble"
+title = "Answer: selection sort and bubble sort running time and properties"
+topic = "answer"
+aliases = ["svar udvalgssortering boblesortering", "answer selection sort bubble sort", "forklaring selection bubble", "txt selection sort", "docx bubble sort", "simple sorts"]
+tags = ["sorting", "selection sort", "bubble sort", "complexity"]
+notes = "Delete the algorithm that is not asked about. Both are Theta(n^2) in the worst case."
+answer = '''
+Selection sort
+In round i, selection sort finds the smallest element among positions i to \( n-1 \) and swaps it into position i. Finding the minimum of \( n - i \) elements takes \( n - i - 1 \) comparisons, regardless of the input order, so the total number of comparisons is
+\[ \sum_{i=0}^{n-2} (n-1-i) = \frac{n(n-1)}{2} = \Theta(n^2) \]
+in the best, average and worst case. It makes at most \( n-1 \) swaps. It is in place, \( O(1) \) extra space, and not stable, because the long-distance swap can move an element past an equal element.
+Bubble sort
+Bubble sort repeatedly passes through the array and swaps adjacent elements that are in the wrong order. After pass i, the i largest elements are in their final positions at the end.
+- Worst case (reverse sorted): pass i makes \( n - i \) comparisons, in total \( \frac{n(n-1)}{2} = \Theta(n^2) \).
+- Best case (already sorted): with an early exit when a pass makes no swap, one pass is enough, so \( \Theta(n) \). Without the early exit it is always \( \Theta(n^2) \).
+- Average case: \( \Theta(n^2) \).
+It is in place and stable (adjacent swaps only happen for strictly out-of-order pairs).
+Conclusion
+Both are \( \Theta(n^2) \) and only suitable for small inputs.
+'''
+
+[[snippet]]
+id = "ans-sort-merge"
+title = "Answer: merge sort running time, space and stability"
+topic = "answer"
+aliases = ["svar fletningssortering", "answer merge sort", "forklaring merge sort", "txt merge sort O(n log n)", "docx merge sort", "mergesort"]
+tags = ["sorting", "merge sort", "divide and conquer", "complexity"]
+notes = "Recurrence plus recursion-tree argument. Stability requires taking from the left half on ties."
+answer = '''
+Idea
+Merge sort splits the array into two halves, sorts each half recursively, and merges the two sorted halves into one sorted array. The base case is an array of at most one element.
+Merging
+Merging two sorted halves of total size n uses two pointers and always copies the smaller front element, so it takes \( \Theta(n) \) time and \( \Theta(n) \) extra space.
+Running time
+The recurrence is
+\[ T(n) = 2 \, T(n/2) + \Theta(n) \]
+The recursion tree has \( \log_2 n \) levels, and the merges on each level handle n elements in total, costing \( \Theta(n) \) per level. Hence
+\[ T(n) = \Theta(n \log n) \]
+in the best, average and worst case (the same follows from case 2 of the master theorem with \( a = 2 \), \( b = 2 \) and \( f(n) = \Theta(n) \)).
+Properties
+- Space: \( \Theta(n) \) for the merge buffer plus \( O(\log n) \) for the recursion stack.
+- Stable: when two elements are equal, the merge takes the one from the left half first.
+- Not in place with the usual array implementation.
+- Its running time does not depend on the input order, which makes it a safe choice, and it works well on linked lists and external data.
+'''
+
+[[snippet]]
+id = "ans-sort-quick-worst"
+title = "Answer: quicksort worst and best case with the recurrence"
+topic = "answer"
+aliases = ["svar quicksort vaerste tilfaelde", "answer quicksort worst case", "forklaring quicksort n^2", "txt quicksort recurrence", "docx quicksort worst", "quick sort"]
+tags = ["sorting", "quicksort", "recurrence", "complexity"]
+notes = "Say which pivot rule is used. Worst case needs bad pivots on every level, e.g. sorted input with first-element pivot."
+answer = '''
+Idea
+Quicksort chooses a pivot, partitions the array so that smaller elements come before the pivot and larger after it, and sorts the two parts recursively. Partitioning n elements costs \( \Theta(n) \).
+Worst case
+If the pivot is always the smallest or the largest element, one part has \( n-1 \) elements and the other is empty. With the pivot rule ${1:first element}, this happens when the input is ${2:already sorted}. Then
+\[ T(n) = T(n-1) + \Theta(n) \]
+Unrolling gives
+\[ T(n) = n + (n-1) + \dots + 1 = \frac{n(n+1)}{2} = \Theta(n^2) \]
+The recursion depth is n, so the stack can use \( \Theta(n) \) space.
+Best case
+If the pivot is always the median, the parts have equal size:
+\[ T(n) = 2 \, T(n/2) + \Theta(n) = \Theta(n \log n) \]
+The depth is \( \log_2 n \).
+Conclusion
+The worst case is \( \Theta(n^2) \) and the best case is \( \Theta(n \log n) \). Choosing the pivot randomly or as the median of three makes the worst case unlikely. Recursing on the smaller part first and looping on the larger part keeps the stack depth at \( O(\log n) \).
+'''
+
+[[snippet]]
+id = "ans-sort-quick-average"
+title = "Answer: quicksort average case O(n log n) with random pivot"
+topic = "answer"
+aliases = ["svar quicksort gennemsnit", "answer quicksort average case", "forklaring quicksort forventet tid", "txt quicksort expected time", "docx quicksort average", "expected comparisons"]
+tags = ["sorting", "quicksort", "average case", "probability"]
+notes = "Pair-comparison argument. Rank elements in sorted order z_1 < ... < z_n."
+answer = '''
+Claim
+With a uniformly random pivot (or on a random input permutation with distinct keys), quicksort makes \( O(n \log n) \) comparisons in expectation.
+Derivation
+Name the elements \( z_1 < z_2 < \dots < z_n \) in sorted order. Two elements are compared at most once, because after being compared one of them is the pivot and is then excluded from later calls. The elements \( z_i \) and \( z_j \) with \( i < j \) are compared only if one of them is the first pivot chosen among the \( j - i + 1 \) elements \( z_i, \dots, z_j \). If another element between them is chosen first, they are separated and never compared. All of these elements are equally likely to be picked first, so
+\[ P(z_i \text{ and } z_j \text{ compared}) = \frac{2}{j-i+1} \]
+The expected number of comparisons is the sum over all pairs:
+\[ \sum_{i=1}^{n-1} \sum_{j=i+1}^{n} \frac{2}{j-i+1} \le 2 n \sum_{k=2}^{n} \frac{1}{k} \le 2 n \ln n = O(n \log n) \]
+using that the harmonic sum \( \sum_{k=1}^{n} \frac{1}{k} \) is at most \( 1 + \ln n \).
+Conclusion
+The expected running time is \( \Theta(n \log n) \). The worst case is still \( \Theta(n^2) \), but it has very small probability with random pivots. Quicksort is usually fast in practice because partitioning is cache-friendly and in place, using \( O(\log n) \) expected stack space.
+'''
+
+[[snippet]]
+id = "ans-sort-heap"
+title = "Answer: heap sort running time and properties"
+topic = "answer"
+aliases = ["svar heapsort", "answer heap sort", "forklaring heap sort", "txt heapsort O(n log n)", "docx heapsort", "heapsort"]
+tags = ["sorting", "heap sort", "heap", "complexity"]
+notes = "Covers build-heap O(n) and the n extractions. Not stable, in place."
+answer = '''
+Idea
+Heap sort first arranges the array as a max-heap, a complete binary tree in the array where every parent is at least as large as its children. Then it repeatedly swaps the root (the maximum) with the last element of the heap, shrinks the heap by one, and restores the heap property by sifting the new root down.
+Running time
+- Building the heap bottom-up takes \( O(n) \) time. Sifting down from a node of height h costs \( O(h) \), and there are at most \( \lceil n / 2^{h+1} \rceil \) nodes of height h, so
+\[ \sum_{h=0}^{\lfloor \log_2 n \rfloor} \frac{n}{2^{h+1}} \cdot O(h) = O(n) \]
+because \( \sum_{h \ge 0} \frac{h}{2^h} = 2 \).
+- Then there are \( n-1 \) rounds, each with a sift-down of cost \( O(\log n) \), so \( O(n \log n) \).
+The total is \( \Theta(n \log n) \) in the best, average and worst case.
+Properties
+- In place: \( O(1) \) extra space.
+- Not stable, since swaps move elements over long distances.
+- Its worst case is better than quicksort and it needs no extra memory, but it is usually slower in practice because of poor cache behaviour.
+'''
+
+[[snippet]]
+id = "ans-sort-counting-radix"
+title = "Answer: counting sort and radix sort with their conditions"
+topic = "answer"
+aliases = ["svar taellesortering radixsortering", "answer counting sort radix sort", "forklaring linear sortering", "txt counting sort O(n+k)", "docx radix sort", "linear time sorting"]
+tags = ["sorting", "counting sort", "radix sort", "linear time"]
+notes = "These beat the n log n bound only because they do not compare elements. State the condition on the keys."
+answer = '''
+Counting sort
+Counting sort sorts n integer keys in the range 0 to k. It counts how many times each key occurs, turns the counts into starting positions by prefix sums, and places each element in the output array at its position, going through the input from the back to keep it stable.
+- Time: \( \Theta(n + k) \), one pass over the input and one over the counts. This is linear when \( k = O(n) \).
+- Space: \( \Theta(n + k) \). Stable. Not in place.
+- Condition: the keys are integers in a small known range. If k is much larger than n, for example \( k = n^2 \), it is not efficient.
+Radix sort
+Radix sort sorts numbers with d digits in base b by sorting on one digit at a time, starting with the least significant digit, using a stable sort (such as counting sort) for each pass.
+- Time: \( \Theta(d \, (n + b)) \). For n integers below \( n^c \), choose base \( b = n \), giving \( d = c \) digits and \( \Theta(n) \) time.
+- Space: \( \Theta(n + b) \).
+- Condition: the digit sort must be stable, otherwise the order from earlier passes is lost.
+Why this does not contradict the lower bound
+The \( \Omega(n \log n) \) lower bound applies only to comparison sorts. Counting and radix sort use the values of the keys as array indices instead of comparing keys.
+'''
+
+[[snippet]]
+id = "ans-sort-lower-bound"
+title = "Answer: comparison sort lower bound Omega(n log n) with decision tree"
+topic = "answer"
+aliases = ["svar nedre graense sortering", "answer comparison sort lower bound", "forklaring beslutningstrae", "txt decision tree n log n", "docx sorting lower bound", "n factorial leaves"]
+tags = ["sorting", "lower bound", "decision tree", "proof"]
+notes = "Full argument including log2(n!) = Theta(n log n). Applies to comparison-based sorting only."
+answer = '''
+Claim
+Every comparison-based sorting algorithm needs \( \Omega(n \log n) \) comparisons in the worst case.
+Proof
+Model the algorithm as a binary decision tree. Each internal node is a comparison between two elements, and its two children correspond to the two outcomes. Each leaf is the output, a permutation of the input.
+- To be correct on all inputs, the tree needs a distinct leaf for each of the \( n! \) possible orderings of n distinct elements. So the number of leaves is at least \( n! \).
+- A binary tree of height h has at most \( 2^h \) leaves, so \( 2^h \ge n! \), that is
+\[ h \ge \log_2 (n!) \]
+- The height h is the number of comparisons on the longest path, which is the worst case.
+Bounding the factorial
+Upper bound: \( n! \le n^n \), so \( \log_2 (n!) \le n \log_2 n \). Lower bound: at least \( n/2 \) of the factors in \( n! \) are at least \( n/2 \), so \( n! \ge (n/2)^{n/2} \) and
+\[ \log_2 (n!) \ge \frac{n}{2} \log_2 \frac{n}{2} = \Omega(n \log n) \]
+So \( \log_2 (n!) = \Theta(n \log n) \).
+Conclusion
+Every comparison sort has worst-case running time \( \Omega(n \log n) \). Merge sort and heap sort, with \( O(n \log n) \), are therefore asymptotically optimal among comparison sorts.
+'''
+
+[[snippet]]
+id = "ans-stable-inplace"
+title = "Answer: definitions of stable sort and in-place algorithm"
+topic = "answer"
+aliases = ["svar stabil in place", "answer stable sorting in-place definition", "forklaring stabil sortering", "txt stable in place", "docx stable sort", "stability"]
+tags = ["sorting", "stable", "in place", "definitions"]
+notes = "Definitions plus a prose overview of which standard sorts have the properties."
+answer = '''
+Definitions
+A sorting algorithm is stable if elements with equal keys keep their relative order from the input in the output. For example, if records are sorted by grade and two students have the same grade, the one who came first in the input still comes first. Stability matters when we sort by several keys in turn (as radix sort does).
+An algorithm is in place if it uses only \( O(1) \) extra memory in addition to the input array (some authors also allow \( O(\log n) \) for the recursion stack).
+Overview
+- Insertion sort: stable, in place, worst case \( \Theta(n^2) \).
+- Bubble sort: stable, in place, worst case \( \Theta(n^2) \).
+- Selection sort: not stable, in place, always \( \Theta(n^2) \).
+- Merge sort: stable, not in place (\( \Theta(n) \) extra), \( \Theta(n \log n) \) always.
+- Quicksort: not stable (usual array version), in place apart from the \( O(\log n) \) stack, worst case \( \Theta(n^2) \), average \( \Theta(n \log n) \).
+- Heap sort: not stable, in place, \( \Theta(n \log n) \) always.
+- Counting sort: stable, not in place, \( \Theta(n + k) \).
+Example showing instability
+Selection sort on the keys 2a, 2b, 1 swaps 2a with 1 in the first round and gives 1, 2b, 2a, which reverses the order of the two equal keys.
+'''
+
+[[snippet]]
+id = "ans-recursion-induction"
+title = "Answer: prove a recursive algorithm correct by induction and argue termination"
+topic = "answer"
+aliases = ["svar rekursion bevis induktion", "answer recursion correctness induction", "forklaring rekursion terminering", "txt induction proof recursion", "docx recursion termination", "call stack depth"]
+tags = ["recursion", "induction", "termination", "proof"]
+notes = "Fill the specification, base case and measure. Includes the call stack depth and space statement."
+answer = '''
+Specification
+The function ${1:sum(n)} should return ${2:the sum of the integers from 1 to n}, for every ${3:integer \( n \ge 0 \)}.
+Base case
+For ${4:\( n = 0 \)} the function returns ${5:0} directly, without a recursive call, which is correct because ${6:the empty sum is 0}.
+Induction step
+Assume (induction hypothesis) that the recursive call on the smaller input ${7:\( n-1 \)} returns the correct result ${8:the sum of 1 to n-1}. The function combines this result by ${9:adding n}, which gives
+\[ \frac{(n-1)n}{2} + n = \frac{n(n+1)}{2} \]
+which is the required result for n. By induction on n, the function is correct for all inputs in its domain.
+Termination
+Every recursive call is made on an argument that is strictly smaller (the measure ${11:n} decreases by at least 1 each call) and the measure cannot go below the base case. So the recursion reaches a base case after finitely many calls.
+Cost
+Number of calls: ${12:\( n+1 \)}, each doing \( O(1) \) work outside the recursion, so the time is \( O(${13:n}) \).
+Call stack: the maximum recursion depth is ${14:\( n+1 \)} active calls, each using \( O(1) \) memory, so the extra space is \( O(${15:n}) \). Without recursion elimination, a depth that is proportional to n can cause a stack overflow for large n.
+'''
+
+[[snippet]]
+id = "ans-kmp"
+title = "Answer: KMP string search idea and running time"
+topic = "answer"
+aliases = ["svar kmp", "answer knuth morris pratt", "forklaring kmp stringsoegning", "txt kmp failure function", "docx kmp", "prefix function"]
+tags = ["strings", "kmp", "pattern matching", "complexity"]
+notes = "Course covers KMP. Text of length n, pattern of length m."
+answer = '''
+Problem
+Find all occurrences of a pattern P of length m in a text T of length n. The naive method compares the pattern at every position of the text and takes \( O(nm) \) in the worst case, because after a mismatch it starts over and re-reads text characters.
+Idea
+The Knuth-Morris-Pratt algorithm never moves backwards in the text. It precomputes a failure table (prefix function) \( \pi \), where \( \pi[j] \) is the length of the longest proper prefix of P[0..j] that is also a suffix of P[0..j]. When a mismatch occurs after matching j characters, the pattern is shifted so that the next comparison continues with the first \( \pi[j-1] \) characters already known to match, and the text pointer stays where it is.
+Step-by-step
+- Build \( \pi \) for P (the pattern is matched against itself).
+- Scan the text from left to right. On a match, advance both pointers. On a mismatch with \( j > 0 \), set \( j = \pi[j-1] \) and compare again. On a mismatch with \( j = 0 \), advance the text pointer. When \( j = m \), report an occurrence and set \( j = \pi[m-1] \).
+Running time
+The text pointer only moves forward. Each mismatch step lowers j, and j rises by at most one per text character, so the total number of lowering steps is at most n. The scan costs \( O(n) \), and building \( \pi \) with the same argument costs \( O(m) \). The total is \( O(n + m) \), and the space is \( O(m) \).
+Example: for P = ${1:ABABC}, the failure table is ${2:0, 0, 1, 2, 0}.
+'''
+
+[[snippet]]
+id = "ans-tsp-np"
+title = "Answer: travelling salesman brute force O(n!) and NP-hardness"
+topic = "answer"
+aliases = ["svar rejsende saelger", "answer tsp brute force", "forklaring np haard", "txt tsp factorial", "docx tsp np-hard", "travelling salesman"]
+tags = ["design", "tsp", "np-hard", "brute force", "approximation"]
+notes = "Use when a task is a route or ordering problem and the exam says an approximate solution is accepted."
+answer = '''
+Problem
+The travelling salesman problem asks for the shortest route that visits each of n cities exactly once and returns to the start.
+Brute force
+Fix the start city. The remaining \( n-1 \) cities can be visited in any order, so there are \( (n-1)! \) different tours (half of that if the direction does not matter). Computing the length of a tour takes \( O(n) \), so trying all tours costs \( O(n \cdot (n-1)!) = O(n!) \). Already for \( n = 15 \) there are about \( 8.7 \cdot 10^{10} \) tours, so this is only usable for very small n.
+Better algorithms
+- Dynamic programming over subsets (Held-Karp): \( O(n^2 \, 2^n) \) time and \( O(n \, 2^n) \) space. It is still exponential.
+- Greedy nearest neighbour: always go to the closest unvisited city. It runs in \( O(n^2) \) but is not optimal, and it is not even guaranteed to be within a constant factor of the optimum.
+Complexity class
+The decision version of TSP is NP-complete, and the optimisation problem is NP-hard, so no polynomial-time algorithm is known (and none exists unless P = NP). For this reason an approximate answer, such as the nearest neighbour route, is acceptable when an exact solution is not required, as long as the answer states that the result is not necessarily optimal.
+'''
+
+[[snippet]]
+id = "ans-time-complexity-final-statement"
+title = "Answer: closing sentence for any complexity analysis (worst, best, average, space)"
+topic = "answer"
+aliases = ["svar afsluttende tidskompleksitet", "answer summarize complexity", "forklaring worst best average", "txt complexity conclusion", "docx big o statement", "complexity summary"]
+tags = ["complexity", "template", "big o"]
+notes = "Closing paragraph for graph or sorting analyses: defines symbols, states cases and space. Tailor the bracketed results."
+answer = '''
+Conclusion
+Let ${1:V} be the number of vertices and ${2:E} the number of edges (or n the number of elements). Under the assumption that ${3:the graph is stored as an adjacency list}, the algorithm has the following complexity.
+- Worst case: \( ${4:O((V+E) \log V)} \), reached when ${5:every edge causes a decrease-key in the heap}.
+- Best case: \( ${6:O(V+E)} \), reached when ${7:no relaxation succeeds after the first}.
+- Average case: ${8:the same order as the worst case}.
+- Extra space: \( ${9:O(V)} \) for ${10:the distance array, the predecessor array and the priority queue}, in addition to the \( O(V+E) \) used by the graph itself.
+We drop constant factors and lower-order terms, because Big-O describes how the running time grows with the input size. The bound is tight (Theta) if the same expression also bounds the running time from below.
+'''

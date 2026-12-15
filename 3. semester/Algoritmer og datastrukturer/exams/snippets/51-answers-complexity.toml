@@ -1,0 +1,728 @@
+# Answer templates (prose) for complexity analysis and recurrences. Paste, then tailor the tab stops.
+
+[[snippet]]
+id = "ans-def-big-o"
+title = "Answer: definition of Big-O"
+topic = "answer"
+aliases = ["svar big o definition", "answer big oh definition", "forklaring upper bound", "txt bigo", "docx bigo", "definition of O notation"]
+tags = ["complexity", "definition", "kompleksitet", "asymptotic"]
+notes = "Use when asked what O(g(n)) means or to justify a claim f(n) = O(g(n)). Tailor f, g and the constants."
+answer = '''
+Definition (Big-O). Let f(n) and g(n) be functions from the natural numbers to the non-negative reals, where n = ${1:the input size}. We write f(n) = O(g(n)) if there exist constants c > 0 and n_0 such that
+\[ f(n) \le c \cdot g(n) \quad \text{for all } n \ge n_0 \]
+In words: from some input size n_0 and onwards, f grows at most as fast as g, up to a constant factor c. Big-O is therefore an asymptotic upper bound.
+Example: ${2:3n^2+5n+2} = O(${3:n^2}), because it is at most ${4:10} \cdot ${3:n^2} for all n \ge ${5:1}.
+Note that Big-O only says "at most"; it does not say the bound is tight. A tight bound is written with Theta.
+'''
+
+[[snippet]]
+id = "ans-def-omega"
+title = "Answer: definition of Omega (lower bound)"
+topic = "answer"
+aliases = ["svar omega definition", "answer big omega definition", "forklaring lower bound", "txt omega", "docx omega", "definition of Omega notation"]
+tags = ["complexity", "definition", "kompleksitet", "asymptotic"]
+notes = "Use when asked for a lower bound or the meaning of Omega. Remember Omega is not the same as best case."
+answer = '''
+Definition (Omega). Let f(n) and g(n) be non-negative functions, where n = ${1:the input size}. We write f(n) = \Omega(g(n)) if there exist constants c > 0 and n_0 such that
+\[ f(n) \ge c \cdot g(n) \quad \text{for all } n \ge n_0 \]
+In words: from n_0 and onwards, f grows at least as fast as g, up to a constant factor. Omega is an asymptotic lower bound.
+Example: ${2:3n^2+5n+2} = \Omega(${3:n^2}), because it is at least ${4:3} \cdot ${3:n^2} for all n \ge ${5:1}.
+Omega is a statement about a function, not about a case: we can give an Omega bound for the worst case, the best case or the average case of an algorithm.
+'''
+
+[[snippet]]
+id = "ans-def-theta"
+title = "Answer: definition of Theta (tight bound)"
+topic = "answer"
+aliases = ["svar theta definition", "answer big theta definition", "forklaring tight bound", "txt theta", "docx theta", "definition of Theta notation"]
+tags = ["complexity", "definition", "kompleksitet", "asymptotic"]
+notes = "Use when asked what Theta means or to claim a tight bound. Show both the O and the Omega part."
+answer = '''
+Definition (Theta). We write f(n) = \Theta(g(n)) if there exist constants c_1 > 0, c_2 > 0 and n_0 such that
+\[ c_1 \cdot g(n) \le f(n) \le c_2 \cdot g(n) \quad \text{for all } n \ge n_0 \]
+Equivalently, f(n) = \Theta(g(n)) exactly when both f(n) = O(g(n)) and f(n) = \Omega(g(n)). So Theta is a tight bound: f and g grow at the same rate up to constant factors.
+Example: ${1:3n^2+5n+2} = \Theta(${2:n^2}), because ${3:3} \cdot ${2:n^2} \le ${1:3n^2+5n+2} \le ${4:10} \cdot ${2:n^2} for all n \ge ${5:1}.
+'''
+
+[[snippet]]
+id = "ans-drop-constants-lower-terms"
+title = "Answer: dropping constants and lower-order terms"
+topic = "answer"
+aliases = ["svar drop constants", "answer simplify bigo", "forklaring konstanter lavere led", "txt simplify", "docx simplify", "highest order term"]
+tags = ["complexity", "simplify", "kompleksitet"]
+notes = "Use as the last step of an operation count. Replace the polynomial and the dominant term."
+answer = '''
+The exact number of operations is
+\[ T(n) = ${1:3n^2+5n+2} \]
+where n = ${2:the input size}. For large n the term with the highest growth rate dominates the sum: the lower-order terms ${3:5n+2} are at most a constant times ${4:n^2} when n \ge 1, so they cannot change the growth rate.
+We also drop the constant factor ${5:3}, because Big-O and Theta are defined up to a constant factor.
+Therefore T(n) = \Theta(${4:n^2}).
+'''
+
+[[snippet]]
+id = "ans-why-ignore-constants"
+title = "Answer: why constants are ignored in Big-O"
+topic = "answer"
+aliases = ["svar why ignore constants", "answer constant factors", "forklaring hvorfor konstanter ignoreres", "txt constants", "docx constants", "why drop constant factor"]
+tags = ["complexity", "explanation", "kompleksitet"]
+notes = "Short justification paragraph for why we write O(n) and not O(3n) or O(n+5)."
+answer = '''
+Constant factors are ignored because they depend on the machine, the compiler and the exact way we count basic operations, whereas the growth rate depends only on the algorithm. Counting 3 operations or 5 operations per loop iteration does not change that the work grows linearly with n = ${1:the input size}.
+Formally, if f(n) \le c \cdot g(n) then also f(n) \le (2c) \cdot g(n), so O(g(n)) and O(${2:5} \cdot g(n)) are the same set of functions.
+Constants also cannot change the ranking for large inputs: an algorithm with running time c_1 n^2 is eventually slower than one with c_2 n, since
+\[ c_1 n^2 > c_2 n \quad \text{when} \quad n > \frac{c_2}{c_1} \]
+Therefore we only report the growth rate, here \Theta(${3:n}).
+'''
+
+[[snippet]]
+id = "ans-log-base-irrelevant"
+title = "Answer: why the base of the logarithm does not matter"
+topic = "answer"
+aliases = ["svar log base", "answer logarithm base", "forklaring logaritme base", "txt logbase", "docx logbase", "log2 vs ln"]
+tags = ["complexity", "logarithm", "kompleksitet"]
+notes = "Use when writing O(log n) without a base. Change the two bases if the question mentions a specific one."
+answer = '''
+We write O(log n) without a base because logarithms with different bases differ only by a constant factor. By the change-of-base rule,
+\[ \log_{${1:2}} n = \frac{\log_{${2:10}} n}{\log_{${2:10}} ${1:2}} = \frac{1}{\log_{${2:10}} ${1:2}} \cdot \log_{${2:10}} n \]
+and 1 / \log_{${2:10}} ${1:2} is a constant that does not depend on n. Since constant factors are absorbed by the constant c in the definition of Big-O, we get
+\[ \log_{${1:2}} n = \Theta(\log_{${2:10}} n) \]
+So O(\log_2 n), O(\ln n) and O(\log_{10} n) are the same class.
+'''
+
+[[snippet]]
+id = "ans-worst-best-average-wording"
+title = "Answer: worst, best and average case wording"
+topic = "answer"
+aliases = ["svar worst best average case", "answer cases of algorithm", "forklaring vaerste bedste gennemsnit", "txt cases", "docx cases", "worst case explanation"]
+tags = ["complexity", "cases", "kompleksitet"]
+notes = "Tailor the algorithm and the input that triggers each case. The example is linear search."
+answer = '''
+We analyse ${1:linear search} on an input of size n = ${2:the number of elements}. The running time depends on the input, so we distinguish three cases.
+- Worst case: the input that makes the algorithm do the most work, here ${3:the key is last or not present}. The algorithm does ${4:n} comparisons, so the worst case is O(${4:n}). This is an upper bound that holds for every input of size n.
+- Best case: the input that makes the algorithm do the least work, here ${5:the key is the first element}. The algorithm does ${6:1} comparison, so the best case is \Omega(${6:1}).
+- Average case: the expected cost over all inputs of size n under the assumption ${7:the key is equally likely to be at any position}. This gives about \frac{n}{2} comparisons, which is \Theta(n).
+Unless the question says otherwise, the complexity quoted for an algorithm is the worst case. Note that Big-O, Omega and Theta describe growth rates of a function, and each of the three cases has its own function.
+'''
+
+[[snippet]]
+id = "ans-single-loop-linear"
+title = "Answer: single loop is O(n)"
+topic = "answer"
+aliases = ["svar single loop", "answer one loop linear", "forklaring enkelt loekke", "txt loop1", "docx loop1", "linear loop complexity"]
+tags = ["complexity", "loop", "kompleksitet"]
+notes = "Use for a for-loop over all elements with a constant-time body. Tailor the loop bound and the body."
+answer = '''
+The time complexity is \Theta(n), where n = ${1:the number of elements}. Assuming the loop is: for i = 0 to ${2:n-1}, with a body that takes constant time (${3:one addition and one assignment}).
+Step-by-step: the loop body is executed once for each value of i, so it runs exactly n times. Each execution costs a constant c operations. The work before and after the loop (initialisation and return) is also constant.
+Total operations:
+\[ c \cdot n + c' \]
+We drop the constants, so the running time is \Theta(n). This holds in the best, average and worst case, because the loop does not depend on the values in the input, only on its size.
+Space complexity: ${4:O(1)} extra space, since only a few variables are used.
+'''
+
+[[snippet]]
+id = "ans-nested-loops-quadratic"
+title = "Answer: two full nested loops are O(n^2)"
+topic = "answer"
+aliases = ["svar nested loops", "answer double loop quadratic", "forklaring dobbelt loekke kvadratisk", "txt nested", "docx nested", "n squared loop"]
+tags = ["complexity", "loop", "kompleksitet"]
+notes = "Use when both loops run over the full range 0..n-1 independently of each other."
+answer = '''
+The time complexity is \Theta(n^2), where n = ${1:the number of elements}. Assuming the loops are: for i = 0 to ${2:n-1}, and inside it for j = 0 to ${3:n-1}, with a constant-time body.
+Step-by-step: the inner loop runs n times every time it is started, and the outer loop starts it n times. The body therefore executes
+\[ n \cdot n = n^2 \]
+times, each at constant cost. The total is c \cdot n^2 plus lower-order constant work, so the complexity is \Theta(n^2).
+This is the same in the best and worst case, because neither loop ends early. ${4:If a break could end the inner loop early, the best case would be smaller, but the worst case is still O(n^2).}
+Space complexity: O(1) extra space.
+'''
+
+[[snippet]]
+id = "ans-loop-triangular-series"
+title = "Answer: triangular nested loop is O(n^2)"
+topic = "answer"
+aliases = ["svar triangular loop", "answer double loop", "forklaring dobbelt loekke", "txt loop", "docx loop", "arithmetic series loop"]
+tags = ["complexity", "loop", "kompleksitet", "series"]
+notes = "Use when the inner loop starts at i or i+1 (or ends at i). Tailor the loops and the number of iterations per i."
+answer = '''
+The time complexity is \Theta(n^2), where n = ${1:the number of elements}. Assuming the loops are: for i = 0 to ${2:n-1}, and inside it for j = ${3:i} to ${4:n-1}, with a constant-time body.
+Step-by-step: the inner loop runs fewer times in each iteration of the outer loop: i = 0 gives n iterations, i = 1 gives n-1, ..., i = n-1 gives 1.
+Total operations:
+\[ n + (n-1) + \dots + 1 = \sum_{k=1}^{n} k \]
+Using the arithmetic series formula:
+\[ \frac{n(n+1)}{2} \]
+Simplified:
+\[ \frac{n^2+n}{2} \]
+We keep only the highest-order term and drop the constant factor 1/2, so the complexity is \Theta(n^2). Space complexity: O(1).
+Note: if the inner loop starts at i+1 instead, the sum is (n-1)+(n-2)+\dots+0 = \frac{n(n-1)}{2}, which is also \Theta(n^2).
+'''
+
+[[snippet]]
+id = "ans-loop-halving-log"
+title = "Answer: loop that halves the variable is O(log n)"
+topic = "answer"
+aliases = ["svar halving loop", "answer loop divides by two", "forklaring halvering logaritme", "txt halving", "docx halving", "log n loop"]
+tags = ["complexity", "loop", "logarithm", "kompleksitet"]
+notes = "Use for while loops where the variable is divided by 2 each iteration (binary search style). Change the start value if needed."
+answer = '''
+The time complexity is O(\log n), where n = ${1:the starting value or input size}. Assuming the loop is: i = ${2:n}; while i \ge 1: ${3:constant-time body}; i = i / 2 (integer division).
+Step-by-step: after k iterations the variable has the value
+\[ \frac{n}{2^k} \]
+The loop stops when this value drops below 1, that is when 2^k > n, so k > \log_2 n. The number of iterations is therefore
+\[ \lfloor \log_2 n \rfloor + 1 \]
+Each iteration costs constant time, so the total is \Theta(\log n). The base of the logarithm is irrelevant for Big-O, since different bases differ only by a constant factor.
+Space complexity: O(1).
+'''
+
+[[snippet]]
+id = "ans-loop-doubling-log"
+title = "Answer: loop that doubles the variable is O(log n)"
+topic = "answer"
+aliases = ["svar doubling loop", "answer loop multiplies by two", "forklaring fordobling logaritme", "txt doubling", "docx doubling", "i times two loop"]
+tags = ["complexity", "loop", "logarithm", "kompleksitet"]
+notes = "Use for loops of the form i = 1; while i < n; i = 2*i (or any constant factor k > 1)."
+answer = '''
+The time complexity is O(\log n), where n = ${1:the upper bound of the loop}. Assuming the loop is: i = 1; while i < ${2:n}: ${3:constant-time body}; i = i * 2.
+Step-by-step: the values of i are 1, 2, 4, 8, ..., so after k iterations i = 2^k. The loop stops at the first k where
+\[ 2^k \ge n \]
+that is k = \lceil \log_2 n \rceil iterations. Each iteration costs constant time, so the total time is \Theta(\log n).
+The same holds for any constant factor ${4:2}: the loop runs about \log_{${4:2}} n times, which differs from \log_2 n only by a constant factor.
+Space complexity: O(1).
+'''
+
+[[snippet]]
+id = "ans-loop-inner-halving-nlogn"
+title = "Answer: linear loop with inner halving loop is O(n log n)"
+topic = "answer"
+aliases = ["svar n log n loop", "answer loop with log inner", "forklaring n log n loekke", "txt nlogn", "docx nlogn", "outer n inner log"]
+tags = ["complexity", "loop", "logarithm", "kompleksitet"]
+notes = "Use when an outer loop of n iterations contains an independent loop that halves or doubles. If the inner bound depends on i, redo the sum."
+answer = '''
+The time complexity is \Theta(n \log n), where n = ${1:the number of elements}. Assuming the loops are: for i = 1 to ${2:n}, and inside it j = ${3:n}; while j \ge 1: ${4:constant-time body}; j = j / 2.
+Step-by-step: the inner loop halves j each time, so it runs
+\[ \lfloor \log_2 n \rfloor + 1 \]
+iterations, independent of i. The outer loop starts the inner loop n times, so the total number of body executions is
+\[ n \cdot (\lfloor \log_2 n \rfloor + 1) \]
+Keeping the highest-order term gives \Theta(n \log n). Space complexity: O(1).
+'''
+
+[[snippet]]
+id = "ans-loop-with-linear-helper"
+title = "Answer: loop calling an O(n) helper is O(n^2)"
+topic = "answer"
+aliases = ["svar loop helper call", "answer loop calls linear function", "forklaring loekke kalder hjaelpefunktion", "txt helper", "docx helper", "getNodeAt in loop"]
+tags = ["complexity", "loop", "linked-list", "kompleksitet"]
+notes = "Use for algorithms like a loop with getNodeAt(i) or contains() inside. Multiply the number of calls by the cost per call, and check whether the cost depends on i."
+answer = '''
+The time complexity is O(n^2), where n = ${1:the number of elements}. The algorithm has a loop that runs ${2:n} times and calls ${3:getNodeAt(i)} in each iteration. First we state the cost of the helper: ${3:getNodeAt(i)} takes O(${4:n}) time in the worst case, because ${5:it walks from the head through up to n nodes}.
+Step-by-step: n iterations, each doing one call of cost O(n), give
+\[ n \cdot O(n) = O(n^2) \]
+A more precise count, if the call costs about i steps in iteration i, is
+\[ \sum_{i=0}^{n-1} i = \frac{n(n-1)}{2} \]
+which is also \Theta(n^2). The other work inside the loop is constant and does not change the result.
+Space complexity: ${6:O(1)}.
+Remark: with an array-based list the helper is O(1), and the same loop would be O(n).
+'''
+
+[[snippet]]
+id = "ans-loop-index-access-cubic"
+title = "Answer: nested loops with O(n) access inside is O(n^3)"
+topic = "answer"
+aliases = ["svar cubic loop", "answer double loop with getNodeAt", "forklaring kubisk loekke", "txt cubic", "docx cubic", "contains duplicates linked list"]
+tags = ["complexity", "loop", "linked-list", "kompleksitet"]
+notes = "Typical for containsDuplicates on a linked list that uses get(i) in a double loop. Replace with an array and the result is O(n^2)."
+answer = '''
+The time complexity is O(n^3), where n = ${1:the number of elements}. Assuming the algorithm has two nested loops over indices i and j, and compares ${2:get(i)} with ${3:get(j)} in the body.
+Step-by-step: on a ${4:singly linked list} the call get(k) costs O(n) in the worst case, because it walks k nodes from the head. The body does two such calls, which costs O(n). The body runs for each pair (i, j), that is O(n^2) times, so
+\[ O(n^2) \cdot O(n) = O(n^3) \]
+On an array-based list get(k) costs O(1), so the same algorithm is O(n^2). The cost therefore comes from the data structure and not from the loop structure.
+Space complexity: O(1) extra space.
+'''
+
+[[snippet]]
+id = "ans-loops-independent-bounds"
+title = "Answer: nested loops with different sizes is O(n*m)"
+topic = "answer"
+aliases = ["svar two sizes loop", "answer loops n and m", "forklaring to input stoerrelser", "txt nm", "docx nm", "product of sizes"]
+tags = ["complexity", "loop", "kompleksitet"]
+notes = "Use when the two loops run over two different inputs. Do not write n^2 unless n = m."
+answer = '''
+The time complexity is \Theta(n \cdot m), where n = ${1:the length of the first input} and m = ${2:the length of the second input}. Assuming the loops are: for i = 0 to ${3:n-1}, and inside it for j = 0 to ${4:m-1}, with a constant-time body.
+Step-by-step: the inner loop runs m times for each of the n iterations of the outer loop, so the body executes
+\[ n \cdot m \]
+times. We cannot simplify this to n^2, because n and m are independent input sizes. If n = m the bound becomes \Theta(n^2).
+Space complexity: O(1).
+'''
+
+[[snippet]]
+id = "ans-sequential-blocks"
+title = "Answer: sequential code blocks, the largest term wins"
+topic = "answer"
+aliases = ["svar sequential blocks", "answer sum of complexities", "forklaring efter hinanden", "txt sequence", "docx sequence", "max of complexities"]
+tags = ["complexity", "sum-rule", "kompleksitet"]
+notes = "Use when a function does one thing and then another. Replace the two block costs."
+answer = '''
+The time complexity is O(${1:n^2}), where n = ${2:the number of elements}. The function consists of two blocks that run one after the other: block 1 (${3:a single loop}) takes O(${4:n}) and block 2 (${5:a nested loop}) takes O(${1:n^2}).
+Step-by-step: the running times of code that runs in sequence are added, and the sum rule says that only the larger term matters:
+\[ O(${4:n}) + O(${1:n^2}) = O(\max(${4:n}, ${1:n^2})) = O(${1:n^2}) \]
+This is because ${4:n} \le ${1:n^2} for n \ge 1, so the smaller block adds at most a constant factor. The block with the highest growth rate is the bottleneck.
+'''
+
+[[snippet]]
+id = "ans-recursion-tree-2n"
+title = "Answer: recursion with two calls of size n-1 is O(2^n)"
+topic = "answer"
+aliases = ["svar recursion tree 2^n", "answer exponential recursion", "forklaring rekursionstrae eksponentiel", "txt exp", "docx exp", "naive fibonacci complexity"]
+tags = ["complexity", "recursion", "kompleksitet", "recursion-tree"]
+notes = "Use for naive Fibonacci, subset enumeration and similar. For Fibonacci the exact base is about 1.618, but O(2^n) is a valid upper bound."
+answer = '''
+The time complexity is O(2^n), where n = ${1:the input parameter}. The function ${2:fib} makes two recursive calls on inputs of size n-1 (or n-2) and does constant work besides the calls, so
+\[ T(n) = 2T(n-1) + c, \quad T(0) = d \]
+Step-by-step with a recursion tree: the root is level 0. Every call has two children, so level k has 2^k calls. The recursion stops at depth at most n, so the tree has at most
+\[ \sum_{k=0}^{n} 2^k = 2^{n+1} - 1 \]
+calls. Each call costs a constant, so the total is O(2^n). Unrolling gives the same: T(n) = 2^n \cdot d + c(2^n - 1).
+${3:For Fibonacci the calls on n-2 make the tree smaller, so the tight bound is \Theta(\phi^n) with \phi \approx 1.618, but O(2^n) is still a correct upper bound.}
+Space complexity: O(n), since the recursion stack is at most n calls deep. Memoisation would reduce the time to O(n).
+'''
+
+[[snippet]]
+id = "ans-recursion-factorial-nfac"
+title = "Answer: recursion branching n, n-1, ... is O(n!)"
+topic = "answer"
+aliases = ["svar n factorial recursion", "answer permutations complexity", "forklaring fakultet rekursion", "txt nfac", "docx nfac", "permutation generation complexity"]
+tags = ["complexity", "recursion", "kompleksitet", "recursion-tree"]
+notes = "Use for generating all permutations or brute-force travelling salesman. Add the per-leaf work if each leaf costs more than O(1)."
+answer = '''
+The time complexity is O(n! \cdot ${1:n}), where n = ${2:the number of elements}. The algorithm ${3:generates all permutations}: at depth k of the recursion it chooses one of the n-k remaining elements, so a call at depth k makes n-k recursive calls.
+Step-by-step with a recursion tree: the number of calls at depth k is
+\[ n(n-1)\cdots(n-k+1) = \frac{n!}{(n-k)!} \]
+The total number of calls is
+\[ \sum_{k=0}^{n} \frac{n!}{(n-k)!} = n! \sum_{j=0}^{n} \frac{1}{j!} \le e \cdot n! \]
+so the number of calls is \Theta(n!). If each leaf does ${1:n} work (for example copying a permutation), the total is O(n! \cdot ${1:n}).
+Space complexity: O(n) for the recursion stack and the current permutation.
+'''
+
+[[snippet]]
+id = "ans-recurrence-t-n-1-const"
+title = "Answer: T(n) = T(n-1) + O(1) is O(n)"
+topic = "answer"
+aliases = ["svar recurrence n minus 1 constant", "answer linear recursion", "forklaring rekursionsligning lineaer", "txt rec1", "docx rec1", "factorial recurrence"]
+tags = ["recurrence", "recursion", "kompleksitet"]
+notes = "Use for recursive list traversal, factorial, sum of array by recursion. Tailor the function name."
+answer = '''
+The time complexity is \Theta(n), where n = ${1:the input size}. The function ${2:sum} does constant work and then calls itself on an input that is one smaller, so
+\[ T(n) = T(n-1) + c, \quad T(0) = d \]
+Step-by-step (unrolling): substituting the recurrence into itself repeatedly gives
+\[ T(n) = T(n-2) + 2c = T(n-3) + 3c = \dots = T(0) + n \cdot c \]
+So T(n) = d + cn = \Theta(n). Intuitively there are n+1 calls, one per value from n down to 0, and each costs a constant.
+Space complexity: O(n), because the recursion stack is n calls deep (no tail-call optimisation assumed).
+'''
+
+[[snippet]]
+id = "ans-recurrence-t-n-1-linear"
+title = "Answer: T(n) = T(n-1) + O(n) is O(n^2)"
+topic = "answer"
+aliases = ["svar recurrence n minus 1 linear", "answer quadratic recursion", "forklaring rekursionsligning kvadratisk", "txt rec2", "docx rec2", "selection sort recurrence"]
+tags = ["recurrence", "recursion", "kompleksitet", "series"]
+notes = "Use for recursive selection sort, worst-case quicksort (unbalanced partition), or a recursion that does a linear scan per call."
+answer = '''
+The time complexity is \Theta(n^2), where n = ${1:the input size}. The function ${2:selection sort} does a linear amount of work (${3:finding the minimum}) and then recurses on an input of size n-1, so
+\[ T(n) = T(n-1) + cn, \quad T(1) = d \]
+Step-by-step (unrolling): the work done at the levels of the recursion is cn, c(n-1), c(n-2), ..., c \cdot 2, plus d at the bottom. Summing,
+\[ T(n) = c\,(n + (n-1) + \dots + 2) + d \le c \cdot \frac{n(n+1)}{2} + d \]
+which is \Theta(n^2) by the arithmetic series formula.
+${4:This is also the worst case of quicksort when the pivot is always the smallest or largest element.}
+Space complexity: ${5:O(n)} for the recursion stack.
+'''
+
+[[snippet]]
+id = "ans-recurrence-merge-sort"
+title = "Answer: T(n) = 2T(n/2) + O(n) is O(n log n) (merge sort)"
+topic = "answer"
+aliases = ["svar merge sort recurrence", "answer divide and conquer nlogn", "forklaring flettesortering rekursionsligning", "txt mergesort", "docx mergesort", "2T(n/2)+n"]
+tags = ["recurrence", "recursion", "sorting", "kompleksitet", "recursion-tree"]
+notes = "Use for merge sort and any algorithm that splits in two halves and combines in linear time. The recursion tree is the full derivation, the master theorem is the quick check."
+answer = '''
+The time complexity is \Theta(n \log n) in the best, average and worst case, where n = ${1:the number of elements}. ${2:Merge sort} splits the input into two halves, sorts each recursively, and combines them in linear time (${3:merging}), so
+\[ T(n) = 2T(n/2) + cn, \quad T(1) = d \]
+Step-by-step with a recursion tree: level k has 2^k subproblems, each of size n/2^k. The work at level k is
+\[ 2^k \cdot c \cdot \frac{n}{2^k} = cn \]
+so every level costs cn. The sizes reach 1 after \log_2 n halvings, so there are \log_2 n + 1 levels. The total is
+\[ cn(\log_2 n + 1) = \Theta(n \log n) \]
+Check with the master theorem: a = 2, b = 2, f(n) = cn = \Theta(n^{\log_2 2}) = \Theta(n), which is case 2, so T(n) = \Theta(n \log n).
+Space complexity: O(n) extra space for the merge buffer, plus O(\log n) for the recursion stack.
+'''
+
+[[snippet]]
+id = "ans-recurrence-binary-search"
+title = "Answer: T(n) = T(n/2) + O(1) is O(log n) (binary search)"
+topic = "answer"
+aliases = ["svar binary search recurrence", "answer halving recurrence", "forklaring binaer soegning rekursionsligning", "txt binsearch", "docx binsearch", "T(n/2)+1"]
+tags = ["recurrence", "recursion", "search", "kompleksitet"]
+notes = "Use for binary search on a sorted array and BST lookup in a balanced tree."
+answer = '''
+The time complexity is O(\log n) in the worst case, where n = ${1:the number of elements in the sorted array}. ${2:Binary search} compares with the middle element, which costs constant time, and then continues in one half, so
+\[ T(n) = T(n/2) + c, \quad T(1) = d \]
+Step-by-step (unrolling): after k steps
+\[ T(n) = T(n/2^k) + k \cdot c \]
+The size reaches 1 when 2^k = n, i.e. k = \log_2 n, giving T(n) = d + c \log_2 n = \Theta(\log n). Master theorem check: a = 1, b = 2, f(n) = c = \Theta(n^{\log_2 1}) = \Theta(1), which is case 2, so T(n) = \Theta(\log n).
+The best case is O(1) (${3:the middle element is the key}). Space complexity: O(1) for the iterative version and O(\log n) for the recursive version because of the stack.
+Precondition: the array must be sorted and allow O(1) indexing.
+'''
+
+[[snippet]]
+id = "ans-recurrence-halving-linear"
+title = "Answer: T(n) = T(n/2) + O(n) is O(n)"
+topic = "answer"
+aliases = ["svar halving linear recurrence", "answer geometric series recurrence", "forklaring T(n/2)+n", "txt rec3", "docx rec3", "quickselect average recurrence"]
+tags = ["recurrence", "recursion", "kompleksitet", "series"]
+notes = "Use when only one half is processed but the split costs linear time (quickselect on average, some partition schemes)."
+answer = '''
+The time complexity is \Theta(n), where n = ${1:the input size}. The algorithm ${2:partitions the input} in linear time and then recurses on one half only, so
+\[ T(n) = T(n/2) + cn \]
+Step-by-step: unrolling gives a geometric series, since the work halves at each level:
+\[ cn + c\frac{n}{2} + c\frac{n}{4} + \dots \le cn \sum_{k=0}^{\infty} \left(\frac{1}{2}\right)^k = 2cn \]
+So T(n) = O(n), and T(n) \ge cn gives \Omega(n), hence \Theta(n). Master theorem check: a = 1, b = 2, n^{\log_2 1} = 1, and f(n) = cn = \Omega(n^{0+\epsilon}) with the regularity condition f(n/2) = cn/2 \le \frac{1}{2} f(n) satisfied, which is case 3, so T(n) = \Theta(n).
+'''
+
+[[snippet]]
+id = "ans-recurrence-2t-n-1"
+title = "Answer: T(n) = 2T(n-1) + O(1) is O(2^n)"
+topic = "answer"
+aliases = ["svar recurrence 2T(n-1)", "answer exponential recurrence", "forklaring rekursionsligning eksponentiel", "txt rec4", "docx rec4", "towers of hanoi recurrence"]
+tags = ["recurrence", "recursion", "kompleksitet", "series"]
+notes = "Use for Towers of Hanoi and naive subset recursion. The master theorem does NOT apply (n-1 is not n/b)."
+answer = '''
+The time complexity is \Theta(2^n), where n = ${1:the input size, for example the number of disks}. The function ${2:hanoi} makes two recursive calls on size n-1 and does constant work, so
+\[ T(n) = 2T(n-1) + c, \quad T(0) = d \]
+Step-by-step (unrolling): after k substitutions
+\[ T(n) = 2^k T(n-k) + c(2^k - 1) \]
+Setting k = n gives
+\[ T(n) = 2^n d + c(2^n - 1) = \Theta(2^n) \]
+The master theorem cannot be used here, because the subproblem size is n-1 and not n/b. ${3:For Towers of Hanoi the number of moves is exactly 2^n - 1.}
+Space complexity: O(n) for the recursion stack.
+'''
+
+[[snippet]]
+id = "ans-master-theorem"
+title = "Answer: statement of the master theorem"
+topic = "answer"
+aliases = ["svar master theorem", "answer master theorem statement", "forklaring mastersaetning", "txt master", "docx master", "master method cases"]
+tags = ["recurrence", "master-theorem", "kompleksitet"]
+notes = "Paste as the statement before applying it. Follow with ans-master-theorem-apply for the worked check."
+answer = '''
+Master theorem. Let a \ge 1 and b > 1 be constants, and let T(n) = a\,T(n/b) + f(n), where n = ${1:the input size}. The recurrence describes a algorithm that splits the problem into a subproblems of size n/b and spends f(n) on splitting and combining. Compare f(n) with n^{\log_b a}, the total work at the leaves of the recursion tree.
+- Case 1: if f(n) = O(n^{\log_b a - \epsilon}) for some \epsilon > 0, then T(n) = \Theta(n^{\log_b a}). The leaves dominate.
+- Case 2: if f(n) = \Theta(n^{\log_b a}), then T(n) = \Theta(n^{\log_b a} \log n). Every level costs about the same.
+- Case 3: if f(n) = \Omega(n^{\log_b a + \epsilon}) for some \epsilon > 0, and a\,f(n/b) \le c\,f(n) for some constant c < 1 and large n, then T(n) = \Theta(f(n)). The root dominates.
+The theorem does not cover recurrences of the form T(n-1), and it has gaps when f(n) is between the cases (for example n \log n against n).
+'''
+
+[[snippet]]
+id = "ans-master-theorem-apply"
+title = "Answer: applying the master theorem to a recurrence"
+topic = "answer"
+aliases = ["svar apply master theorem", "answer solve recurrence master", "forklaring brug mastersaetning", "txt master2", "docx master2", "solve T(n)=aT(n/b)+f(n)"]
+tags = ["recurrence", "master-theorem", "kompleksitet"]
+notes = "Fill in a, b, f(n), compute log_b a and choose the case. Example values give case 1: T(n)=8T(n/2)+n^2 is Theta(n^3)."
+answer = '''
+The recurrence is T(n) = ${1:8}\,T(n/${2:2}) + ${3:n^2}, so a = ${1:8}, b = ${2:2} and f(n) = ${3:n^2}.
+Step-by-step: first compute the critical exponent
+\[ \log_b a = \log_{${2:2}} ${1:8} = ${4:3} \]
+so n^{\log_b a} = n^{${4:3}}. Now compare f(n) = ${3:n^2} with n^{${4:3}}: ${5:f(n) grows polynomially slower, since n^2 = O(n^(3-1)), with epsilon = 1}. This is case ${6:1} of the master theorem, therefore
+\[ T(n) = \Theta(${7:n^3}) \]
+'''
+
+[[snippet]]
+id = "ans-amortized-dynamic-array"
+title = "Answer: amortized O(1) append in a doubling dynamic array"
+topic = "answer"
+aliases = ["svar amortized dynamic array", "answer vector push back amortized", "forklaring amortiseret fordobling", "txt amortized", "docx amortized", "array doubling geometric sum"]
+tags = ["complexity", "amortized", "dynamic-array", "kompleksitet", "series"]
+notes = "Use for ArrayList/vector push_back with capacity doubling. Tailor the starting capacity if the question gives one."
+answer = '''
+The amortized time of an append is O(1), although a single append can cost O(n) in the worst case. Assume the array starts with capacity ${1:1} and doubles its capacity when it is full, copying all elements to the new array.
+Step-by-step (aggregate method): consider n appends in a row. Each append writes one element, costing 1, which is n in total. A resize happens when the array holds 1, 2, 4, 8, ..., 2^k elements, where 2^k < n, and costs 2^k copies. The total copying cost is
+\[ 1 + 2 + 4 + \dots + 2^k = 2^{k+1} - 1 < 2n \]
+This is a geometric series dominated by its last term. The total cost of n appends is therefore less than n + 2n = 3n, and the cost per append is
+\[ \frac{3n}{n} = 3 = O(1) \]
+So the worst case of one append is O(n), but the amortized cost over any sequence is O(1). Amortized is not average-case: it is a guarantee for every sequence of operations, with no probability involved. Space complexity: O(n).
+'''
+
+[[snippet]]
+id = "ans-amortized-aggregate-method"
+title = "Answer: amortized analysis with the aggregate method"
+topic = "answer"
+aliases = ["svar aggregate method", "answer amortised cost general", "forklaring aggregat metode", "txt aggregate", "docx aggregate", "amortized vs worst case"]
+tags = ["complexity", "amortized", "kompleksitet"]
+notes = "General wording for any amortized claim. Replace the operation and the total cost bound."
+answer = '''
+The amortized cost of ${1:an operation} is O(${2:1}). In the aggregate method we bound the total cost of any sequence of n operations and divide by n.
+Step-by-step: let T(n) be the total cost of n operations starting from an empty ${3:data structure}. Most operations are cheap, costing ${4:O(1)}. A few operations are expensive, costing ${5:O(n)}, but they are rare: ${6:the expensive resize happens only when the size reaches a power of two}. Summing the cost of all operations gives T(n) \le ${7:3n}. The amortized cost per operation is
+\[ \frac{T(n)}{n} \le ${8:3} \]
+which is O(${2:1}).
+Note that the amortized bound is a worst-case guarantee over a sequence of operations, and a single operation may still be slow.
+'''
+
+[[snippet]]
+id = "ans-space-in-place"
+title = "Answer: space complexity and in-place"
+topic = "answer"
+aliases = ["svar space complexity", "answer in place algorithm", "forklaring pladskompleksitet", "txt space", "docx space", "extra memory"]
+tags = ["complexity", "space", "kompleksitet"]
+notes = "Say what you count (extra space beyond the input). Tailor the algorithm and the auxiliary memory."
+answer = '''
+The space complexity of ${1:the algorithm} is O(${2:1}) extra space, where n = ${3:the number of elements}.
+We count only the additional memory used beyond the input itself.
+Reasoning: the algorithm uses ${4:a constant number of variables (loop counters and a temporary value)}, and their number does not grow with n. It modifies the input array directly, so it is in-place.
+${5:If the algorithm instead allocates an auxiliary array of size n (for example the merge buffer in merge sort or the copy in a non-in-place filter), the extra space is O(n).}
+'''
+
+[[snippet]]
+id = "ans-space-recursion-stack"
+title = "Answer: space complexity of recursion is the stack depth"
+topic = "answer"
+aliases = ["svar recursion stack space", "answer call stack depth", "forklaring rekursion stak plads", "txt stack", "docx stack", "recursion depth memory"]
+tags = ["complexity", "space", "recursion", "kompleksitet"]
+notes = "Use when asked for space complexity of a recursive function. Replace the depth by the worst-case depth."
+answer = '''
+The space complexity is O(${1:n}), where n = ${2:the input size}. Every active recursive call occupies a stack frame of constant size (parameters, local variables and return address), and the number of frames alive at the same time equals the maximum recursion depth.
+Reasoning: in ${3:the worst case} the recursion reaches depth ${1:n}, because ${4:each call reduces the input size by one}. The memory is therefore
+\[ \text{depth} \cdot O(1) = O(${1:n}) \]
+For comparison: a recursion that halves the input has depth \log_2 n, giving O(\log n) space, and the same algorithm written with a loop uses O(1) space.
+Note that the total number of calls (the time) can be much larger than the depth: only the calls on the current path from the root are alive at once.
+'''
+
+[[snippet]]
+id = "ans-prove-big-o-constants"
+title = "Answer: prove f(n) = O(g(n)) with explicit constants"
+topic = "answer"
+aliases = ["svar prove big o", "answer show f is O of g", "forklaring bevis stor o", "txt proof", "docx proof", "find c and n0"]
+tags = ["complexity", "proof", "kompleksitet", "definition"]
+notes = "Typical exam: show 3n^2+5n+2 = O(n^2). Replace f and the coefficients; the trick is bounding each lower term by the leading power for n >= 1."
+answer = '''
+Claim: ${1:3n^2+5n+2} = O(${2:n^2}).
+Proof: we must find constants c > 0 and n_0 such that ${1:3n^2+5n+2} \le c \cdot ${2:n^2} for all n \ge n_0. Choose n_0 = 1. For n \ge 1 we have n \le n^2 and 1 \le n^2, therefore
+\[ ${1:3n^2+5n+2} \le ${3:3n^2 + 5n^2 + 2n^2} = ${4:10}\,n^2 \]
+So the definition is satisfied with c = ${4:10} and n_0 = 1, hence ${1:3n^2+5n+2} = O(${2:n^2}).
+For the lower bound, ${1:3n^2+5n+2} \ge ${5:3}\,n^2 for all n \ge 1, so the function is also \Omega(${2:n^2}) with c = ${5:3}, and therefore \Theta(${2:n^2}).
+'''
+
+[[snippet]]
+id = "ans-prove-not-big-o"
+title = "Answer: prove f(n) is not O(g(n)) by contradiction"
+topic = "answer"
+aliases = ["svar not big o proof", "answer show not upper bound", "forklaring bevis ikke stor o", "txt notbigo", "docx notbigo", "n squared not O of n"]
+tags = ["complexity", "proof", "kompleksitet", "definition"]
+notes = "Use for claims such as n^2 is not O(n). Replace the two functions and pick n larger than max(n0, c)."
+answer = '''
+Claim: ${1:n^2} is not O(${2:n}).
+Proof by contradiction: assume ${1:n^2} = O(${2:n}). Then there are constants c > 0 and n_0 such that
+\[ ${1:n^2} \le c \cdot ${2:n} \quad \text{for all } n \ge n_0 \]
+Dividing both sides by ${2:n} (which is positive) gives ${3:n \le c} for all n \ge n_0. But this is false for n = \max(n_0, \lceil c \rceil + 1), since then n > c. This contradicts the assumption, so ${1:n^2} is not O(${2:n}).
+'''
+
+[[snippet]]
+id = "ans-compare-growth-rates"
+title = "Answer: compare the growth of two functions"
+topic = "answer"
+aliases = ["svar compare growth", "answer n log n vs n squared", "forklaring sammenlign vaekst", "txt compare", "docx compare", "which grows faster"]
+tags = ["complexity", "comparison", "kompleksitet"]
+notes = "Divide both functions by their common factor, or use the limit of the ratio. Example: n log n versus n^2."
+answer = '''
+${1:n^2} grows faster than ${2:n \log n}, so ${2:n \log n} = O(${1:n^2}) but ${1:n^2} is not O(${2:n \log n}).
+Step-by-step: divide both functions by their common factor ${3:n}. We compare ${4:\log n} with ${5:n}. Since \log n \le n for all n \ge 1, we get
+\[ ${2:n \log n} \le ${1:n^2} \quad \text{for all } n \ge 1 \]
+which gives O with c = 1 and n_0 = 1. For the other direction we use the limit of the ratio:
+\[ \lim_{n \rightarrow \infty} \frac{${1:n^2}}{${2:n \log n}} = \lim_{n \rightarrow \infty} \frac{${5:n}}{${4:\log n}} = \infty \]
+The ratio is unbounded, so no constant c can make ${1:n^2} \le c \cdot ${2:n \log n} for all large n.
+'''
+
+[[snippet]]
+id = "ans-rank-growth-order"
+title = "Answer: ranking common functions by growth rate"
+topic = "answer"
+aliases = ["svar rank functions", "answer order of growth", "forklaring rangering vaekstrater", "txt ranking", "docx ranking", "growth hierarchy"]
+tags = ["complexity", "comparison", "kompleksitet"]
+notes = "Paste the chain and cut it down to the functions in the question. Justify each neighbour pair briefly."
+answer = '''
+Ordered from slowest to fastest growth, for large n:
+\[ 1 \; \ll \; \log n \; \ll \; \sqrt{n} \; \ll \; n \; \ll \; n \log n \; \ll \; n^2 \; \ll \; n^3 \; \ll \; 2^n \; \ll \; n! \]
+Here f \ll g means f(n) = O(g(n)) but g(n) is not O(f(n)). The ranking of ${1:the functions in the question} is therefore: ${2:list them in order}.
+Justification for the neighbours: a logarithm grows slower than any positive power of n; multiplying both sides of \log n \le n by n gives n \log n \le n^2; every polynomial n^k is eventually smaller than 2^n, because the exponential has a constant ratio 2 between consecutive terms and the polynomial ratio (1 + 1/n)^k tends to 1; and n! \ge 2^n for n \ge 4, since each factor from 4 upward is at least 2.
+'''
+
+[[snippet]]
+id = "ans-tree-height-trap"
+title = "Answer: tree height, visiting all nodes vs one path vs stored height"
+topic = "answer"
+aliases = ["svar tree height complexity", "answer height of tree O(n)", "forklaring traehoejde kompleksitet", "txt height", "docx height", "compute height vs stored height"]
+tags = ["complexity", "tree", "bst", "kompleksitet", "trap"]
+notes = "Three different costs, easy to confuse. Pick the matching paragraph or keep all three to contrast them. Height here counts edges on the longest root-to-leaf path."
+answer = '''
+Let n = ${1:the number of nodes} and h = the height of the tree (the number of edges on the longest path from the root to a leaf). The cost depends on what the operation does.
+- Computing the height by recursion, height(v) = 1 + max(height(left), height(right)), visits every node exactly once and does constant work in each, so it is \Theta(n), independent of the shape of the tree. The same holds for any traversal (inorder, preorder, postorder) and for counting nodes.
+- Following one root-to-leaf path, for example a lookup, insertion or deletion in a binary search tree, visits at most h + 1 nodes, so it is O(h). In a balanced tree such as an AVL tree h = O(\log n), giving O(\log n). In a degenerate tree (a chain) h = n - 1, giving O(n).
+- Reading a height that is stored in the node (as in an AVL tree, where every node keeps its height) is O(1). The price is that insertion and deletion must update the stored heights along the path, which is O(h).
+For ${2:the task in the question} the relevant case is ${3:the first one}, so the complexity is ${4:\Theta(n)}.
+'''
+
+[[snippet]]
+id = "ans-bst-lookup-height"
+title = "Answer: BST lookup is O(h), balanced vs degenerate"
+topic = "answer"
+aliases = ["svar bst lookup complexity", "answer binary search tree search", "forklaring bst soegning kompleksitet", "txt bstlookup", "docx bstlookup", "unbalanced bst worst case"]
+tags = ["complexity", "bst", "tree", "kompleksitet"]
+notes = "Use when asked for the worst case of lookup/insert/delete in a BST, possibly with a given tree shape."
+answer = '''
+The worst-case time complexity of a lookup in a binary search tree with n = ${1:the number of nodes} nodes is O(h), where h is the height of the tree.
+Reasoning: at each node the search compares the key with the node and continues in exactly one subtree, using constant work per node. The search follows a single path from the root and ends at the latest at a leaf, so it visits at most h + 1 nodes.
+The height depends on the shape of the tree:
+- Balanced (for example AVL, or a perfectly balanced tree): h = \Theta(\log n), so the lookup is O(\log n).
+- Degenerate (for example keys inserted in sorted order, so the tree is a chain): h = n - 1, so the lookup is O(n).
+For this tree, ${2:the shape given in the question}, we have h = ${3:n-1}, so the worst case is O(${4:n}). Insertion and deletion follow one path in the same way and are also O(h).
+'''
+
+[[snippet]]
+id = "ans-removeall-shifting-quadratic"
+title = "Answer: removing elements one at a time from an array is O(n^2)"
+topic = "answer"
+aliases = ["svar removeAll shifting", "answer remove in loop array", "forklaring fjern flere elementer skift", "txt removeall", "docx removeall", "removeAll_A"]
+tags = ["complexity", "array", "kompleksitet", "removeall"]
+notes = "Algorithm A style: for each match call remove(index), which shifts the tail. Tailor the name of the method and the number of matches."
+answer = '''
+The worst-case time complexity of ${1:removeAll_A} is O(n^2), where n = ${2:the number of elements in the array}.
+Step-by-step: the algorithm scans the array and, for every element that matches, calls remove(i). On an array-based list remove(i) must shift all elements after position i one step to the left, which costs O(n - i) = O(n) in the worst case. The scan itself costs O(n).
+The worst case is when ${3:all elements match}: then there are n removals, each shifting up to n - 1 elements, so the total number of moves is
+\[ (n-1) + (n-2) + \dots + 1 = \frac{n(n-1)}{2} \]
+which is \Theta(n^2). In general the cost is O(n \cdot k) for k removals, and k can be as large as n.
+Space complexity: O(1) extra space, because the removal happens in place.
+'''
+
+[[snippet]]
+id = "ans-removeall-copy-linear"
+title = "Answer: filtering in one pass is O(n)"
+topic = "answer"
+aliases = ["svar removeAll copy", "answer filter one pass", "forklaring fjern flere elementer kopier", "txt removeall2", "docx removeall2", "removeAll_B"]
+tags = ["complexity", "array", "kompleksitet", "removeall"]
+notes = "Algorithm B style: copy the elements to keep into a new array, or overwrite in place with a write index. Choose the space statement that matches."
+answer = '''
+The worst-case time complexity of ${1:removeAll_B} is O(n), where n = ${2:the number of elements in the array}.
+Step-by-step: the algorithm makes a single pass over the array. For each element it checks the condition (constant time) and, if the element is kept, copies it to ${3:the next free position of a result array}. Every element is read once and written at most once, so the total work is
+\[ n \cdot O(1) = O(n) \]
+This is faster than removing elements one at a time with remove(i), because the elements are never shifted repeatedly: each kept element moves directly to its final position once.
+Space complexity: ${4:O(n) extra space for the new array}. If the kept elements are instead written back into the same array with a write index, the extra space is O(1).
+'''
+
+[[snippet]]
+id = "ans-linked-list-last-singly"
+title = "Answer: last element of a singly linked list is O(n)"
+topic = "answer"
+aliases = ["svar singly linked list last", "answer find last node singly", "forklaring enkelt laenket liste sidste", "txt lastsingly", "docx lastsingly", "getLast singly linked"]
+tags = ["complexity", "linked-list", "kompleksitet"]
+notes = "Assumes only a head pointer. If the list keeps a tail pointer, reading the last element is O(1) but deleting it is still O(n)."
+answer = '''
+Finding the last element in a singly linked list that only has a head pointer takes O(n) time, where n = ${1:the number of nodes}.
+Reasoning: every node only points forward, so there is no direct access to the last node. We must start at the head and follow the next pointers until we reach a node whose next is null. This visits all n nodes and does constant work for each, which is \Theta(n) in the worst case and also in the best case (for a list of n nodes).
+Space complexity: O(1), since only one traversal pointer is needed.
+${2:If the list has a tail pointer, reading the last element is O(1).}
+'''
+
+[[snippet]]
+id = "ans-linked-list-last-doubly"
+title = "Answer: last element of a doubly linked list with tail is O(1)"
+topic = "answer"
+aliases = ["svar doubly linked list last", "answer tail pointer last element", "forklaring dobbelt laenket liste sidste", "txt lastdoubly", "docx lastdoubly", "getLast doubly linked"]
+tags = ["complexity", "linked-list", "kompleksitet"]
+notes = "Assumes the implementation keeps a tail (or a sentinel whose prev is the last node). Mention the assumption explicitly."
+answer = '''
+Finding the last element in a doubly linked list takes O(1) time. We assume the implementation keeps a ${1:tail pointer} (or a sentinel node whose prev pointer points to the last node).
+Reasoning: the last node is reached directly through ${1:the tail pointer}, in one step, independent of the number of nodes n. No traversal is needed.
+Deleting the last element is also O(1): the node's prev pointer gives its predecessor, whose next pointer is set to null, and the tail pointer is moved back one step. In a singly linked list the same deletion is O(n), because the predecessor of the last node can only be found by walking from the head.
+Space complexity: O(1).
+'''
+
+[[snippet]]
+id = "ans-why-o1"
+title = "Answer: short justification for O(1)"
+topic = "answer"
+aliases = ["svar why constant time", "answer justify O(1)", "forklaring hvorfor konstant tid", "txt o1", "docx o1", "constant time reason"]
+tags = ["complexity", "explanation", "kompleksitet"]
+notes = "One short paragraph to justify a constant-time claim. Name the exact operations and say why none depends on n."
+answer = '''
+${1:The operation} takes O(1) time, because it performs a fixed number of steps that does not depend on the input size n = ${2:the number of elements}.
+The steps are: ${3:one array access by index, one comparison and one assignment}.
+There is no loop and no recursion over the input, and each step is a basic operation that takes constant time.
+This holds in the worst case, so the bound is not only for the best case.
+'''
+
+[[snippet]]
+id = "ans-why-on"
+title = "Answer: short justification for O(n)"
+topic = "answer"
+aliases = ["svar why linear time", "answer justify O(n)", "forklaring hvorfor lineaer tid", "txt on", "docx on", "linear time reason"]
+tags = ["complexity", "explanation", "kompleksitet"]
+notes = "One short paragraph to justify a linear claim. Say what is visited in the worst case."
+answer = '''
+${1:The operation} takes O(n) time in the worst case, where n = ${2:the number of elements}.
+In the worst case, ${3:the key is last or absent}, the algorithm must ${4:inspect every element once}, and it spends constant time on each one.
+That gives n \cdot O(1) = O(n).
+It cannot be better than linear in the worst case, because ${5:an element that is never inspected could be the one we are looking for}, so the bound is also tight: \Theta(n).
+'''
+
+[[snippet]]
+id = "ans-why-ologn"
+title = "Answer: short justification for O(log n)"
+topic = "answer"
+aliases = ["svar why logarithmic time", "answer justify O(log n)", "forklaring hvorfor logaritmisk tid", "txt ologn", "docx ologn", "logarithmic reason"]
+tags = ["complexity", "explanation", "logarithm", "kompleksitet"]
+notes = "Use when the claim is that something halves (or follows a path in a balanced tree)."
+answer = '''
+${1:The operation} takes O(\log n) time, where n = ${2:the number of elements}. In each step the algorithm ${3:discards half of the remaining elements}, so the remaining size goes n, n/2, n/4, ..., 1. This takes
+\[ \log_2 n \]
+steps, and each step costs constant time.
+${4:In a balanced tree the same argument applies because the height is \Theta(\log n).} The precondition is ${5:that the data is sorted or balanced}; without it the bound is not valid.
+'''
+
+[[snippet]]
+id = "ans-theta-from-o-and-omega"
+title = "Answer: argue Theta by combining an upper and a lower bound"
+topic = "answer"
+aliases = ["svar theta by bounds", "answer tight bound argument", "forklaring taet graense", "txt tightbound", "docx tightbound", "O and Omega give Theta"]
+tags = ["complexity", "proof", "kompleksitet"]
+notes = "Use when you want to claim a tight bound for an algorithm in the worst case. Fill in one reason for each direction."
+answer = '''
+The worst-case time complexity of ${1:the algorithm} is \Theta(${2:n^2}), where n = ${3:the input size}.
+Upper bound (O): the algorithm executes at most ${4:n \cdot n} constant-time steps, because ${5:both loops run at most n times}. Hence T(n) = O(${2:n^2}).
+Lower bound (Omega): on the input ${6:an array with all elements equal} the algorithm executes at least ${7:n^2/2} steps, because ${8:the inner loop never exits early}. Hence the worst-case running time is \Omega(${2:n^2}).
+Since T(n) = O(${2:n^2}) and T(n) = \Omega(${2:n^2}), we conclude T(n) = \Theta(${2:n^2}).
+'''
+
+[[snippet]]
+id = "ans-loop-early-exit-worst-case"
+title = "Answer: loop with early exit, worst case vs best case"
+topic = "answer"
+aliases = ["svar early exit loop", "answer loop with break", "forklaring tidlig afslutning", "txt earlyexit", "docx earlyexit", "contains duplicates worst case"]
+tags = ["complexity", "loop", "cases", "kompleksitet"]
+notes = "Use when the question asks which input gives the worst case. Typical: search or duplicate check that returns as soon as it finds a match."
+answer = '''
+The worst-case time complexity of ${1:the function} is O(${2:n}), where n = ${3:the number of elements}, and the best case is O(${4:1}).
+The function returns early as soon as ${5:it finds a match}.
+Best case: ${6:the match is found in the first iteration}, so only ${4:1} iteration is executed.
+Worst case: ${7:there is no match (or the match is last)}, so the loop never exits early and executes all of its iterations: ${8:n} iterations of constant-time work, giving O(${2:n}).
+For the worst case the question asks about the input, so we state it explicitly: ${7:there is no match (or the match is last)}. The complexity we quote for the algorithm is the worst case, O(${2:n}).
+'''
+
+[[snippet]]
+id = "ans-halving-recursion-depth"
+title = "Answer: number of halvings until the size is 1"
+topic = "answer"
+aliases = ["svar number of halvings", "answer depth of halving recursion", "forklaring antal halveringer", "txt halvings", "docx halvings", "why log2 n levels"]
+tags = ["complexity", "logarithm", "recursion", "kompleksitet"]
+notes = "A reusable lemma for the number of levels in merge sort, binary search and balanced trees."
+answer = '''
+Starting from size n = ${1:the input size} and halving the size in each step, the size after k steps is
+\[ \frac{n}{2^k} \]
+The size becomes at most 1 when
+\[ 2^k \ge n \quad \Leftrightarrow \quad k \ge \log_2 n \]
+so the number of halvings is \lceil \log_2 n \rceil, that is \Theta(\log n). This is the depth of the recursion in ${2:merge sort and binary search}, and the height of a perfectly balanced binary tree with n nodes. Example: for n = ${3:1024} we need ${4:10} halvings, since ${3:1024} = 2^{${4:10}}.
+'''

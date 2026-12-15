@@ -76,3 +76,37 @@ checklist = '''
   edge cases, definitions, what the examiner expects written out). Section headers `## Name`. 8-30 items, short lines.
 - Title always starts with "Checklist: ". Aliases include "checklist <topic>", "tjekliste <emne>", "check <topic>", Danish terms.
 - `tags` holds the topic keywords (English + Danish) so that searching `snip graph`/`snip graf` lists the checklist.
+
+## Answer templates (topic = "answer", files `snippets/5X-answers-*.toml`)
+Plain human-readable English (or Danish) prose to paste into a Word/text exam answer. NOT code, NOT comments, no tables.
+```toml
+[[snippet]]
+id = "ans-nested-triangular-loop"         # always starts with ans-
+title = "Answer: triangular nested loop is O(n^2)"   # always starts with "Answer: "
+topic = "answer"
+aliases = ["svar triangular loop", "answer double loop", "forklaring dobbelt loekke", "txt loop", "docx loop"]
+tags = ["complexity", "loop", "kompleksitet"]     # first tag = group in generated/ANSWERS.md
+notes = "when to use + what to fill in"
+answer = '''
+Running time of the nested loop
+
+The outer loop runs ${1:n} times, so
+\[ T(n) = \sum_{i=1}^{${1:n}} i = \frac{n(n+1)}{2} = \Theta(n^2) \]
+- a bullet line
+'''
+```
+Rules (all checked by `python tools/snip.py --check`)
+- Field `answer` replaces `pseudo`/`cpp` (valid alone). It is only allowed with `topic = "answer"`, which in turn requires `answer`.
+- Layout: paragraphs, headings as plain lines ("Step-by-step", "Definition:"), bullets as `- `. No markdown tables (no line starting
+  with `|`), no code fences. Long lines are fine (prose wraps).
+- Math is LaTeX that Word's equation editor / WordMat accepts: display math as `\[ ... \]`, inline as `\( ... \)`.
+  `\[`/`\]` and `\(`/`\)` must balance. Use TOML literal strings (three single quotes) so backslashes are written once, exactly as LaTeX.
+- A backslash in `answer` is always literal LaTeX (`\frac`, `\Theta`, `\{`, `\\`). Do not double it: the VS Code generator escapes it
+  itself (`\\[` in the snippet JSON, which VS Code expands back to `\[`).
+- `$` is special: a literal dollar is written `\$`; any other `$` must start a tab stop (`${1:default}`, `${1}`, `${1|a,b|}`). So never
+  write `$x$` LaTeX. A default may contain balanced braces (`${1:n^{2}}`) but not `$`. Repeating `${1:n}` mirrors it.
+- Tab stops mark what the student tailors; `snip --plain` replaces them by the default words, so choose defaults that read as a
+  complete sentence.
+- Aliases: include `svar ...` (Danish), `answer ...`, `txt ...`, `docx ...` style names; VS Code prefixes (`ans-`, `svar-`, `txt-`,
+  `docx-` + name words, max 12 per snippet) are generated from the id and aliases. No `scope` is set (works in every language).
+

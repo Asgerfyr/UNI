@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SNIPPET_DIR = ROOT / "snippets"
 
 TOPICS = ("basics linear hashing recursion sorting heap trees graphs mst "
-          "design strings complexity checklist").split()
+          "design strings complexity checklist answer").split()
 REQUIRED = ("id", "title", "topic", "aliases")
-KNOWN = set(REQUIRED) | {"complexity", "notes", "pseudo", "cpp", "tags", "checklist"}
+KNOWN = set(REQUIRED) | {"complexity", "notes", "pseudo", "cpp", "tags", "checklist", "answer"}
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 STOPWORDS = {"of", "the", "a", "an", "in", "og", "i", "af", "en", "et", "til", "to", "for"}
 
@@ -69,6 +69,132 @@ def clean_body(text: str) -> str:
     return strip_tabstops(text.strip("\n")).rstrip() + "\n"
 
 
+# ------------------------------------------------------------ answer templates
+# An `answer` body is plain prose with LaTeX. In it a backslash is ALWAYS literal LaTeX
+# (\[ \( \frac \{ \\ ...), `\$` is a literal dollar, `${1:default}` / `${1}` / `$1` / `${1|a,b|}` are
+# tab stops, and any other `$` is an error. The VS Code generator re-escapes backslashes itself.
+_TAB_RE = re.compile(r"\$\{(\d+)\}|\$(\d+)|\$\{(\d+):((?:[^{}$]|\{(?:[^{}$]|\{[^{}$]*\})*\})*)\}|\$\{(\d+)\|([^{}$|]*)\|\}")
+
+
+def answer_tokens(text: str) -> tuple[list[tuple], list[str]]:
+    """Scan an answer body. Tokens: ('text', s) or ('tab', n, default, form). Plus error strings."""
+    toks: list[tuple] = []
+    errs: list[str] = []
+    buf: list[str] = []
+
+    def flush():
+        if buf:
+            toks.append(("text", "".join(buf)))
+            buf.clear()
+
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "\\":
+            nxt = text[i + 1] if i + 1 < n else ""
+            if nxt == "$":
+                buf.append("$")
+                i += 2
+            elif nxt == "\\":  # LaTeX line break: two literal backslashes
+                buf.append("\\\\")
+                i += 2
+            else:
+                buf.append("\\")
+                i += 1
+        elif c == "$":
+            m = _TAB_RE.match(text, i)
+            if not m:
+                line = text.count("\n", 0, i) + 1
+                errs.append(f"line {line}: unescaped '$' (write \\$ for a literal dollar; tab stops are "
+                            "${1:default}, and a default may not contain $)")
+                i += 1
+                continue
+            flush()
+            if m.group(1) is not None:
+                toks.append(("tab", int(m.group(1)), "", "plain"))
+            elif m.group(2) is not None:
+                toks.append(("tab", int(m.group(2)), "", "plain"))
+            elif m.group(3) is not None:
+                sub, e2 = answer_tokens(m.group(4))
+                errs += e2
+                toks.append(("tab", int(m.group(3)), "".join(t[1] if t[0] == "text" else t[2] for t in sub), "default"))
+            else:
+                opts = m.group(6).split(",")
+                toks.append(("tab", int(m.group(5)), opts[0], "choice:" + m.group(6)))
+            i = m.end()
+        else:
+            buf.append(c)
+            i += 1
+    flush()
+    return toks, errs
+
+
+def _tidy(text: str) -> str:
+    return "\n".join(l.rstrip() for l in text.split("\n")).rstrip()
+
+
+def answer_plain(text: str) -> str:
+    """Ready-to-paste answer: tab stops replaced by their default words."""
+    toks, _ = answer_tokens(text.strip("\n"))
+    return _tidy("".join(t[1] if t[0] == "text" else t[2] for t in toks)) + "\n"
+
+
+def answer_raw(text: str) -> str:
+    """Answer exactly as written (tab stops visible)."""
+    return _tidy(text.strip("\n")) + "\n"
+
+
+def _vs_escape(s: str) -> str:
+    return s.replace("\\", "\\\\").replace("$", "\\$").replace("}", "\\}")
+
+
+def answer_vscode(text: str) -> str:
+    """The text as it must appear in a VS Code snippet body (before JSON encoding)."""
+    toks, _ = answer_tokens(text.strip("\n"))
+    out = []
+    for t in toks:
+        if t[0] == "text":
+            out.append(t[1].replace("\\", "\\\\").replace("$", "\\$"))
+        elif t[3] == "plain":
+            out.append("${%d}" % t[1])
+        elif t[3] == "default":
+            out.append("${%d:%s}" % (t[1], _vs_escape(t[2])))
+        else:
+            out.append("${%d|%s|}" % (t[1], t[3][7:]))
+    return _tidy("".join(out))
+
+
+_MATH_RE = re.compile(r"\\\[(.*?)\\\]|\\\((.*?)\\\)", re.S)
+
+
+def latex_parts(text: str) -> list[str]:
+    r"""The math of an answer (\[ .. \] and \( .. \) unwrapped), tab stops replaced by defaults."""
+    plain = answer_plain(text)
+    out = []
+    for m in _MATH_RE.finditer(plain):
+        body = m.group(1) if m.group(1) is not None else m.group(2)
+        body = "\n".join(l.strip() for l in body.strip().split("\n"))
+        if body:
+            out.append(body)
+    return out
+
+
+def check_answer(text: str) -> list[str]:
+    errs = answer_tokens(text.strip("\n"))[1]
+    plain = answer_plain(text)
+    for ln, line in enumerate(plain.split("\n"), 1):
+        st = line.lstrip()
+        if st.startswith("|"):
+            errs.append(f"line {ln}: markdown table line (starts with '|'); use plain sentences or '- ' bullets")
+        if st.startswith("```") or st.startswith("~~~"):
+            errs.append(f"line {ln}: code fence not allowed in an answer (plain text only)")
+    if plain.count("\\[") != plain.count("\\]"):
+        errs.append("unbalanced \\[ ... \\] display math")
+    if plain.count("\\(") != plain.count("\\)"):
+        errs.append("unbalanced \\( ... \\) inline math")
+    return errs
+
+
 # --------------------------------------------------------------------- loading
 def checklist_bodies(text: str) -> tuple[str, str]:
     """A `checklist` field (plain lines like '[ ] mention X', '## Section') becomes a pseudo (#) and a cpp (//) comment body."""
@@ -93,12 +219,15 @@ class Snippet:
         self.notes = (d.get("notes") or "").strip()
         self.pseudo = (d.get("pseudo") or "").strip("\n")
         self.cpp = (d.get("cpp") or "").strip("\n")
+        self.answer = (d.get("answer") or "").strip("\n")
         if d.get("checklist") and not (self.pseudo or self.cpp):
             self.pseudo, self.cpp = checklist_bodies(d["checklist"])
         self.source = source
         self._index()
 
     def body(self, kind: str) -> str:
+        if kind == "answer":
+            return answer_plain(self.answer)
         return strip_tabstops(getattr(self, kind).strip("\n")).rstrip() + "\n"
 
     def _index(self) -> None:
@@ -120,7 +249,7 @@ def validate_dict(d: dict, source: str) -> list[str]:
     for k in REQUIRED:
         if k not in d:
             errs.append(f"{where}: missing required field '{k}'")
-    for k in ("id", "title", "topic", "complexity", "notes", "pseudo", "cpp", "checklist"):
+    for k in ("id", "title", "topic", "complexity", "notes", "pseudo", "cpp", "checklist", "answer"):
         if k in d and not isinstance(d[k], str):
             errs.append(f"{where}: '{k}' must be a string")
     for k in ("aliases", "tags"):
@@ -132,9 +261,21 @@ def validate_dict(d: dict, source: str) -> list[str]:
         errs.append(f"{where}: title is empty")
     if isinstance(d.get("topic"), str) and d["topic"] not in TOPICS:
         errs.append(f"{where}: topic '{d['topic']}' not in {', '.join(TOPICS)}")
-    bodies = [k for k in ("pseudo", "cpp", "checklist") if k in d]
+    bodies = [k for k in ("pseudo", "cpp", "checklist", "answer") if k in d]
     if not bodies:
-        errs.append(f"{where}: needs at least one of 'pseudo' / 'cpp' / 'checklist'")
+        errs.append(f"{where}: needs at least one of 'pseudo' / 'cpp' / 'checklist' / 'answer'")
+    if d.get("topic") == "answer":
+        if "answer" not in d:
+            errs.append(f"{where}: topic 'answer' needs an 'answer' field")
+        if isinstance(d.get("id"), str) and not d["id"].startswith("ans-"):
+            errs.append(f"{where}: answer ids must start with 'ans-'")
+        if isinstance(d.get("title"), str) and not d["title"].startswith("Answer: "):
+            errs.append(f"{where}: answer titles must start with 'Answer: '")
+    elif "answer" in d:
+        errs.append(f"{where}: 'answer' is only allowed with topic = 'answer'")
+    if isinstance(d.get("answer"), str) and d["answer"].strip():
+        for e in check_answer(d["answer"]):
+            errs.append(f"{where}: answer: {e}")
     for k in bodies:
         if isinstance(d[k], str) and not d[k].strip():
             errs.append(f"{where}: '{k}' is empty")

@@ -1,5 +1,7 @@
 # Cheat sheet (generated, do not edit)
 
+Answer templates (prose for Word) are in `ANSWERS.md`.
+
 ## basics
 
 ### Swap two elements (`swap`)

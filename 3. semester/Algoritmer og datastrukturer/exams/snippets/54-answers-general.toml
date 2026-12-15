@@ -1,0 +1,811 @@
+# Answer templates: cross-cutting phrases for written exam answers (prose, plain text, LaTeX for Word equations)
+
+[[snippet]]
+id = "ans-verb-describe"
+title = "Answer: how to answer a 'describe' question"
+topic = "answer"
+aliases = ["svar beskriv", "answer describe", "describe question", "beskriv opgave", "txt describe", "docx describe"]
+tags = ["general", "verb", "describe"]
+notes = "Use for 'Describe X'. State what it is, how it works step by step, and one property or cost. Tailor the three parts."
+answer = '''
+${1:X} is ${2:a one-sentence definition: what it is and what problem it solves}.
+
+It works as follows. ${3:Step 1: the initial state or setup.} ${4:Step 2: the main repeated step and what it changes.} ${5:Step 3: when it stops and what the result is.}
+
+The important properties are ${6:the key invariant or guarantee} and ${7:the cost, for example O(n) time and O(1) extra space}.
+'''
+
+[[snippet]]
+id = "ans-verb-explain"
+title = "Answer: how to answer an 'explain' question"
+topic = "answer"
+aliases = ["svar forklar", "answer explain", "explain question", "forklar opgave", "txt explain", "docx explain"]
+tags = ["general", "verb", "explain"]
+notes = "Use for 'Explain how/why'. Give the answer first, then the mechanism, then a small concrete example."
+answer = '''
+Short answer: ${1:the claim in one sentence}.
+
+The reason is ${2:the mechanism: which property or step causes the claim}. This holds because ${3:the definition or invariant it relies on}.
+
+Example: for ${4:a small concrete input}, ${5:what happens step by step and the result}. This agrees with the claim above.
+'''
+
+[[snippet]]
+id = "ans-verb-argue"
+title = "Answer: how to answer an 'argue' question"
+topic = "answer"
+aliases = ["svar argumenter", "answer argue", "argue question", "argumenter opgave", "txt argue", "docx argue"]
+tags = ["general", "verb", "argue"]
+notes = "Use for 'Argue that ...' or 'Argue for your choice'. Claim, 2-3 numbered reasons, one limitation, conclusion."
+answer = '''
+Claim: ${1:the statement to be argued}.
+
+Argument:
+- Reason 1: ${2:a fact or property that supports the claim}, which means ${3:the consequence}.
+- Reason 2: ${4:a second independent reason, for example a cost bound}.
+- Reason 3: ${5:an assumption that makes it valid, stated explicitly}.
+
+This relies on the assumption that ${6:the condition}. If it does not hold, ${7:what changes}.
+
+Therefore ${1:the statement to be argued}.
+'''
+
+[[snippet]]
+id = "ans-verb-show"
+title = "Answer: how to answer a 'show' question"
+topic = "answer"
+aliases = ["svar vis", "answer show", "show question", "vis at opgave", "txt show", "docx show"]
+tags = ["general", "verb", "show"]
+notes = "Use for 'Show that ...' or 'Show how ...'. For 'show that' give a short derivation; for 'show how' give a worked example."
+answer = '''
+We show that ${1:the statement}.
+
+Setup: let ${2:symbols and what they mean}. We assume ${3:assumptions}.
+
+Derivation: ${4:first step, with the reason}. Then ${5:second step, with the reason}. Hence ${6:the result}.
+
+This is exactly the statement to be shown.
+'''
+
+[[snippet]]
+id = "ans-verb-prove"
+title = "Answer: how to answer a 'prove' question"
+topic = "answer"
+aliases = ["svar bevis", "answer prove", "prove question", "bevis opgave", "proof structure", "txt prove", "docx prove"]
+tags = ["general", "verb", "prove", "proof"]
+notes = "Use for 'Prove that ...'. Announce the proof method first, then follow it exactly. See the induction, contradiction and loop invariant templates."
+answer = '''
+Claim: ${1:the statement to be proved}.
+
+Proof method: ${2:induction on n / contradiction / loop invariant / exchange argument / direct}.
+
+Proof. ${3:Step 1 of the proof with justification.} ${4:Step 2 with justification.} This gives ${5:the statement}.
+
+Every step uses only ${6:the definitions and assumptions stated above}. This completes the proof.
+'''
+
+[[snippet]]
+id = "ans-verb-justify"
+title = "Answer: how to answer a 'justify' question"
+topic = "answer"
+aliases = ["svar begrund", "answer justify", "justify question", "begrund opgave", "motivate", "txt justify", "docx justify"]
+tags = ["general", "verb", "justify"]
+notes = "Use for 'Justify your answer/choice'. The answer must be followed by because; never give only the result."
+answer = '''
+My answer is ${1:the result or choice}.
+
+Justification: this is correct because ${2:the property or rule that forces the result}. In this case ${3:the property} holds since ${4:the fact from the task}.
+
+If instead ${5:the other possibility}, then ${6:why it fails}. So ${1:the result or choice} is the right answer.
+'''
+
+[[snippet]]
+id = "ans-verb-compare"
+title = "Answer: how to answer a 'compare' question"
+topic = "answer"
+aliases = ["svar sammenlign", "answer compare", "compare question", "sammenlign opgave", "versus", "txt compare", "docx compare"]
+tags = ["general", "verb", "compare"]
+notes = "Use for 'Compare A and B'. Same criteria for both, then a recommendation that names the situation."
+answer = '''
+I compare ${1:A} and ${2:B} on time, space, simplicity and restrictions.
+
+Time: ${1:A} needs ${3:cost of A}, while ${2:B} needs ${4:cost of B}. Space: ${1:A} uses ${5:space of A}, ${2:B} uses ${6:space of B}.
+
+Simplicity and restrictions: ${7:which is easier to implement and which requires extra conditions such as sorted input or non-negative weights}.
+
+Conclusion: use ${1:A} when ${8:situation}, and ${2:B} when ${9:other situation}. For this task I choose ${10:the choice} because ${11:the reason}.
+'''
+
+[[snippet]]
+id = "ans-verb-example"
+title = "Answer: how to give an example"
+topic = "answer"
+aliases = ["svar eksempel", "answer example", "give an example", "giv et eksempel", "txt example", "docx example"]
+tags = ["general", "verb", "example"]
+notes = "Use for 'Give an example of ...'. The example must be concrete, small and checked against the definition."
+answer = '''
+Example: ${1:a concrete small input, for instance the array [3, 1, 2] or a graph with vertices A, B, C}.
+
+Why it is an example: ${2:the definition} requires ${3:the property}. In this input ${4:show the property holds, with the actual numbers}.
+
+So this input satisfies ${2:the definition}.
+'''
+
+[[snippet]]
+id = "ans-verb-draw"
+title = "Answer: how to answer a 'draw' question"
+topic = "answer"
+aliases = ["svar tegn", "answer draw", "draw question", "tegn opgave", "diagram step", "txt draw", "docx draw"]
+tags = ["general", "verb", "draw", "diagram"]
+notes = "Use for 'Draw the tree/graph/table after ...'. One picture per step, labelled, and a final marked result."
+answer = '''
+I draw the ${1:structure} after each ${2:insertion}, in the order ${3:the given order}.
+
+Figure 1 shows the structure after inserting ${4:first key}. Figure 2 shows it after inserting ${5:second key}: ${6:what changed and why}.
+
+Figure ${7:last} is the final result. It satisfies ${8:the defining property, for example inorder traversal is sorted}, and its height is ${9:h} (counted in edges).
+'''
+
+[[snippet]]
+id = "ans-verb-trace"
+title = "Answer: how to write a trace of an algorithm"
+topic = "answer"
+aliases = ["svar trace", "answer trace", "trace algorithm", "kørsel trin for trin", "step by step execution", "txt trace", "docx trace"]
+tags = ["general", "verb", "trace", "execution"]
+notes = "Use for 'Show how the algorithm runs on ...'. Give the start state, one sentence per step with the changed variables, then the final state."
+answer = '''
+Initial state: ${1:the input and the initial values of all variables}.
+
+Step 1: ${2:what is examined or chosen, and why}. Now ${3:the changed variables and their new values}.
+Step 2: ${4:what is examined or chosen}. Now ${5:the changed variables}.
+Step 3: ${6:next step, repeat as needed}.
+
+The algorithm stops because ${7:the stopping condition is met}. The final state is ${8:the result}, which is the output.
+'''
+
+[[snippet]]
+id = "ans-verb-result"
+title = "Answer: how to answer 'what is the output / result'"
+topic = "answer"
+aliases = ["svar output", "answer output", "what is the output", "hvad er resultatet", "result of code", "txt output", "docx output"]
+tags = ["general", "verb", "output", "result"]
+notes = "Use for 'What is the output/result of this code?'. Give the result first, then the evidence from a short trace."
+answer = '''
+The output is ${1:the exact output, in the exact order and format}.
+
+Explanation: the function ${2:one-sentence description of what the code computes}. For the input ${3:input}, ${4:the loop or recursion goes through the values ...}, and finally ${5:the printed or returned value}.
+
+For a general input the function ${6:computes this general result}.
+'''
+
+[[snippet]]
+id = "ans-pseudocode-open"
+title = "Answer: how to introduce a pseudocode solution"
+topic = "answer"
+aliases = ["svar pseudokode intro", "answer pseudocode", "forklaring pseudokode", "write pseudocode", "txt pseudocode", "docx pseudocode"]
+tags = ["general", "pseudocode"]
+notes = "Open every 'write pseudocode' answer with assumptions and the idea, then the code, then complexity. Tailor all parts."
+answer = '''
+Assumptions: the input is ${1:the input and its type}, with ${2:preconditions, for example n >= 1 and keys are distinct}. The function returns ${3:the result}. I use 0-based indexing.
+
+Idea: ${4:the algorithm in one sentence, for example scan the array once and keep the best value seen so far}.
+
+Pseudocode:
+${5:function name(parameters):}
+    ${6:body}
+
+The special cases ${7:empty input, one element, duplicates} are handled by ${8:the line or check that handles them}. The running time is ${9:O(n)} in the worst case, because ${10:the reason}, and the extra space is ${11:O(1)}.
+'''
+
+[[snippet]]
+id = "ans-complexity-closing"
+title = "Answer: closing sentence for time and space complexity"
+topic = "answer"
+aliases = ["svar kompleksitet afslutning", "answer complexity", "time complexity sentence", "tidskompleksitet svar", "worst case sentence", "txt complexity", "docx complexity"]
+tags = ["general", "complexity", "time", "space"]
+notes = "Closing sentence for any complexity answer: case, symbols defined, cost per step, total, tightness, space."
+answer = '''
+Let n be ${1:the number of elements}. In the worst case, which occurs when ${2:the input that is worst, for example the array is sorted in reverse}, the loop runs ${3:n} times and each iteration costs ${4:O(1)}.
+
+\[ T(n) = ${5:n} \cdot ${6:1} = ${7:n} \]
+
+Hence the worst-case running time is \( \Theta(${8:n}) \). The bound is tight because ${9:the worst input really performs that many steps}. The best case is \( ${10:O(1)} \) when ${11:the input that is best}.
+
+The extra space is \( ${12:O(1)} \), not counting the input${13: and not counting the recursion stack}.
+'''
+
+[[snippet]]
+id = "ans-complexity-loops"
+title = "Answer: how to derive a running time from loops"
+topic = "answer"
+aliases = ["svar loop analyse", "answer loop analysis", "count iterations", "tael iterationer", "nested loops", "txt loops", "docx loops"]
+tags = ["general", "complexity", "loops"]
+notes = "Use when asked for the complexity of given code. Count the innermost step exactly, then simplify."
+answer = '''
+I count how often the innermost statement ${1:statement} is executed, where n is ${2:the input size}. I assume that each basic operation (comparison, assignment, array access) costs O(1).
+
+The outer loop runs for i = ${3:0} to ${4:n - 1}. For a given i the inner loop runs ${5:n - i} times. The total number of executions is
+
+\[ \sum_{i=0}^{n-1} (n - i) = \frac{n(n+1)}{2} \]
+
+Dropping the constant factor and the lower-order term gives \( \Theta(n^2) \). The helper calls cost ${6:O(1)} each, so they do not change the result.
+'''
+
+[[snippet]]
+id = "ans-bigo-definition"
+title = "Answer: formal definition of big-O, Omega and Theta"
+topic = "answer"
+aliases = ["svar store o definition", "answer big o definition", "big-o definition", "asymptotisk notation", "theta omega", "txt bigo", "docx bigo"]
+tags = ["general", "definition", "big-o", "complexity"]
+notes = "Use when asked to define or explain O-notation, or to justify a claim like 3n+5 = O(n) with explicit constants."
+answer = '''
+Let f and g be functions from the natural numbers to the non-negative reals. We write \( f(n) = O(g(n)) \) if there are constants \( c > 0 \) and \( n_0 \ge 1 \) such that
+
+\[ f(n) \le c \cdot g(n) \quad (n \ge n_0) \]
+
+Similarly \( f(n) = \Omega(g(n)) \) if \( f(n) \ge c \cdot g(n) \) for all \( n \ge n_0 \), and \( f(n) = \Theta(g(n)) \) if both hold, so g is an upper and a lower bound.
+
+Example: ${1:3n + 5} is \( O(${2:n}) \), since ${1:3n + 5} \le ${3:4} \cdot ${2:n} for all \( n \ge ${4:5} \). So \( c = ${3:4} \) and \( n_0 = ${4:5} \) work.
+'''
+
+[[snippet]]
+id = "ans-loop-invariant"
+title = "Answer: correctness proof with a loop invariant"
+topic = "answer"
+aliases = ["svar loop invariant", "answer loop invariant", "loop invariant proof", "korrekthed invariant", "invariant bevis", "txt invariant", "docx invariant"]
+tags = ["general", "correctness", "invariant", "proof"]
+notes = "Use for 'argue that the algorithm is correct' when there is a loop. Three parts: initialization, maintenance, termination."
+answer = '''
+Loop invariant: at the start of each iteration, ${1:the property, stated in terms of the loop variable i, for example A[0..i-1] holds the minimum of the first i elements}.
+
+Initialization: before the first iteration, ${2:i has its initial value}, so ${3:the invariant holds trivially, for example the prefix is empty}.
+
+Maintenance: assume the invariant holds at the start of an iteration. The body ${4:what the body does}. Therefore ${5:the invariant holds for the next value of i}.
+
+Termination: the loop ends when ${6:the condition fails, for example i = n}. Together with the invariant this gives ${7:the property for the whole input}, which is the required postcondition. The loop terminates because ${8:the loop variable moves towards the bound in each iteration}.
+'''
+
+[[snippet]]
+id = "ans-induction"
+title = "Answer: proof by induction (recursive algorithm)"
+topic = "answer"
+aliases = ["svar induktion", "answer induction", "induction proof", "induktionsbevis", "recursion correctness", "txt induction", "docx induction"]
+tags = ["general", "correctness", "induction", "recursion", "proof"]
+notes = "Use for correctness of recursive functions or closed formulas. Induct on input size, name the hypothesis and where it is used."
+answer = '''
+Claim: for every ${1:n >= 0}, ${2:the function f(n) returns / the formula holds}.
+
+Base case: for ${3:n = 0}, ${4:the function returns the correct value directly}, so the claim holds.
+
+Inductive hypothesis: assume the claim holds for all inputs smaller than ${5:n}, where ${5:n} is at least ${6:1}.
+
+Inductive step: for input ${5:n} the function makes the recursive call on ${7:the smaller input}. By the hypothesis this returns ${8:the correct result for the smaller input}. The function then ${9:combines it with the current element}, which gives ${10:the correct result for n}.
+
+By induction the claim holds for all ${1:n >= 0}.
+'''
+
+[[snippet]]
+id = "ans-termination"
+title = "Answer: argue that an algorithm terminates"
+topic = "answer"
+aliases = ["svar terminering", "answer termination", "terminates", "stopper algoritmen", "termination argument", "txt termination", "docx termination"]
+tags = ["general", "correctness", "termination"]
+notes = "Use with the correctness proof. Name a non-negative quantity that strictly decreases (or an index that strictly grows to a bound)."
+answer = '''
+The algorithm terminates. Define the measure ${1:m, for example the number of unvisited vertices / the size hi - lo of the remaining range}. It is an integer, it is never negative, and it ${2:starts at n}.
+
+In every ${3:iteration / recursive call} the measure decreases by at least ${4:1}, because ${5:the step that makes progress, for example the pointer moves to next}. A non-negative integer cannot decrease forever, so after at most ${6:n} steps the stopping condition ${7:the condition} is true.
+
+Recursive calls always go to a strictly smaller input and the base case ${8:the base case} stops the recursion.
+'''
+
+[[snippet]]
+id = "ans-contradiction"
+title = "Answer: proof by contradiction"
+topic = "answer"
+aliases = ["svar modstrid", "answer contradiction", "proof by contradiction", "modstridsbevis", "indirect proof", "txt contradiction", "docx contradiction"]
+tags = ["general", "proof", "contradiction"]
+notes = "Use when the claim is a negative or uniqueness statement. State the negation, derive an impossibility, and name it."
+answer = '''
+Claim: ${1:the statement}.
+
+Assume for contradiction that ${2:the negation of the statement}.
+
+Then ${3:first consequence, with the reason}. From this it follows that ${4:second consequence}. But this contradicts ${5:the definition, assumption or earlier fact}, since ${6:the explicit reason it is impossible}.
+
+The assumption was therefore false, and ${1:the statement} holds.
+'''
+
+[[snippet]]
+id = "ans-exchange-argument"
+title = "Answer: greedy correctness by exchange argument"
+topic = "answer"
+aliases = ["svar exchange argument", "answer exchange", "greedy proof", "graadig bevis", "greedy correctness", "txt exchange", "docx exchange"]
+tags = ["general", "proof", "greedy", "exchange"]
+notes = "Use to justify a greedy choice (Kruskal, Prim, interval scheduling). Take any optimal solution and swap in the greedy choice."
+answer = '''
+Claim: the greedy choice ${1:choose the item x with the smallest weight / earliest finish} is part of some optimal solution.
+
+Let O be any optimal solution. If O contains x we are done. Otherwise, let y be ${2:the element of O that conflicts with x or takes its place}. Replace y by x in O to obtain O'.
+
+O' is still feasible because ${3:x does not conflict with the rest of O}. Its cost is no worse, since ${4:x is at least as good as y by the greedy rule, for example w(x) <= w(y)}. So O' is optimal and contains x.
+
+By repeating this argument on the remaining subproblem, the greedy algorithm builds an optimal solution.
+'''
+
+[[snippet]]
+id = "ans-pigeonhole"
+title = "Answer: pigeonhole principle argument"
+topic = "answer"
+aliases = ["svar pigeonhole", "answer pigeonhole", "pigeonhole principle", "skuffeprincippet", "duehul", "txt pigeonhole", "docx pigeonhole"]
+tags = ["general", "proof", "pigeonhole", "hashing"]
+notes = "Use for hash collisions or 'two items must share ...' claims."
+answer = '''
+Pigeonhole principle: if more than m items are placed into m boxes, at least one box contains two or more items.
+
+Here the items are ${1:the n keys} and the boxes are ${2:the m table slots}. Since ${1:n} > ${2:m}, at least two ${3:keys} must share a ${4:slot}.
+
+Hence ${5:collisions cannot be avoided in general, so a collision strategy such as chaining or probing is required}.
+'''
+
+[[snippet]]
+id = "ans-counterexample"
+title = "Answer: how to state a counterexample"
+topic = "answer"
+aliases = ["svar modeksempel", "answer counterexample", "counterexample", "modeksempel", "disprove", "txt counterexample", "docx counterexample"]
+tags = ["general", "proof", "counterexample"]
+notes = "Use to refute a claim such as 'greedy is optimal' or 'Dijkstra works with negative weights'. Smallest input, full trace, compare with the true answer."
+answer = '''
+The claim "${1:the claim}" is false. A counterexample is the following input: ${2:the smallest input that breaks it, with all values listed}.
+
+The algorithm ${3:what the algorithm does on this input, step by step}, and returns ${4:the algorithm's result}.
+
+The correct answer is ${5:the true result}, which is different, because ${6:the reason, for example a path of weight 1 + 1 = 2 is shorter than the direct edge of weight 3}.
+
+So the claim does not hold in general. It holds only under the additional assumption ${7:the extra condition}.
+'''
+
+[[snippet]]
+id = "ans-optimal-tight"
+title = "Answer: justify that a bound is tight or an algorithm is optimal"
+topic = "answer"
+aliases = ["svar optimal", "answer optimal tight", "tight bound", "optimal algoritme", "lower bound", "stram graense", "txt optimal", "docx optimal"]
+tags = ["general", "complexity", "optimal", "tight", "lower bound"]
+notes = "Upper bound from the algorithm, lower bound from an input or an information argument; they match so the bound is tight."
+answer = '''
+Upper bound: the algorithm performs at most ${1:n} steps, so its worst-case time is \( O(${2:n}) \).
+
+Lower bound: any algorithm for this problem must ${3:read every element, since an unread element could change the answer}, so it needs at least \( \Omega(${2:n}) \) steps.
+
+The two bounds match, so the running time is \( \Theta(${2:n}) \), the bound is tight, and the algorithm is asymptotically optimal.
+
+For comparison-based sorting, the lower bound is that the decision tree has at least \( n! \) leaves and therefore height at least \( \log_2 (n!) = \Omega(n \log n) \).
+'''
+
+[[snippet]]
+id = "ans-best-worst-case"
+title = "Answer: why is this the best or worst case"
+topic = "answer"
+aliases = ["svar bedste vaerste tilfaelde", "answer best case worst case", "best case", "worst case", "average case", "bedste tilfaelde", "txt cases", "docx cases"]
+tags = ["general", "complexity", "case analysis"]
+notes = "Name the input, show the effect on the loop or recursion, and give the cost. Use the same format for best, worst and average."
+answer = '''
+The worst case occurs when ${1:the input, for example the key is not present / the array is sorted and the pivot is always the smallest element}.
+
+In that case ${2:the loop runs the maximum number of times / the recursion has depth n / every probe fails}, because ${3:the reason}. The cost is therefore \( ${4:O(n)} \).
+
+The best case occurs when ${5:the input, for example the key is the first element}, because then ${6:the algorithm stops after one step}, giving \( ${7:O(1)} \).
+
+No input can be worse than ${1:the worst-case input}, since ${8:each step is bounded by the loop limit}.
+'''
+
+[[snippet]]
+id = "ans-assumptions"
+title = "Answer: how to state assumptions explicitly"
+topic = "answer"
+aliases = ["svar antagelser", "answer assumptions", "state assumptions", "forudsaetninger", "preconditions", "txt assumptions", "docx assumptions"]
+tags = ["general", "assumptions", "precondition"]
+notes = "Put at the top of the answer. Delete lines that do not apply, but state each one that your answer relies on."
+answer = '''
+Assumptions. I assume that:
+- the input has n >= ${1:1} elements and n is the problem size used in all complexity statements,
+- ${2:the array is sorted in ascending order / the keys are distinct / the weights are non-negative},
+- indexing is 0-based, so the valid indices are 0 to n - 1,
+- comparing two elements, reading and writing an element, and arithmetic on integers each take O(1) time,
+- ${3:the graph is connected, simple and has V vertices and E edges}.
+
+If an assumption is violated, ${4:the algorithm may return a wrong result, for example Dijkstra with negative weights}.
+'''
+
+[[snippet]]
+id = "ans-edge-cases"
+title = "Answer: how to handle edge cases in a sentence"
+topic = "answer"
+aliases = ["svar graensetilfaelde", "answer edge cases", "edge cases", "tom liste", "empty input", "special cases", "txt edge", "docx edge"]
+tags = ["general", "edge case", "empty", "duplicates"]
+notes = "One or two sentences at the end of a pseudocode answer. Name the case and the exact line or check that handles it."
+answer = '''
+Edge cases. If the input is empty (n = 0), the function ${1:returns null / returns 0 / does nothing} because ${2:the first check handles it}. If there is only one element, ${3:the loop does not run and the element itself is returned}. If the input contains duplicates, ${4:they are kept / ignored because the comparison uses < and not <=}, which means ${5:the effect on the result}. If the key is not found, the function returns ${6:-1 / null}.
+'''
+
+[[snippet]]
+id = "ans-compare-solutions"
+title = "Answer: compare two solutions to the same problem"
+topic = "answer"
+aliases = ["svar sammenlign loesninger", "answer compare solutions", "compare solutions", "solution comparison", "loesning a versus b", "txt solutions", "docx solutions"]
+tags = ["general", "compare", "trade-off"]
+notes = "Use when the exam gives or asks for two approaches. Same four criteria for both, then a decision."
+answer = '''
+Solution A ${1:describe in one phrase} takes \( ${2:O(n^2)} \) time and \( ${3:O(1)} \) extra space. Solution B ${4:describe in one phrase} takes \( ${5:O(n \log n)} \) time and \( ${6:O(n)} \) extra space.
+
+A is simpler because ${7:it needs no extra data structure}. B is faster for large n, but it needs ${8:the extra memory or the precondition, such as sorted input}.
+
+For small n or tight memory, A is sufficient. For large n, B is better since the difference \( ${2:n^2} \) versus \( ${5:n \log n} \) grows with n. I recommend ${9:A or B} here because ${10:the reason based on the task constraints}.
+'''
+
+[[snippet]]
+id = "ans-tradeoff"
+title = "Answer: trade-off statements (time vs space, simplicity vs speed)"
+topic = "answer"
+aliases = ["svar afvejning", "answer trade-off", "trade off", "tradeoff", "time versus space", "afvejning tid plads", "txt tradeoff", "docx tradeoff"]
+tags = ["general", "trade-off", "time", "space"]
+notes = "Use for 'discuss' and 'why would you choose' questions. Name the gain and the price of each choice."
+answer = '''
+There is a trade-off between ${1:time} and ${2:space}. By ${3:storing extra information, for example a hash table or a precomputed array of size n}, we reduce the time from ${4:O(n)} to ${5:O(1)} per query, but we pay with ${6:O(n)} extra memory and a more complex implementation.
+
+The choice depends on the use: if ${7:there are many queries and memory is plentiful}, the faster structure is better. If ${8:memory is limited or the input is small}, the simple version is preferable, because ${9:its constant factors are smaller and it is easier to get right}.
+'''
+
+[[snippet]]
+id = "ans-diagram-caption"
+title = "Answer: caption and explanation of a diagram"
+topic = "answer"
+aliases = ["svar billedtekst figur", "answer diagram caption", "figure caption", "figurtekst", "explain drawing", "txt diagram", "docx diagram"]
+tags = ["general", "diagram", "draw", "caption"]
+notes = "Paste under every drawing. Say what the picture shows, what nodes, edges and colours mean, and which property to check."
+answer = '''
+Figure ${1:1}: ${2:the structure} after ${3:the operation, for example inserting 7}.
+
+Each circle is a ${4:node with its key inside}. A line from a node to a node below it is a ${5:child pointer; left child to the left, right child to the right}. ${6:The number beside a node is its balance factor / distance / weight.} ${7:Grey or marked nodes are already visited / finalised. Bold edges are in the tree.}
+
+The picture shows that ${8:the property holds, for example all keys in the left subtree are smaller}. The height is ${9:h} edges.
+'''
+
+[[snippet]]
+id = "ans-definitions-basic"
+title = "Answer: definitions of algorithm, data structure and ADT"
+topic = "answer"
+aliases = ["svar definitioner", "answer definitions", "definition algorithm", "definition datastruktur", "abstract data type", "adt", "abstrakt datatype", "txt definitions", "docx definitions"]
+tags = ["general", "definition", "algorithm", "adt"]
+notes = "Paste the definitions you need and delete the rest. Examiners want the distinction between ADT (what) and data structure (how)."
+answer = '''
+Algorithm: a finite sequence of well-defined steps that takes an input, always terminates, and produces an output that solves a given problem.
+
+Data structure: a concrete way of organising data in memory so that certain operations are efficient, for example an array, a linked list, a hash table or a binary search tree.
+
+Abstract data type (ADT): a specification of a set of values and the operations on them, and what the operations do, without saying how they are implemented. For example, the ADT stack has push, pop and top. It can be implemented with an array or a linked list, with different costs.
+'''
+
+[[snippet]]
+id = "ans-definitions-sorting"
+title = "Answer: definitions of stable, in-place and comparison sort"
+topic = "answer"
+aliases = ["svar sorteringsdefinitioner", "answer sorting definitions", "stable sort", "in-place", "comparison sort", "stabil sortering", "txt stable", "docx stable"]
+tags = ["general", "definition", "sorting", "stable", "in-place"]
+notes = "Definitions of the three properties examiners ask about when comparing sorting algorithms."
+answer = '''
+Stable sort: a sorting algorithm is stable if elements with equal keys keep their original relative order in the output. For example, if two records with key 5 appear as a then b in the input, a still appears before b after sorting.
+
+In-place: an algorithm is in-place if it uses only O(1) extra memory besides the input array (some definitions allow O(log n) for the recursion stack).
+
+Comparison sort: an algorithm that learns the order of the elements only by comparing pairs of them. Every comparison sort needs \( \Omega(n \log n) \) comparisons in the worst case. Counting sort and radix sort are not comparison sorts.
+'''
+
+[[snippet]]
+id = "ans-definitions-concepts"
+title = "Answer: definitions of amortized, deterministic, recursion and iteration"
+topic = "answer"
+aliases = ["svar begreber", "answer concepts", "amortized", "amortiseret", "deterministic", "recursion", "iteration", "txt concepts", "docx concepts"]
+tags = ["general", "definition", "amortized", "recursion"]
+notes = "Short definitions to paste. Amortized is a worst-case average over a sequence, not an average over random inputs."
+answer = '''
+Amortized cost: the cost of an operation averaged over a worst-case sequence of operations. It is not an average over random inputs. For example, push_back on a dynamic array that doubles its capacity costs O(1) amortized, although a single push_back that triggers a copy costs O(n).
+
+Deterministic algorithm: for the same input it always performs the same steps and gives the same output, without randomness.
+
+Recursion: a function solves a problem by calling itself on smaller instances, with a base case that stops the calls.
+
+Iteration: repeating a block of code with a loop until a condition fails, without the function calling itself.
+'''
+
+[[snippet]]
+id = "ans-poly-exp"
+title = "Answer: polynomial versus exponential running time"
+topic = "answer"
+aliases = ["svar polynomiel eksponentiel", "answer polynomial exponential", "polynomial time", "exponential time", "polynomiel tid", "eksponentiel tid", "txt polynomial", "docx polynomial"]
+tags = ["general", "definition", "complexity", "polynomial", "exponential"]
+notes = "Use for questions about tractability or why brute force over subsets or permutations is infeasible."
+answer = '''
+An algorithm runs in polynomial time if its worst-case running time is \( O(n^k) \) for some constant k, for example \( n \), \( n \log n \) or \( n^3 \). It runs in exponential time if the running time is at least \( c^n \) for some constant \( c > 1 \), for example \( 2^n \) or \( n! \).
+
+Exponential time grows much faster: for n = ${1:50}, \( 2^n \) is about \( 10^{15} \) steps, which is far too slow, while \( n^3 \) is only ${2:125000}. Exponential algorithms, such as trying all subsets or permutations, are therefore only usable for very small n.
+'''
+
+[[snippet]]
+id = "ans-final-check"
+title = "Answer: last-minute final check sentence list"
+topic = "answer"
+aliases = ["svar sidste tjek", "answer final check", "final check", "afsluttende tjek", "before handing in", "last minute", "txt final", "docx final"]
+tags = ["general", "checklist", "final"]
+notes = "Read through before handing in. Each line is a sentence you can add to the answer if it is missing."
+answer = '''
+Final check, one line per question:
+- I stated the assumptions (sorted input, distinct keys, non-negative weights, 0-based indexing, n >= 1).
+- I defined n (and V, E, m where relevant) and what a step is.
+- The complexity states worst case (and best case when different), the input that causes it, and whether the bound is tight.
+- The complexity includes the cost of every helper function and the recursion stack for space.
+- I handled empty input, one element, duplicates and key not found.
+- Every answer has a reason, not only a result.
+- Drawings are labelled, there is one drawing per step, and the final result is marked.
+- Pseudocode has a base case, a return value and no undefined helper functions.
+- Every sub-question (a, b, c ...) is answered, even if only approximately.
+'''
+
+[[snippet]]
+id = "ans-approximate-fallback"
+title = "Answer: when unsure, state a correct simple solution first"
+topic = "answer"
+aliases = ["svar usikker", "answer unsure", "partial answer", "delvist svar", "fallback simple solution", "brute force first", "txt fallback", "docx fallback"]
+tags = ["general", "strategy", "brute force"]
+notes = "Use when the optimal algorithm is not clear. A correct slow solution earns more than a blank."
+answer = '''
+I first give a simple correct solution and then improve it.
+
+Simple solution: ${1:brute force, for example try every pair}. It is correct because ${2:it checks all possibilities}. Its running time is \( ${3:O(n^2)} \).
+
+Improvement: the repeated work is ${4:the inner search}. If we ${5:sort first / use a hash table / keep a running value}, the inner step becomes ${6:O(1) or O(log n)}, so the total time becomes \( ${7:O(n \log n)} \) with ${8:O(n)} extra space.
+'''
+
+[[snippet]]
+id = "ans-recurrence"
+title = "Answer: solving a recurrence for a recursive algorithm"
+topic = "answer"
+aliases = ["svar rekursionsligning", "answer recurrence", "recurrence relation", "master theorem", "rekursion tid", "recursion complexity", "txt recurrence", "docx recurrence"]
+tags = ["general", "complexity", "recursion", "recurrence"]
+notes = "Use for the running time of a recursive function. State the recurrence with its reasons, solve it by unrolling or the master theorem."
+answer = '''
+Let T(n) be the worst-case time for input size n. The function makes ${1:a} recursive calls on inputs of size ${2:n/b} and does ${3:O(n)} other work (splitting and combining). The base case costs O(1). So
+
+\[ T(n) = ${1:a}  \cdot T(\frac{n}{${4:b}}) + ${5:c n} \]
+
+Unrolling gives ${6:log_2 n} levels, and each level costs ${5:c n} in total, so
+
+\[ T(n) = ${5:c n} \cdot \log_2 n = \Theta(n \log n) \]
+
+The same result follows from the master theorem, case 2, because \( n^{\log_b a} = ${7:n} \) has the same growth as the work ${5:c n} per call.
+'''
+
+[[snippet]]
+id = "ans-why-correct-short"
+title = "Answer: short correctness statement for a simple algorithm"
+topic = "answer"
+aliases = ["svar korrekthed kort", "answer correctness short", "why does it work", "hvorfor virker det", "correctness sketch", "txt correctness", "docx correctness"]
+tags = ["general", "correctness"]
+notes = "When a full invariant proof is too long for the exam: precondition, key property, postcondition in three sentences."
+answer = '''
+Correctness. Precondition: ${1:the input is ...}. Key property: after ${2:each iteration / each recursive call}, ${3:the invariant, for example the first i elements are sorted}. When the algorithm stops, ${4:the stopping condition} holds, and together with the key property this gives the postcondition ${5:the output is ...}. The algorithm terminates because ${6:the loop variable or the input size strictly decreases}.
+'''
+
+[[snippet]]
+id = "ans-input-size-model"
+title = "Answer: define input size and cost model"
+topic = "answer"
+aliases = ["svar inputstoerrelse", "answer input size", "cost model", "omkostningsmodel", "define n", "elementary operation", "txt model", "docx model"]
+tags = ["general", "complexity", "definition"]
+notes = "Put as the first lines of a complexity answer. Prevents lost points for undefined n."
+answer = '''
+Notation: n is ${1:the number of elements in the array / list}. For graphs, V is the number of vertices and E is the number of edges. For strings, n is the text length and m is the pattern length.
+
+Cost model: I count ${2:comparisons / node visits / recursive calls} as the dominant operation. Each elementary operation (assignment, comparison, arithmetic, array access, pointer dereference) takes constant time O(1). Height is measured in ${3:edges, so a single node has height 0}.
+'''
+
+# ---------------- Danish versions (10 most common) ----------------
+
+[[snippet]]
+id = "ans-describe-da"
+title = "Answer: Danish version, describe an algorithm or structure"
+topic = "answer"
+aliases = ["svar dansk beskriv", "svar beskriv dansk", "dansk beskriv", "beskriv algoritme", "beskriv datastruktur", "svar da describe"]
+tags = ["general", "dansk", "verb", "describe"]
+notes = "Danish version of the describe template, use if the exam is answered in Danish."
+answer = '''
+${1:X} er ${2:en kort definition: hvad det er, og hvilket problem det løser}.
+
+Det virker således: ${3:Trin 1: startsituationen.} ${4:Trin 2: det gentagne hovedtrin og hvad det ændrer.} ${5:Trin 3: hvornår det stopper, og hvad resultatet er.}
+
+De vigtige egenskaber er ${6:den vigtigste invariant eller garanti} og ${7:omkostningen, fx O(n) tid og O(1) ekstra plads}.
+'''
+
+[[snippet]]
+id = "ans-justify-da"
+title = "Answer: Danish version, justify or argue"
+topic = "answer"
+aliases = ["svar dansk begrund", "svar begrund dansk", "dansk argumenter", "begrund dit svar", "svar da justify"]
+tags = ["general", "dansk", "verb", "justify", "argue"]
+notes = "Danish version of justify/argue. The answer must contain a because-part."
+answer = '''
+Mit svar er ${1:resultatet eller valget}.
+
+Begrundelse: Det er korrekt, fordi ${2:egenskaben eller reglen der giver resultatet}. I dette tilfælde gælder ${3:egenskaben}, da ${4:fakta fra opgaven}.
+
+Hvis i stedet ${5:det andet valg}, ville ${6:hvorfor det fejler}. Derfor er ${1:resultatet eller valget} det rigtige svar.
+'''
+
+[[snippet]]
+id = "ans-compare-da"
+title = "Answer: Danish version, compare two solutions"
+topic = "answer"
+aliases = ["svar dansk sammenlign", "svar sammenlign dansk", "dansk sammenligning", "sammenlign to loesninger", "svar da compare"]
+tags = ["general", "dansk", "verb", "compare"]
+notes = "Danish version of the compare template."
+answer = '''
+Jeg sammenligner ${1:A} og ${2:B} på tid, plads, enkelhed og krav til input.
+
+Tid: ${1:A} kræver ${3:omkostning for A}, mens ${2:B} kræver ${4:omkostning for B}. Plads: ${1:A} bruger ${5:plads for A}, ${2:B} bruger ${6:plads for B}.
+
+Enkelhed og krav: ${7:hvilken er nemmest at implementere, og om en kræver sorteret input eller ikke-negative vægte}.
+
+Konklusion: brug ${1:A}, når ${8:situation}, og ${2:B}, når ${9:anden situation}. Her vælger jeg ${10:valget}, fordi ${11:begrundelsen}.
+'''
+
+[[snippet]]
+id = "ans-pseudocode-open-da"
+title = "Answer: Danish version, introduce a pseudocode solution"
+topic = "answer"
+aliases = ["svar dansk pseudokode", "svar pseudokode dansk", "dansk pseudokode intro", "skriv pseudokode", "svar da pseudocode"]
+tags = ["general", "dansk", "pseudocode"]
+notes = "Danish version of the pseudocode opening: assumptions, idea, code, special cases, complexity."
+answer = '''
+Antagelser: inputtet er ${1:input og type}, med ${2:forudsætninger, fx n >= 1 og forskellige nøgler}. Funktionen returnerer ${3:resultatet}. Jeg bruger 0-baseret indeksering.
+
+Idé: ${4:algoritmen i én sætning, fx gennemløb arrayet én gang og husk den bedste værdi indtil nu}.
+
+Pseudokode:
+${5:function navn(parametre):}
+    ${6:krop}
+
+Særtilfældene ${7:tomt input, ét element, dubletter} håndteres af ${8:linjen eller tjekket}. Køretiden er ${9:O(n)} i værste tilfælde, fordi ${10:begrundelsen}, og den ekstra plads er ${11:O(1)}.
+'''
+
+[[snippet]]
+id = "ans-complexity-closing-da"
+title = "Answer: Danish version, closing sentence for time and space complexity"
+topic = "answer"
+aliases = ["svar dansk kompleksitet", "svar kompleksitet dansk", "dansk tidskompleksitet", "kompleksitet afslutning", "svar da complexity"]
+tags = ["general", "dansk", "complexity"]
+notes = "Danish version of the complexity closing sentence."
+answer = '''
+Lad n være ${1:antallet af elementer}. I værste tilfælde, som opstår når ${2:det værste input, fx arrayet er sorteret omvendt}, kører løkken ${3:n} gange, og hver iteration koster ${4:O(1)}.
+
+\[ T(n) = ${5:n} \cdot ${6:1} = ${7:n} \]
+
+Køretiden i værste tilfælde er derfor \( \Theta(${8:n}) \). Grænsen er skarp, fordi ${9:det værste input faktisk udfører så mange skridt}. Bedste tilfælde er \( ${10:O(1)} \), når ${11:det bedste input}.
+
+Den ekstra plads er \( ${12:O(1)} \), uden at medregne inputtet.
+'''
+
+[[snippet]]
+id = "ans-loop-invariant-da"
+title = "Answer: Danish version, correctness with a loop invariant"
+topic = "answer"
+aliases = ["svar dansk loop invariant", "svar loopinvariant dansk", "dansk korrekthed", "korrekthedsbevis", "svar da invariant"]
+tags = ["general", "dansk", "correctness", "invariant"]
+notes = "Danish version of initialization, maintenance, termination."
+answer = '''
+Loopinvariant: ved starten af hver iteration gælder ${1:egenskaben udtrykt ved løbevariablen i, fx A[0..i-1] indeholder minimum af de første i elementer}.
+
+Initialisering: før første iteration er ${2:i lig startværdien}, så ${3:invarianten gælder trivielt, fx præfikset er tomt}.
+
+Vedligeholdelse: antag at invarianten gælder ved starten af en iteration. Kroppen ${4:hvad kroppen gør}. Derfor gælder invarianten for den næste værdi af i.
+
+Terminering: løkken stopper, når ${5:betingelsen bliver falsk, fx i = n}. Sammen med invarianten giver det ${6:egenskaben for hele inputtet}, som er det krævede slutresultat. Løkken terminerer, fordi ${7:løbevariablen nærmer sig grænsen i hver iteration}.
+'''
+
+[[snippet]]
+id = "ans-assumptions-da"
+title = "Answer: Danish version, state assumptions"
+topic = "answer"
+aliases = ["svar dansk antagelser", "svar antagelser dansk", "dansk forudsaetninger", "angiv antagelser", "svar da assumptions"]
+tags = ["general", "dansk", "assumptions"]
+notes = "Danish version of the assumptions block."
+answer = '''
+Antagelser. Jeg antager at:
+- inputtet har n >= ${1:1} elementer, og n er problemstørrelsen i alle kompleksitetsudsagn,
+- ${2:arrayet er sorteret stigende / nøglerne er forskellige / vægtene er ikke-negative},
+- indeksering er 0-baseret, så gyldige indeks er 0 til n - 1,
+- sammenligning, læsning og skrivning af et element og heltalsregning tager O(1) tid,
+- ${3:grafen er sammenhængende og simpel med V knuder og E kanter}.
+
+Hvis en antagelse brydes, ${4:kan algoritmen give et forkert resultat, fx Dijkstra med negative vægte}.
+'''
+
+[[snippet]]
+id = "ans-counterexample-da"
+title = "Answer: Danish version, state a counterexample"
+topic = "answer"
+aliases = ["svar dansk modeksempel", "svar modeksempel dansk", "dansk modeksempel", "giv et modeksempel", "svar da counterexample"]
+tags = ["general", "dansk", "counterexample"]
+notes = "Danish version of the counterexample template."
+answer = '''
+Påstanden "${1:påstanden}" er falsk. Et modeksempel er dette input: ${2:det mindste input der bryder påstanden, med alle værdier}.
+
+Algoritmen ${3:hvad algoritmen gør trin for trin}, og returnerer ${4:algoritmens resultat}.
+
+Det rigtige svar er ${5:det sande resultat}, som er forskelligt, fordi ${6:begrundelsen}.
+
+Påstanden gælder derfor ikke generelt. Den gælder kun under den ekstra antagelse ${7:den ekstra betingelse}.
+'''
+
+[[snippet]]
+id = "ans-draw-da"
+title = "Answer: Danish version, draw and explain a figure"
+topic = "answer"
+aliases = ["svar dansk tegn", "svar tegn dansk", "dansk figurtekst", "tegn og forklar", "svar da draw"]
+tags = ["general", "dansk", "draw", "diagram"]
+notes = "Danish version of the draw and caption templates."
+answer = '''
+Jeg tegner ${1:strukturen} efter hver ${2:indsættelse} i rækkefølgen ${3:den givne rækkefølge}.
+
+Figur 1 viser strukturen efter indsættelse af ${4:første nøgle}. Figur 2 viser den efter ${5:anden nøgle}: ${6:hvad der ændrede sig og hvorfor}.
+
+Hver cirkel er en ${7:knude med nøglen indeni}. En linje nedad er en ${8:børnepeger; venstre barn til venstre, højre barn til højre}. ${9:Markerede knuder er besøgt.}
+
+Figur ${10:sidste} er det endelige resultat. Det opfylder ${11:den definerende egenskab, fx inorder er sorteret}, og højden er ${12:h} kanter.
+'''
+
+[[snippet]]
+id = "ans-final-check-da"
+title = "Answer: Danish version, final check before handing in"
+topic = "answer"
+aliases = ["svar dansk sidste tjek", "svar sidste tjek dansk", "dansk afsluttende tjek", "tjek foer aflevering", "svar da final check"]
+tags = ["general", "dansk", "checklist", "final"]
+notes = "Danish version of the final check list."
+answer = '''
+Sidste tjek:
+- Jeg har angivet antagelserne (sorteret input, forskellige nøgler, ikke-negative vægte, 0-baseret indeksering, n >= 1).
+- Jeg har defineret n (og V, E, m hvor relevant) og hvad et skridt er.
+- Kompleksiteten angiver værste tilfælde (og bedste, hvis forskelligt), inputtet der giver det, og om grænsen er skarp.
+- Kompleksiteten medregner alle hjælpefunktioner og rekursionsstakken for pladsen.
+- Jeg har håndteret tomt input, ét element, dubletter og nøgle ikke fundet.
+- Hvert svar har en begrundelse, ikke kun et resultat.
+- Tegninger er mærket, med en tegning pr. trin og det endelige resultat markeret.
+- Pseudokoden har basistilfælde, returværdi og ingen udefinerede hjælpefunktioner.
+- Alle delspørgsmål er besvaret, også hvis kun tilnærmet.
+'''
+
+[[snippet]]
+id = "ans-phrase-bank-da"
+title = "Answer: Danish to English term phrase bank"
+topic = "answer"
+aliases = ["svar ordliste", "answer phrase bank", "dansk engelsk ordbog", "danish english terms", "ordforraad", "gloser", "kompleksitet", "haegtet liste", "hobe", "txt glossary", "docx glossary"]
+tags = ["general", "dansk", "glossary", "terms"]
+notes = "Danish exam term to the English term to use in an English answer. One pair per line."
+answer = '''
+Danish term = English term:
+- kompleksitet = complexity (tidskompleksitet = time complexity, pladskompleksitet = space complexity)
+- værste / bedste / gennemsnitligt tilfælde = worst / best / average case
+- hægtet liste = linked list (enkelthægtet = singly linked, dobbelthægtet = doubly linked)
+- hob = heap (min-hob = min-heap, prioritetskø = priority queue)
+- stak = stack, kø = queue, tabel / array = array
+- hashtabel, hashfunktion, kollision = hash table, hash function, collision
+- binært søgetræ = binary search tree (BST), balanceret = balanced, rotation = rotation
+- knude / node = node or vertex, kant = edge, vægt = weight, nabo = neighbour
+- nabomatrix / naboliste = adjacency matrix / adjacency list
+- sti = path, kreds = cycle, sammenhængende = connected, rettet / urettet = directed / undirected
+- mindste udspændende træ = minimum spanning tree (MST)
+- korteste vej = shortest path, bredde først / dybde først = breadth-first / depth-first search
+- rekursion = recursion, basistilfælde = base case, løkkeinvariant = loop invariant
+- sortering = sorting, stabil = stable, på stedet = in place
+- amortiseret = amortized, skarp grænse = tight bound, øvre / nedre grænse = upper / lower bound
+- begrund = justify, argumenter = argue, vis = show, forklar = explain, beskriv = describe, tegn = draw
+'''

@@ -1,0 +1,977 @@
+# Answer templates: data structures (prose for Word / text exams). Tailor the ${n:...} tab stops.
+
+[[snippet]]
+id = "ans-array-definition-properties"
+title = "Answer: array, definition and properties"
+topic = "answer"
+aliases = ["svar array", "answer static array", "forklaring tabel", "txt array", "docx array", "array definition"]
+tags = ["array", "linear", "definition"]
+notes = "Opening definition for any array question. Tailor element type, the example index and the operation list."
+answer = '''
+An array is a fixed-size, contiguous block of memory that holds ${1:n} elements of the same type ${2:(for example int)}. Element i is stored at address base + i * s, where s is the size of one element.
+
+Key properties
+- Access by index is O(1): one multiplication and one addition give the address, independent of n.
+- The size is fixed when the array is created. Growing it means allocating a new array and copying.
+- Elements are contiguous, so traversal is cache friendly.
+- Inserting or deleting in the middle needs elements to be shifted, which costs O(n) in the worst case.
+- Searching an unsorted array is O(n); in a sorted array binary search gives O(log n).
+
+Space complexity: O(n) for n elements and no per-element overhead beyond the elements themselves.
+'''
+
+[[snippet]]
+id = "ans-array-index-access-o1"
+title = "Answer: why array access by index is O(1)"
+topic = "answer"
+aliases = ["svar array adgang", "answer random access", "forklaring indeksering", "txt array access", "docx array access"]
+tags = ["array", "access", "constant"]
+notes = "Short justification of constant-time indexing. Tailor the array name."
+answer = '''
+Access A[i] in ${1:the array A} takes O(1) time in the best, average and worst case.
+
+Why: the elements are stored contiguously and all have the same size s. The address of element i is
+\[ address(i) = base + i \cdot s \]
+This is one multiplication and one addition, and the memory is then read directly. The number of operations does not depend on the number of elements n, so the cost is constant.
+
+Assumption: the index is valid (0 \le i < n); otherwise the access is an error.
+'''
+
+[[snippet]]
+id = "ans-array-insert-front-on"
+title = "Answer: why insert at the front of an array is O(n)"
+topic = "answer"
+aliases = ["svar array indsaet forrest", "answer insert at front array", "forklaring indsaettelse tabel", "txt array insert", "docx array insert", "shift elements"]
+tags = ["array", "insert", "shift", "linear"]
+notes = "Use for insert/delete at front or in the middle of an array or vector. Replace front with the index asked for."
+answer = '''
+Inserting an element at the front (index 0) of an array that holds n elements is O(n) in the worst case.
+
+Why: index 0 is occupied, so every existing element must move one position to the right to make room. This is done from the back: A[n] = A[n-1], A[n-1] = A[n-2], and so on until A[1] = A[0]. Then the new value is written at A[0].
+
+Step-by-step: the number of shifts is n. Each shift is one constant-time assignment, so the total is
+\[ n \cdot O(1) = O(n) \]
+For an insertion at index i, the elements i, ..., n-1 move, which is n - i shifts. Inserting at the back needs no shifts (O(1) if there is spare capacity), and the average over random positions is about n/2 shifts, which is still O(n).
+
+Assumption: there is free capacity; otherwise the array must also be reallocated, which costs a further O(n).
+Deleting at the front is symmetric: the n - 1 remaining elements move one step left, so O(n).
+'''
+
+[[snippet]]
+id = "ans-dynamic-array-definition"
+title = "Answer: dynamic array (vector), definition"
+topic = "answer"
+aliases = ["svar dynamisk array", "answer vector", "answer arraylist", "forklaring dynamisk tabel", "txt vector", "docx dynamic array", "std vector"]
+tags = ["dynamic array", "vector", "definition"]
+notes = "Definition plus complexity list. Pair with ans-dynamic-array-amortized-push-back for the proof."
+answer = '''
+A dynamic array (for example std::vector) is an array that keeps two numbers: its size n (elements in use) and its capacity c (allocated cells), with n \le c. Elements are stored contiguously, so access by index is O(1).
+
+When push_back is called and n < c, the element is written at index n and n increases: O(1). When n = c, the array is full: a new array of capacity 2c is allocated, all n elements are copied, the old array is freed, and then the element is added. This single push_back costs O(n).
+
+Complexities
+- Access A[i]: O(1).
+- push_back: O(1) amortized, O(n) worst case for one call (the call that resizes).
+- Insert or erase at the front or in the middle: O(n) because of shifting.
+- Space: O(n); between n and 2n cells are allocated when the capacity doubles.
+'''
+
+[[snippet]]
+id = "ans-dynamic-array-amortized-push-back"
+title = "Answer: dynamic array push_back is amortized O(1) (geometric sum)"
+topic = "answer"
+aliases = ["svar amortiseret push back", "answer amortized analysis", "forklaring amortiseret analyse", "txt amortized", "docx amortized", "doubling argument", "geometric sum"]
+tags = ["dynamic array", "amortized", "geometric series"]
+notes = "Core amortized proof. Tailor n and the growth factor (2 here). Works for any factor greater than 1."
+answer = '''
+Claim: n consecutive push_back operations on an initially empty dynamic array cost O(n) in total, so each push_back is amortized O(1), although a single push_back can cost O(n).
+
+Assumptions: the capacity starts at 1 and doubles whenever the array is full. Writing one element costs 1 step; copying one element during a resize costs 1 step.
+
+Step-by-step: a resize happens when the size is 1, 2, 4, ..., 2^k, where 2^k < ${1:n}. A resize at size 2^j copies 2^j elements. The total copying cost is the geometric sum
+\[ 1 + 2 + 4 + \dots + 2^k = 2^{k+1} - 1 \]
+Since 2^k < n, we have 2^{k+1} \le 2n, so the copying costs less than 2n. The n writes cost n. Total:
+\[ T(n) \le n + 2n = 3n \]
+Amortized cost per operation:
+\[ \frac{T(n)}{n} \le 3 = O(1) \]
+Accounting view: charge 3 coins per push_back; one pays for the write and two are saved to pay for copying this element and one older element at the next resize.
+
+Conclusion: push_back is O(1) amortized, O(n) in the worst single call. The result holds for any constant growth factor greater than 1, but not for growing by a constant amount (see the separate answer).
+'''
+
+[[snippet]]
+id = "ans-dynamic-array-constant-growth"
+title = "Answer: why growing by a constant amount is not O(1) amortized"
+topic = "answer"
+aliases = ["svar konstant vaekst", "answer additive growth", "forklaring lineaer vaekst array", "txt additive growth", "docx additive growth"]
+tags = ["dynamic array", "amortized", "arithmetic series"]
+notes = "Use when asked why doubling is chosen instead of adding a fixed number of cells. Tailor c."
+answer = '''
+If the capacity is increased by a fixed amount c (for example c = ${1:10}) instead of being multiplied, push_back is O(n) amortized and n pushes cost O(n^2).
+
+Step-by-step: a resize happens at sizes c, 2c, 3c, ..., and the resize at size m copies m elements. For n pushes there are about n/c resizes, and the total copying cost is
+\[ c + 2c + 3c + \dots + \frac{n}{c} \cdot c = c \cdot \frac{(n/c)(n/c+1)}{2} \approx \frac{n^2}{2c} \]
+This is Theta(n^2) for constant c. Dividing by n pushes gives an amortized cost of about n/(2c) = O(n) per push_back.
+
+Conclusion: growing by a constant gives a quadratic total, whereas multiplying the capacity by a constant factor (doubling) makes the copying sum geometric and gives O(n) in total.
+'''
+
+[[snippet]]
+id = "ans-singly-linked-list-definition"
+title = "Answer: singly linked list, definition and operation costs"
+topic = "answer"
+aliases = ["svar enkelthaegtet liste", "answer singly linked list", "forklaring haegtet liste", "txt linked list", "docx linked list", "sll"]
+tags = ["linked list", "singly", "definition"]
+notes = "Definition plus the standard cost list. State whether a tail pointer exists, it changes the costs."
+answer = '''
+A singly linked list is a sequence of nodes. Each node stores a value and a pointer next to the following node; the last node has next = null. The list keeps a pointer head to the first node ${1:(and optionally a size counter)}. Nodes are allocated separately, so they are not contiguous in memory.
+
+Operation costs with only a head pointer (n = number of elements)
+- Insert or remove at the front: O(1), only head and one next pointer change.
+- Access element i, search by value, find the last element: O(n), because the list must be walked from head.
+- Insert after a node we already hold a pointer to: O(1).
+- Remove a node we hold a pointer to: O(n), since its predecessor is needed and the list has no backward pointer.
+- Insert at the back: O(n) without a tail pointer, O(1) with one.
+
+Space: O(n) plus one pointer per node.
+'''
+
+[[snippet]]
+id = "ans-linked-list-index-access-on"
+title = "Answer: why access by index in a linked list is O(n)"
+topic = "answer"
+aliases = ["svar liste adgang indeks", "answer getNodeAt complexity", "forklaring listeadgang", "txt list access", "docx list access", "getnodeat"]
+tags = ["linked list", "access", "linear", "getNodeAt"]
+notes = "Matches the 2026 exam helper getNodeAt. Tailor the function name and which index is the worst case."
+answer = '''
+${1:getNodeAt(index)} has worst-case time complexity O(n) in a singly linked list with n elements.
+
+Why: the nodes are not stored contiguously, so there is no address formula. The only way to reach node number index is to start at head and follow next pointers, one step at a time. The loop therefore runs index times (or until current becomes null). Each step is O(1).
+
+Step-by-step: index = 0 needs 0 steps, index = 1 needs 1 step, ..., index = n - 1 needs n - 1 steps. The worst case is the last element or an index beyond the end, which needs about n steps:
+\[ n \cdot O(1) = O(n) \]
+The best case is index = 0 with O(1). On average about n/2 steps are needed, which is still O(n).
+
+Consequence: any algorithm that calls ${1:getNodeAt(index)} inside a loop over all indices costs O(n) per call times n calls, that is O(n^2).
+'''
+
+[[snippet]]
+id = "ans-doubly-linked-list-definition"
+title = "Answer: doubly linked list, definition and costs"
+topic = "answer"
+aliases = ["svar dobbelthaegtet liste", "answer doubly linked list", "forklaring dobbelt liste", "txt doubly linked", "docx doubly linked", "dll"]
+tags = ["linked list", "doubly", "definition"]
+notes = "Definition and the benefits over a singly list. Tailor whether head and tail pointers both exist."
+answer = '''
+A doubly linked list is a sequence of nodes where each node stores a value, a pointer next to its successor and a pointer prev to its predecessor. The list keeps a head pointer and usually also a tail pointer ${1:(both are assumed here)}.
+
+Operation costs (n = number of elements)
+- Insert or remove at the front or at the back: O(1), because head and tail give direct access to both ends.
+- Remove a node we hold a pointer to: O(1), since node.prev and node.next are both known: node.prev.next = node.next and node.next.prev = node.prev (with null checks at the ends).
+- Access element i or search by value: O(n); at best the traversal can start from the nearer end, so at most about n/2 steps, still O(n).
+
+Cost: one extra pointer per node, so more memory, and more pointers to keep consistent in every update. Space is O(n).
+'''
+
+[[snippet]]
+id = "ans-singly-vs-doubly-list-last-element"
+title = "Answer: finding the last element, singly list vs doubly list with tail"
+topic = "answer"
+aliases = ["svar sidste element liste", "answer last element linked list", "forklaring tail pointer", "txt last element", "docx last element", "tail pointer", "singly vs doubly"]
+tags = ["linked list", "tail", "comparison", "exam-2026"]
+notes = "Directly answers the 2026 spring exam Q1 task c. Tailor if the singly list also has a tail."
+answer = '''
+Finding the last element is O(n) in a singly linked list that only has a head pointer, and O(1) in a doubly linked list that has a head and a tail pointer.
+
+Singly linked list with head only: the last node can only be reached by starting at head and following next until next is null. With n nodes this is n - 1 steps:
+\[ T(n) = n - 1 = O(n) \]
+This holds in the best, average and worst case, because the list has no other entry point.
+
+Doubly linked list with head and tail: tail points directly to the last node, so reading tail.value is one operation, O(1). The tail pointer is kept up to date in every insert and remove at the back, which is also O(1) because tail.prev gives the new last node.
+
+Structural cause: the difference comes from the tail pointer, not from the prev pointers. A singly list with a tail pointer also finds the last element in O(1) and appends in O(1). But removing the last node still needs its predecessor, which is O(n) in the singly list and O(1) in the doubly list thanks to prev.
+
+Conclusion: for a system that frequently adds and reads at the end, choose the list with a tail pointer; the doubly version is also fast for removing at the end.
+'''
+
+[[snippet]]
+id = "ans-array-vs-linked-list"
+title = "Answer: array vs linked list, when to choose which"
+topic = "answer"
+aliases = ["svar array eller liste", "answer array versus linked list", "forklaring tabel vs liste", "txt array vs list", "docx array vs list", "compare linear structures"]
+tags = ["array", "linked list", "comparison", "trade-off"]
+notes = "Trade-off answer in prose. Tailor which operation the scenario uses most."
+answer = '''
+Choose ${1:the structure} because the dominant operation in this scenario is ${2:access by index / insertion at the front / appending}.
+
+Array or dynamic array
+- Access by index is O(1) and the elements are contiguous, which is cache friendly.
+- Insert or delete at the front or in the middle is O(n) because of shifting; appending is amortized O(1).
+- Little memory overhead: no pointers.
+
+Linked list
+- Insert or delete at the front is O(1); insert or delete next to a node we already hold a pointer to is O(1).
+- Access by index or search is O(n) because the list must be walked.
+- One or two extra pointers per node, and poor cache behaviour because nodes are scattered.
+
+Conclusion: use an array when we read by index often and mostly append; use a linked list when we insert or remove often at known positions (the ends, or via iterators) and rarely read by index. Both need O(n) space.
+'''
+
+[[snippet]]
+id = "ans-stack-definition"
+title = "Answer: stack, definition and implementation"
+topic = "answer"
+aliases = ["svar stak", "answer stack", "forklaring stak lifo", "txt stack", "docx stack", "lifo"]
+tags = ["stack", "lifo", "definition"]
+notes = "Definition, operations, invariants. Tailor the implementation (array or linked list)."
+answer = '''
+A stack is an abstract data type that follows the Last-In, First-Out (LIFO) principle: the element that was pushed last is the first to be popped.
+
+Operations
+- push(x): add x on top.
+- pop(): remove and return the top element (error or exception on an empty stack).
+- top() or peek(): return the top element without removing it.
+- isEmpty() and size().
+
+Implementation: ${1:a dynamic array where the top is the last element, or a singly linked list where the top is the head}. With the array the top is at index n - 1, so push and pop touch only the back. With the linked list push and pop work on head. Then every operation is O(1) (push is amortized O(1) with a dynamic array). Space is O(n).
+
+Typical uses: function call stack and recursion, undo, matching parentheses, depth-first search.
+Invariant: the elements are removed in the reverse of the order they were inserted.
+'''
+
+[[snippet]]
+id = "ans-queue-definition"
+title = "Answer: queue, definition and implementation"
+topic = "answer"
+aliases = ["svar koe", "answer queue", "forklaring koe fifo", "txt queue", "docx queue", "fifo"]
+tags = ["queue", "fifo", "definition"]
+notes = "Definition, operations and an implementation that makes both ends O(1). Tailor the implementation."
+answer = '''
+A queue is an abstract data type that follows the First-In, First-Out (FIFO) principle: the element that was enqueued first is the first to be dequeued.
+
+Operations
+- enqueue(x): add x at the back.
+- dequeue(): remove and return the front element (error on an empty queue).
+- front() or peek(): read the front element.
+- isEmpty() and size().
+
+Implementation: ${1:a singly linked list with head and tail pointers, or a circular buffer}. With a linked list, enqueue adds at tail and dequeue removes at head, both O(1). With a circular buffer both are O(1) too. A plain array with the front fixed at index 0 would make dequeue O(n), because all elements shift one place.
+
+Space: O(n). Typical uses: breadth-first search, scheduling, buffering.
+Invariant: elements leave in the same order as they entered.
+'''
+
+[[snippet]]
+id = "ans-deque-definition"
+title = "Answer: deque (double-ended queue)"
+topic = "answer"
+aliases = ["svar deque", "answer double ended queue", "forklaring dobbeltkoe", "txt deque", "docx deque"]
+tags = ["deque", "definition"]
+notes = "Definition and the two common implementations. Tailor which one you pick."
+answer = '''
+A deque (double-ended queue) is an abstract data type that allows insertion and removal at both ends: push_front, push_back, pop_front and pop_back, plus reading both ends. It generalizes both the stack and the queue (a stack uses only one end, a queue inserts at one end and removes at the other).
+
+Implementation
+- Doubly linked list with head and tail pointers: all four operations are O(1) (worst case).
+- Circular buffer (dynamic array with a wrapping start index): all four operations are O(1), amortized when the buffer must grow.
+A singly linked list is not enough, because pop_back needs the predecessor of the tail, which costs O(n).
+
+Space: O(n). Access by index is O(1) in the circular buffer and O(n) in the linked list.
+'''
+
+[[snippet]]
+id = "ans-circular-buffer"
+title = "Answer: circular buffer (ring buffer)"
+topic = "answer"
+aliases = ["svar cirkulaer buffer", "answer ring buffer", "forklaring ringbuffer", "txt circular buffer", "docx circular buffer", "circular queue"]
+tags = ["circular buffer", "queue", "array", "modulo"]
+notes = "Definition, index formulas and full/empty detection. Tailor the capacity symbol."
+answer = '''
+A circular buffer is a fixed-capacity array of size ${1:c} used as if its end were connected to its start. It stores the index head of the front element and the number of elements size. Indices wrap around with the modulo operator.
+
+Index formulas
+\[ back = (head + size) mod c \]
+\[ A[(head + i) mod c] \]
+enqueue writes at the back index and increases size; dequeue reads A[head], sets head = (head + 1) mod c and decreases size. The buffer is empty when size = 0 and full when size = c. Keeping size explicitly avoids the ambiguity between full and empty when only head and tail indices are used.
+
+Cost: enqueue and dequeue are O(1) worst case, with no shifting. Space is O(c). If the buffer is full, either the new element is rejected or overwrites the oldest, or the buffer is reallocated with a larger capacity (O(n) for that call, amortized O(1) with doubling).
+'''
+
+[[snippet]]
+id = "ans-queue-array-dequeue-shift"
+title = "Answer: why a plain array queue has O(n) dequeue and how to fix it"
+topic = "answer"
+aliases = ["svar koe array dequeue", "answer naive array queue", "forklaring koe tabel", "txt array queue", "docx array queue"]
+tags = ["queue", "array", "dequeue", "circular buffer"]
+notes = "Short why-and-fix explanation. Tailor the queue size symbol."
+answer = '''
+If a queue is stored in an array with the front always at index 0, dequeue is O(n) in the worst case.
+
+Why: after removing A[0], the remaining n - 1 elements must be shifted one place to the left to keep the front at index 0. That is n - 1 assignments:
+\[ (n - 1) \cdot O(1) = O(n) \]
+Fix: do not move the elements, move the front instead. Keep an index head and advance it on dequeue. To reuse the freed cells at the start, let indices wrap around modulo the capacity (a circular buffer). Then enqueue and dequeue are both O(1).
+Alternative fix: use a linked list with head and tail pointers, where dequeue removes the head in O(1).
+'''
+
+[[snippet]]
+id = "ans-hash-table-definition"
+title = "Answer: hash table, definition and idea"
+topic = "answer"
+aliases = ["svar hashtabel", "answer hash table", "forklaring hash tabel", "txt hash table", "docx hash table", "hashing definition", "hash map"]
+tags = ["hashing", "definition", "dictionary"]
+notes = "Opening definition for any hashing question. Tailor the key type and table size."
+answer = '''
+A hash table stores key-value pairs in an array of m cells (buckets). A hash function h maps a key k to an index
+\[ h(k) \in \{0, 1, \dots, m-1\} \]
+and the element is stored at (or searched for around) that index. This gives direct access without searching the whole structure.
+
+Operations: insert, search and delete. With a good hash function and a low load factor, each is O(1) in the expected case. Because two keys can map to the same index (a collision), the table needs a collision strategy such as separate chaining or open addressing. In the worst case all n keys collide and the operations cost O(n).
+
+Limits: the table does not keep the keys in sorted order, so minimum, maximum, successor and range queries are not efficient (O(n) or worse). Space is O(m + n), usually O(n).
+For this task: keys are ${1:integers / CPR numbers}, the table size is m = ${2:10}, and the hash function is h(k) = ${3:k mod m}.
+'''
+
+[[snippet]]
+id = "ans-hash-function-properties"
+title = "Answer: properties of a good hash function"
+topic = "answer"
+aliases = ["svar hashfunktion egenskaber", "answer good hash function", "forklaring hashfunktion", "txt hash function", "docx hash function"]
+tags = ["hashing", "hash function", "properties"]
+notes = "Lists the properties an examiner expects. Tailor with the concrete function from the task."
+answer = '''
+A good hash function h maps a key to an index in {0, ..., m-1} and satisfies the following properties.
+
+- Deterministic: the same key always gives the same index; otherwise a stored key could not be found again.
+- Fast to compute: ideally O(1) in the key size, since it is evaluated on every operation.
+- Uniform: the keys are spread evenly over the m cells, so each cell receives about n/m keys. This keeps collisions few.
+- Uses the whole key: all parts of the key should affect the result. For a string use a polynomial such as
+\[ h(s) = \left( \sum_{i=0}^{L-1} s_i \cdot b^{i} \right) mod m \]
+which also makes the order of the characters matter.
+- Table size: choose m prime (or use a good mixing step) so that patterns in the keys, such as common factors with m, do not map many keys to the same cell.
+
+Note that collisions cannot be avoided completely, since there are more possible keys than cells (pigeonhole principle).
+'''
+
+[[snippet]]
+id = "ans-hash-bad-function-digit-sum"
+title = "Answer: why a digit-sum hash function is bad"
+topic = "answer"
+aliases = ["svar daarlig hashfunktion", "answer bad hash function", "forklaring ciffersum hash", "txt bad hash", "docx bad hash", "cpr hash", "sum of digits"]
+tags = ["hashing", "hash function", "exam-2025", "collisions"]
+notes = "Modelled on the 2025 autumn exam (sum of the digits of a CPR number, mod 10). Tailor the key length, the range and the proposed improvement."
+answer = '''
+The function h(k) = (sum of the digits of k) mod ${1:10} gives many collisions for three reasons.
+
+- Small range: a ${2:10}-digit number has a digit sum between 0 and ${3:90}, so at most 91 different sums exist, no matter how many keys there are. With more than 91 keys, collisions are certain.
+- Order is ignored: all permutations of the same digits have the same sum, so many different keys map to the same index.
+- Non-uniform: sums near the middle of the range are much more likely than the extremes (the distribution is bell shaped), so some cells get many keys and others get none. Taking the sum mod 10 additionally keeps only the last digit of the sum, and a table size of 10 is not prime.
+
+Better design: use all digits with position-dependent weights, for example
+\[ h(k) = \left( \sum_{i=0}^{L-1} d_i \cdot 31^{i} \right) mod m \]
+with m a prime such as 11 or 101. This makes the order matter and spreads the keys much more evenly.
+'''
+
+[[snippet]]
+id = "ans-hash-load-factor"
+title = "Answer: load factor and why it matters"
+topic = "answer"
+aliases = ["svar loadfaktor", "answer load factor", "forklaring fyldningsgrad", "txt load factor", "docx load factor", "alpha"]
+tags = ["hashing", "load factor", "rehashing"]
+notes = "Define lambda and state the thresholds. Tailor n, m and the strategy."
+answer = '''
+The load factor of a hash table with n stored elements and m cells is
+\[ \alpha = \frac{n}{m} \]
+It measures how full the table is and it controls the cost of every operation.
+
+- Separate chaining: each cell holds a list, so alpha can exceed 1; it is the average list length. The expected cost of a search is Theta(1 + alpha). Keep alpha below about 1.
+- Open addressing (linear probing, quadratic probing, double hashing): every element occupies one cell, so alpha is at most 1 and the expected number of probes grows quickly as alpha approaches 1. Keep alpha below about 0.5 to 0.7. For quadratic probing the guarantee that insertion succeeds needs alpha at most 0.5.
+
+Here n = ${1:6} and m = ${2:11}, so alpha = ${3:0.55}. When alpha passes the threshold, the table is rehashed into a larger one (see the rehashing answer).
+'''
+
+[[snippet]]
+id = "ans-hash-separate-chaining"
+title = "Answer: separate chaining"
+topic = "answer"
+aliases = ["svar separate chaining", "answer chaining hash", "forklaring kaedning hashtabel", "txt chaining", "docx chaining", "closed addressing"]
+tags = ["hashing", "chaining", "collision"]
+notes = "Definition and costs. Tailor the list type and the load factor."
+answer = '''
+In separate chaining each cell of the table stores a pointer to a linked list (a chain) of all keys that hash to that index. A collision is handled by adding the key to the list.
+
+Operations
+- Insert: compute i = h(k) and add the element at the front of list i: O(1) (after checking for a duplicate, O(length of the list)).
+- Search: compute i = h(k) and scan list i.
+- Delete: find the element in list i and unlink it. No special marker is needed.
+
+Cost: with load factor alpha = n/m and a uniform hash function, the expected list length is alpha, so an unsuccessful search costs about 1 + alpha and a successful search about 1 + alpha/2, that is Theta(1 + alpha). With alpha bounded by a constant this is O(1). Worst case: all n keys land in the same list, giving O(n).
+Space: O(m + n). The table never becomes full, but it is rehashed when alpha gets large.
+'''
+
+[[snippet]]
+id = "ans-hash-linear-probing-clustering"
+title = "Answer: linear probing and primary clustering"
+topic = "answer"
+aliases = ["svar linear probing", "answer primary clustering", "forklaring lineaer probing klynger", "txt linear probing", "docx linear probing", "open addressing"]
+tags = ["hashing", "linear probing", "clustering"]
+notes = "Probe formula, clustering explanation and expected cost. Tailor m and alpha."
+answer = '''
+Linear probing is an open-addressing method: all keys are stored in the table itself. If cell h(k) is occupied, the cells h(k)+1, h(k)+2, ... are tried in order, wrapping around:
+\[ probe_i(k) = (h(k) + i) mod m, \quad i = 0, 1, 2, \dots \]
+Insert uses the first empty cell, and search follows the same sequence until it finds the key or an empty cell (the key is then absent).
+
+Primary clustering: occupied cells form long contiguous runs (clusters). A key that hashes anywhere into a cluster is placed at its end, so the cluster grows, and the larger a cluster is, the more likely it is to be hit again. Long clusters make insertions and unsuccessful searches slow.
+
+Expected number of probes for load factor alpha (uniform hashing assumed)
+Unsuccessful search:
+\[ \frac{1}{2}\left(1 + \frac{1}{(1-\alpha)^2}\right) \]
+Successful search:
+\[ \frac{1}{2}\left(1 + \frac{1}{1-\alpha}\right) \]
+For alpha = 0.5 these are 2.5 and 1.5 probes; as alpha approaches 1 the cost explodes. Worst case is O(n). Linear probing has good cache behaviour and always finds a free cell if one exists.
+'''
+
+[[snippet]]
+id = "ans-hash-quadratic-probing"
+title = "Answer: quadratic probing and secondary clustering"
+topic = "answer"
+aliases = ["svar quadratic probing", "answer secondary clustering", "forklaring kvadratisk probing", "txt quadratic probing", "docx quadratic probing"]
+tags = ["hashing", "quadratic probing", "clustering"]
+notes = "Probe formula plus what it fixes and what it does not. Pair with ans-hash-quadratic-probing-guarantee."
+answer = '''
+Quadratic probing resolves a collision by trying cells at quadratically growing distances from the original position:
+\[ probe_i(k) = (h(k) + i^2) mod m, \quad i = 0, 1, 2, \dots \]
+that is h, h+1, h+4, h+9, ... (always measured from h(k), not from the previous probe).
+
+Advantage: the jumps get larger, so keys do not pile up in long contiguous runs. Primary clustering from linear probing is avoided.
+
+Disadvantage: secondary clustering. Two keys with the same initial index h(k) follow exactly the same probe sequence, so they compete for the same cells. Also the sequence may reach only some of the cells, so insertion can fail even when free cells exist unless the conditions in the guarantee below hold.
+For this task: m = ${1:7}, h(k) = ${2:k mod 7}, so the key ${3:13} tries the cells ${4:6, 0, 3, 1, ...}.
+'''
+
+[[snippet]]
+id = "ans-hash-quadratic-probing-guarantee"
+title = "Answer: quadratic probing, prime size and half-full guarantee"
+topic = "answer"
+aliases = ["svar kvadratisk probing garanti", "answer quadratic probing prime half full", "forklaring primtal halvt fuld", "txt quadratic guarantee", "docx quadratic guarantee", "load factor 0.5"]
+tags = ["hashing", "quadratic probing", "proof", "exam-2024"]
+notes = "Statement and proof of the guarantee. Modelled on the Jan 2024 exam (N = 7, inserting 13 fails). Tailor m and n."
+answer = '''
+Statement: if m is prime and the table is at most half full (n \le m/2), quadratic probing with probe_i = (h + i^2) mod m always finds an empty cell for a new key. Without these conditions insertion can fail even though free cells exist.
+
+Proof idea. Consider the first (m+1)/2 probes, i = 0, 1, ..., (m-1)/2 (m is an odd prime). Suppose two of them coincide: for 0 \le i < j \le (m-1)/2
+\[ h + i^2 \equiv h + j^2 (mod m) \;\Rightarrow\; (j - i)(j + i) \equiv 0 (mod m) \]
+Because m is prime, m divides j - i or j + i. But 0 < j - i < m and 0 < j + i < m, so neither is possible. Hence the first (m+1)/2 probes visit different cells. At most (m-1)/2 cells are occupied, so at least one of these probes hits an empty cell.
+
+Why it fails otherwise: the squares modulo m take only about (m+1)/2 different values, so at most half of the cells are ever reached. For m = ${1:7} the squares 0, 1, 4, 9, 16, 25, ... are 0, 1, 4, 2, 2, 4 mod 7, so a key only reaches the offsets 0, 1, 2 and 4, which is 4 cells. If those are full the insertion fails (this happened for ${2:13}).
+
+Practical rule: keep m prime and rehash into a larger prime when alpha exceeds 0.5.
+'''
+
+[[snippet]]
+id = "ans-hash-double-hashing"
+title = "Answer: double hashing"
+topic = "answer"
+aliases = ["svar double hashing", "answer double hashing", "forklaring dobbelt hashing", "txt double hashing", "docx double hashing", "second hash function"]
+tags = ["hashing", "double hashing", "open addressing"]
+notes = "Probe formula, requirements on the second hash function, and benefit. Tailor h2."
+answer = '''
+Double hashing uses a second hash function h2 to decide the step size of the probe sequence:
+\[ probe_i(k) = (h_1(k) + i \cdot h_2(k)) mod m \]
+Requirements: h2(k) must never be 0, and it must be relatively prime to m so that the sequence visits every cell. This is easily achieved with a prime table size m and, for example,
+\[ h_2(k) = 1 + (k mod (m - 1)) \]
+Here ${1:h2(k) = 1 + (k mod (m - 1))}.
+
+Benefit: two keys with the same h1 usually have different h2, so they follow different probe sequences. This avoids both primary and secondary clustering, and the behaviour is close to ideal uniform probing. Cost: a second hash computation per probe sequence and worse cache behaviour than linear probing.
+Deletion needs tombstones, as in all open addressing.
+'''
+
+[[snippet]]
+id = "ans-hash-delete-tombstones"
+title = "Answer: deleting in open addressing with tombstones"
+topic = "answer"
+aliases = ["svar slet hashtabel", "answer tombstone", "forklaring gravsten deleted marker", "txt tombstone", "docx tombstone", "lazy deletion"]
+tags = ["hashing", "delete", "tombstone", "open addressing"]
+notes = "Why deletion cannot simply empty the cell. Tailor the probing method."
+answer = '''
+In an open-addressing table a deleted cell must not simply be set to empty.
+
+Why: a search stops as soon as it meets an empty cell, because the key would have been placed there or earlier. If a cell in the middle of a probe sequence is emptied, keys that were inserted further along the same sequence (because of a collision) can no longer be found.
+
+Solution: mark the cell as deleted (a tombstone) instead of empty. The three states are EMPTY, OCCUPIED and DELETED.
+- Search: continue past DELETED cells and stop only at EMPTY (key absent) or at the matching key.
+- Insert: follow the sequence to confirm the key is not already present (until EMPTY), and then place it in the first DELETED or EMPTY cell encountered.
+- Delete: find the key with the search procedure and set the cell to DELETED.
+
+Cost: operations stay O(1) expected, but tombstones count towards the probe length and increase the effective load. Therefore the table is rebuilt (rehashed) when tombstones accumulate. With separate chaining no tombstones are needed: the node is just unlinked.
+'''
+
+[[snippet]]
+id = "ans-hash-rehashing-cost"
+title = "Answer: rehashing, when and what it costs"
+topic = "answer"
+aliases = ["svar rehashing", "answer rehash", "forklaring genhashing", "txt rehash", "docx rehash", "resize hash table"]
+tags = ["hashing", "rehashing", "amortized"]
+notes = "Procedure, cost and amortized argument. Tailor the threshold and the sizes."
+answer = '''
+Rehashing means building a larger table and moving all elements into it. It is triggered when the load factor exceeds a threshold ${1:0.5} (for quadratic probing, to keep the half-full guarantee) or becomes large in chaining.
+
+Procedure
+- Allocate a new array of about twice the size, rounded up to the next prime (for example 11 becomes 23).
+- Insert every element again using the new hash function h(k) = k mod m_new. The old positions cannot be copied, because the index depends on the table size.
+- Free the old array.
+
+Cost: for n elements one rehash costs O(n), since each element is hashed and inserted in expected O(1) (plus O(m) to scan the old table, with m = O(n)). Because the size doubles, rehashes happen at geometrically spaced sizes and the total rehashing cost over n insertions is
+\[ n + \frac{n}{2} + \frac{n}{4} + \dots \le 2n = O(n) \]
+so insertion remains O(1) amortized, although a single insertion that triggers a rehash costs O(n).
+'''
+
+[[snippet]]
+id = "ans-hash-expected-o1-worst-on"
+title = "Answer: hash table lookup is expected O(1) but worst case O(n)"
+topic = "answer"
+aliases = ["svar hash forventet konstant", "answer hash expected constant", "forklaring hash worst case", "txt hash o1", "docx hash o1", "simple uniform hashing"]
+tags = ["hashing", "complexity", "expected case", "worst case"]
+notes = "Both cases with the load-factor argument. Tailor chaining versus open addressing."
+answer = '''
+Search, insert and delete in a hash table take O(1) expected time and O(n) time in the worst case.
+
+Expected case. Assume simple uniform hashing: each key is equally likely to hash to any of the m cells, independently of the others. With n stored keys the expected number of keys in one cell is
+\[ \alpha = \frac{n}{m} \]
+For separate chaining a search computes h(k) in O(1) and scans one list of expected length alpha, so the expected cost is Theta(1 + alpha). If the table is rehashed so that alpha is bounded by a constant (for example alpha \le 1), the expected cost is O(1). For open addressing the expected number of probes is a function of alpha only (about 1/(1 - alpha)), which is also constant for fixed alpha < 1.
+
+Worst case. If all n keys hash to the same cell (a bad hash function, or adversarial keys), the chain has length n, or the probe sequence passes n occupied cells, so a search costs O(n).
+
+Conclusion: O(1) expected under a good hash function and a bounded load factor; O(n) worst case; O(1) amortized for insertion including rehashing.
+'''
+
+[[snippet]]
+id = "ans-bst-definition-property"
+title = "Answer: binary search tree, definition and BST property"
+topic = "answer"
+aliases = ["svar binaert soegetrae", "answer bst definition", "forklaring bst egenskab", "txt bst definition", "docx bst definition", "bst property", "search tree"]
+tags = ["trees", "bst", "definition"]
+notes = "Opening definition for BST questions, including height convention. Tailor duplicates handling."
+answer = '''
+A binary search tree (BST) is a binary tree in which every node stores a key and has at most two children (left and right), and which satisfies the BST property: for every node x, all keys in the left subtree of x are smaller than the key of x, and all keys in the right subtree are larger. ${1:Keys are assumed unique.}
+
+Height: the height of a tree is the number of edges on the longest path from the root to a leaf. A single node has height 0, and the empty tree has height -1. All main operations (search, insert, delete, minimum, maximum, successor) follow one root-to-leaf path, so they cost O(h), where h is the height.
+
+Because a plain BST is not self-balancing, h depends on the insertion order: O(log n) at best (balanced) and O(n) at worst (a chain). Space is O(n).
+'''
+
+[[snippet]]
+id = "ans-bst-search-insert"
+title = "Answer: BST search and insert"
+topic = "answer"
+aliases = ["svar bst soeg indsaet", "answer bst search insert", "forklaring bst soegning", "txt bst search", "docx bst insert"]
+tags = ["trees", "bst", "search", "insert"]
+notes = "Procedure and complexity in prose. Tailor the key being inserted and the path taken."
+answer = '''
+Search for key k: start at the root. If the node is empty, k is not in the tree. If k equals the node key, it is found. If k is smaller, continue in the left subtree; if larger, continue in the right subtree. Each step discards one whole subtree because of the BST property.
+
+Insert key k: perform the same search. The search ends at an empty position (a null child); a new leaf with key k is attached there. If k is already present, nothing is inserted (unique keys).
+For this task: inserting ${1:25} follows the path ${2:42 -> 15 -> 30 -> 20} and becomes the ${3:right} child of ${4:20}.
+
+Complexity: both operations visit at most one node per level, so they cost O(h). With n nodes this is O(log n) in a balanced tree and O(n) in the worst case (a degenerate tree). Insertion allocates one node, O(1) extra. Recursion uses O(h) stack space; an iterative version uses O(1).
+'''
+
+[[snippet]]
+id = "ans-bst-delete-cases"
+title = "Answer: BST delete, three cases with in-order successor"
+topic = "answer"
+aliases = ["svar bst slet", "answer bst delete", "forklaring bst sletning", "txt bst delete", "docx bst delete", "remove node two children", "successor"]
+tags = ["trees", "bst", "delete", "successor", "exam-2025", "exam-2026"]
+notes = "Standard answer for 'explain the procedure for deleting a node with two children'. Tailor the node and the choice successor/predecessor."
+answer = '''
+First search for the node z with the key ${1:15}. There are three cases.
+
+Case 1: z is a leaf. Remove it by setting the pointer in its parent to null.
+
+Case 2: z has exactly one child. Replace z by its child: the parent of z now points to the child of z. The BST property is kept because the whole child subtree already lay on the correct side of the parent.
+
+Case 3: z has two children. Find the in-order successor s, which is the smallest key in the right subtree of z (go once right, then left as far as possible). Copy the key of s into z, and then delete s from the right subtree. The node s has no left child (otherwise it would not be the minimum), so deleting s is case 1 or case 2. The BST property holds: s is larger than every key in the left subtree of z and not larger than any key in the right subtree. Symmetrically, the in-order predecessor (the largest key in the left subtree) can be used.
+For this task: the successor of ${1:15} is ${2:20}, so ${2:20} replaces ${1:15}.
+
+Complexity: searching O(h), finding the successor O(h), the removal itself O(1), so O(h) in total: O(log n) balanced, O(n) worst case.
+'''
+
+[[snippet]]
+id = "ans-bst-inorder-sorted"
+title = "Answer: in-order traversal of a BST gives sorted order"
+topic = "answer"
+aliases = ["svar inorder sorteret", "answer inorder traversal bst", "forklaring inorder gennemgang", "txt inorder", "docx inorder", "traversal order"]
+tags = ["trees", "bst", "traversal", "inorder", "proof"]
+notes = "Claim plus proof by induction and the cost. Tailor with the concrete traversal output."
+answer = '''
+Claim: an in-order traversal (left subtree, then the node, then right subtree) of a binary search tree visits the keys in increasing order.
+
+Proof by induction on the number of nodes. The empty tree is trivially sorted. For a tree with root r, the BST property says that all keys in the left subtree are smaller than r and all keys in the right subtree are larger. By the induction hypothesis the in-order traversal of the left subtree outputs its keys sorted, and likewise for the right subtree. The traversal outputs the sorted left keys (all smaller than r), then r, then the sorted right keys (all larger than r). The concatenation is sorted.
+
+Complexity: every node is visited once and does O(1) work, so the traversal takes Theta(n) time. The recursion uses O(h) stack space.
+For this task the output is ${1:8, 15, 20, 25, 30, 42, 68}. Pre-order (node, left, right) and post-order (left, right, node) do not give sorted output; in-order is a quick correctness check for a drawn BST.
+'''
+
+[[snippet]]
+id = "ans-bst-height-best-worst"
+title = "Answer: BST height in the best and worst case"
+topic = "answer"
+aliases = ["svar bst hoejde", "answer tree height", "forklaring traehoejde", "txt bst height", "docx bst height", "height of tree"]
+tags = ["trees", "bst", "height", "exam-2026"]
+notes = "Height bounds with derivation. Convention: edges on the longest path. Tailor n and the concrete tree height."
+answer = '''
+Definition: the height of a tree is the number of edges on the longest path from the root to a leaf; a single node has height 0.
+
+For a binary tree with n nodes and height h the following bounds hold.
+Worst case: each level has just one node, so the tree is a chain and
+\[ h = n - 1 = O(n) \]
+Best case: a binary tree of height h has at most 2^{h+1} - 1 nodes (level d has at most 2^d nodes). So n \le 2^{h+1} - 1, and taking logarithms
+\[ h \ge \log_2 (n + 1) - 1 \]
+The smallest possible height is therefore \lceil \log_2 (n+1) \rceil - 1 = \lfloor \log_2 n \rfloor, reached by a (nearly) complete tree, which is O(log n).
+
+For this task: n = ${1:7} nodes, so the best height is ${2:2} and the worst height is ${3:6}. The tree drawn has height ${4:3}, so it lies ${5:between}.
+Consequence: search, insert and delete cost O(h), that is between O(log n) and O(n) depending on the insertion order.
+'''
+
+[[snippet]]
+id = "ans-bst-sorted-insertion-degenerate"
+title = "Answer: why sorted insertion makes a BST degenerate (O(n))"
+topic = "answer"
+aliases = ["svar bst sorteret indsaettelse", "answer degenerate bst", "forklaring skaevt trae", "txt degenerate tree", "docx degenerate tree", "worst case bst", "linked list tree"]
+tags = ["trees", "bst", "worst case", "height"]
+notes = "Explains the worst case with the exact sum. Tailor keys and n."
+answer = '''
+If the keys ${1:1, 2, 3, ..., n} are inserted into an empty BST in sorted (increasing) order, the BST becomes a chain of height n - 1, and search, insert and delete cost O(n) in the worst case.
+
+Why: the first key becomes the root. Every following key is larger than all keys already in the tree, so the BST property sends it to the right at every node, and it becomes the right child of the previously inserted node. No node ever gets a left child, so the tree is effectively a linked list. Decreasing order gives a chain to the left.
+
+Step-by-step cost: inserting the i-th key walks i - 1 edges, so building the tree costs
+\[ 0 + 1 + 2 + \dots + (n-1) = \frac{n(n-1)}{2} = \Theta(n^2) \]
+Searching for the last key costs n steps, which is O(n), no better than a linked list.
+
+Fix: insert in a random or balanced order, or use a self-balancing tree such as an AVL tree, which keeps the height O(log n) with rotations.
+'''
+
+[[snippet]]
+id = "ans-bst-insertion-order-shape"
+title = "Answer: how insertion order decides the BST shape (forced structure)"
+topic = "answer"
+aliases = ["svar bst indsaettelsesraekkefoelge", "answer bst insertion order", "forklaring traeform raekkefoelge", "txt bst shape", "docx bst shape", "force specific tree"]
+tags = ["trees", "bst", "insertion order", "exam-2026"]
+notes = "Modelled on the 2026 exam Q2 task c (left side only left children, right side only right children). Tailor root, sequences and keys."
+answer = '''
+The first key inserted becomes the root. Every later key is compared with the root and goes to the left subtree if it is smaller and to the right subtree if it is larger. Inside a subtree its first inserted key becomes the subtree root, and so on. Therefore the shape of the tree is fully decided by the order of insertion, and the relative order of keys within each subtree matters.
+
+To make all internal nodes left of the root have only a left child, the keys smaller than the root must be inserted in decreasing order: each new key is then smaller than all earlier keys in that part and becomes the left child of the previous one. To make all internal nodes right of the root have only a right child, the larger keys must be inserted in increasing order.
+
+Sequence for this task: ${1:42, 30, 25, 20, 15, 8, 68}. The root is ${2:42}. The keys ${3:30, 25, 20, 15, 8} are smaller and arrive in decreasing order, so they form a left-going chain. The key ${4:68} is larger, so it becomes the right child. The two subtrees can be interleaved in time without changing the shape, as long as each side keeps its own order.
+'''
+
+[[snippet]]
+id = "ans-avl-definition-balance-factor"
+title = "Answer: AVL tree, definition and balance factor"
+topic = "answer"
+aliases = ["svar avl trae", "answer avl definition", "forklaring avl balancefaktor", "txt avl definition", "docx avl definition", "balance factor", "self balancing"]
+tags = ["trees", "avl", "definition", "balance factor"]
+notes = "Definition with height convention and balance factor. State your sign convention."
+answer = '''
+An AVL tree is a self-balancing binary search tree. It satisfies the BST property and, in addition, the AVL property: for every node, the heights of its left and right subtrees differ by at most 1.
+
+Balance factor of a node (convention used here: height of the left subtree minus height of the right subtree, with the empty tree having height -1):
+\[ bf(x) = h(x.left) - h(x.right) \]
+In a valid AVL tree bf(x) \in \{-1, 0, 1\} for every node. If an insertion or deletion makes bf(x) equal to +2 or -2, the node x is unbalanced and is repaired with a rotation. Each node stores its height (or balance factor), which is updated on the way back up from the modification.
+
+Purpose: the AVL property keeps the height at O(log n), so search, insert and delete are O(log n) in the worst case, not only on average. Space is O(n), with one extra integer per node.
+'''
+
+[[snippet]]
+id = "ans-avl-rotations-four-cases"
+title = "Answer: the four AVL rotation cases (LL, RR, LR, RL)"
+topic = "answer"
+aliases = ["svar avl rotationer", "answer avl rotations", "forklaring avl rotation ll rr lr rl", "txt avl rotation", "docx avl rotation", "single double rotation"]
+tags = ["trees", "avl", "rotation", "exam-2025"]
+notes = "Describes each case in prose. Tailor by naming the unbalanced node z, its child y and the case that occurs."
+answer = '''
+Let z be the lowest unbalanced node (balance factor +2 or -2 after the insertion) and y its taller child. The case is named by the path from z towards the newly inserted key.
+
+LL case (left-left): the key was inserted into the left subtree of the left child. Fix: one single right rotation around z. The child y becomes the new subtree root, z becomes the right child of y, and the old right subtree of y becomes the left subtree of z.
+
+RR case (right-right): the key was inserted into the right subtree of the right child. Fix: one single left rotation around z. The child y becomes the new root, z becomes the left child of y, and the old left subtree of y becomes the right subtree of z.
+
+LR case (left-right): the key was inserted into the right subtree of the left child. A single rotation does not help. Fix: a double rotation: first a left rotation around y (which turns it into an LL case), then a right rotation around z. The grandchild becomes the new subtree root.
+
+RL case (right-left): the key was inserted into the left subtree of the right child. Fix: first a right rotation around y, then a left rotation around z. The grandchild becomes the new subtree root.
+
+For this task: inserting ${1:25} makes node ${2:30} unbalanced; this is a ${3:LR} case, so we ${4:rotate left around 20 and then right around 30}. A rotation changes O(1) pointers and keeps the in-order sequence, so the BST property is preserved.
+'''
+
+[[snippet]]
+id = "ans-avl-height-log-n"
+title = "Answer: why AVL height is O(log n) (minimum nodes recurrence)"
+topic = "answer"
+aliases = ["svar avl hoejde log n", "answer avl height proof", "forklaring avl fibonacci", "txt avl height", "docx avl height", "fibonacci tree", "minimum nodes avl"]
+tags = ["trees", "avl", "proof", "fibonacci", "height"]
+notes = "Full proof with the recurrence N(h). Tailor the level of detail; the short version is the last paragraph."
+answer = '''
+Claim: an AVL tree with n nodes has height h = O(log n), more precisely h < 1.45 \log_2 (n + 2).
+
+Proof. Let N(h) be the smallest number of nodes in an AVL tree of height h. A tree with the fewest nodes has a root, one subtree of height h - 1 (itself minimal) and, since the heights may differ by at most 1, a second subtree of height h - 2 (also minimal). Hence
+\[ N(h) = N(h-1) + N(h-2) + 1, \quad N(0) = 1, \; N(1) = 2 \]
+This gives 1, 2, 4, 7, 12, 20, ... Adding 1 to both sides shows that N(h) + 1 follows the Fibonacci recurrence, so N(h) + 1 = F_{h+3}, which grows like \varphi^h with \varphi \approx 1.618.
+
+A simple bound: N(h) > 2 N(h-2), so N(h) \ge 2^{\lfloor h/2 \rfloor}. A tree of height h with n nodes needs n \ge N(h), so
+\[ n \ge 2^{\lfloor h/2 \rfloor} \;\Rightarrow\; h \le 2 \log_2 n + 1 \]
+The number of nodes grows exponentially with the height, so the height is logarithmic in n: h = O(log n). As search, insert and delete follow one path of length at most h, they are O(log n) in the worst case.
+'''
+
+[[snippet]]
+id = "ans-avl-insert-one-rotation-delete-log"
+title = "Answer: AVL insertion needs at most one rotation, deletion up to O(log n)"
+topic = "answer"
+aliases = ["svar avl indsaettelse sletning rotation", "answer avl insert delete rotations", "forklaring avl en rotation", "txt avl insert delete", "docx avl insert delete"]
+tags = ["trees", "avl", "insert", "delete", "rotation"]
+notes = "Contrast of insertion vs deletion with justification. Tailor the exact claim asked about."
+answer = '''
+Insertion: after one insertion into an AVL tree at most one rebalancing step is needed, that is one single rotation or one double rotation.
+
+Why: the new leaf increases the height of the subtrees along the path from the root by at most 1. Let z be the lowest node that becomes unbalanced. The rotation at z restores that subtree to the height it had before the insertion. Therefore no node above z sees a height change and all ancestors stay balanced. Total cost: O(log n) to find the position and update heights along the path, plus O(1) for the rotation.
+
+Deletion: a deletion may need up to one rotation on every level of the path from the deleted position to the root, that is O(log n) rotations. A rotation after a deletion can leave the subtree one level shorter than before, so the imbalance moves up to the parent. Each rotation costs O(1) and the path has length O(log n), so the total cost of a deletion is still O(log n).
+
+Summary: insert needs at most 1 rotation (O(1)), delete up to O(log n) rotations, and both operations cost O(log n) in total in the worst case.
+'''
+
+[[snippet]]
+id = "ans-avl-vs-bst"
+title = "Answer: AVL tree vs plain BST"
+topic = "answer"
+aliases = ["svar avl eller bst", "answer avl versus bst", "forklaring avl fordel", "txt avl vs bst", "docx avl vs bst", "why balance"]
+tags = ["trees", "avl", "bst", "comparison"]
+notes = "Short comparison, worst-case statements. Tailor with the scenario (sorted input, many searches)."
+answer = '''
+A plain BST has height between log n and n - 1, depending on the insertion order, so search, insert and delete are O(h) = O(n) in the worst case (for example when the keys arrive sorted). An AVL tree keeps the height at most about 1.44 log_2 n by rebalancing with rotations, so the same operations are O(log n) in the worst case.
+
+Costs of AVL: each node stores its height or balance factor (extra space), insert and delete are somewhat more complex and have a larger constant factor because of height updates and rotations.
+
+Recommendation: in this scenario ${1:the keys may arrive in sorted order, or there are many more searches than updates}, so an AVL tree is preferable and gives a guaranteed O(log n). A plain BST is acceptable when the insertion order is random and simplicity matters, because the expected height is then O(log n). Both use O(n) space, and an in-order traversal of either gives the sorted keys in O(n).
+'''
+
+[[snippet]]
+id = "ans-heap-definition"
+title = "Answer: binary heap, definition and properties"
+topic = "answer"
+aliases = ["svar binaer hob", "answer binary heap", "forklaring heap hob", "txt heap", "docx heap", "min heap max heap", "heap property"]
+tags = ["heap", "definition", "priority queue"]
+notes = "Definition with both required properties and min/max variant. Tailor min or max."
+answer = '''
+A binary heap is a binary tree with two properties.
+- Shape property: it is a complete binary tree: all levels are completely filled except possibly the last, which is filled from left to right. Therefore the height of a heap with n elements is \lfloor \log_2 n \rfloor.
+- Heap-order property: in a ${1:min-heap} every node is less than or equal to its children (in a max-heap, greater than or equal). The smallest (largest) element is therefore always at the root.
+
+Note that a heap is not sorted: the two children of a node have no order relative to each other, and the BST property does not hold. Searching for an arbitrary key is O(n).
+
+Operations: find-min or find-max O(1); insert O(log n); remove-min or remove-max O(log n); build-heap from n elements O(n). The complete shape allows the tree to be stored in an array without pointers, so the space is O(n).
+'''
+
+[[snippet]]
+id = "ans-heap-array-indexing"
+title = "Answer: heap stored in an array, index formulas"
+topic = "answer"
+aliases = ["svar heap array indeks", "answer heap array representation", "forklaring heap indeksering", "txt heap indexing", "docx heap indexing", "parent left right index"]
+tags = ["heap", "array", "index formulas"]
+notes = "Both 0-based and 1-based formulas plus justification. State which one you use."
+answer = '''
+Because a heap is a complete binary tree, it is stored level by level in an array without pointers. With 0-based indexing (root at index 0) the node at index i has
+\[ left(i) = 2i + 1, \quad right(i) = 2i + 2, \quad parent(i) = \left\lfloor \frac{i-1}{2} \right\rfloor \]
+With 1-based indexing (root at index 1) the formulas are 2i, 2i + 1 and \lfloor i/2 \rfloor.
+
+Why it works: level d contains 2^d nodes, stored in the positions 2^d - 1 to 2^{d+1} - 2. The children of node i are the two nodes at the same relative position in the next level, which gives 2i + 1 and 2i + 2. Because the last level is filled from the left, there are no gaps in the array.
+
+With n elements the leaves are the indices \lfloor n/2 \rfloor, ..., n - 1, and the last internal node is index \lfloor n/2 \rfloor - 1. All index calculations are O(1).
+For this task: the array ${1:[2, 5, 3, 9, 6]} has the root ${2:2} with children ${3:5 and 3}.
+'''
+
+[[snippet]]
+id = "ans-heap-insert-sift-up"
+title = "Answer: heap insert with sift-up"
+topic = "answer"
+aliases = ["svar heap indsaet", "answer heap insert", "forklaring heap percolate up", "txt heap insert", "docx heap insert", "bubble up", "sift up"]
+tags = ["heap", "insert", "sift up"]
+notes = "Procedure, correctness and cost. Tailor min or max heap and the inserted key."
+answer = '''
+Insert into a ${1:min-heap} stored in an array with n elements.
+
+Procedure
+- Place the new key at index n (the first free position). This keeps the tree complete.
+- Sift up (percolate up): while the key is smaller than its parent, swap it with the parent. Stop when the parent is smaller or equal, or when the key has reached the root.
+
+Correctness: after the first step only the new node can violate the heap order, and only with respect to its parent. Each swap moves the smaller key above the larger one, so the only possible remaining violation moves one level up; when the loop ends, every parent is at most its children.
+For this task: inserting ${2:3} puts it at index ${3:5}, and it is swapped with ${4:its parent} until it is no longer smaller than its parent.
+
+Complexity: each swap is O(1) and the key moves at most up to the root, a path of length \lfloor \log_2 n \rfloor. The worst case is therefore O(log n). The best case is O(1) (no swap). Space: O(1) extra.
+'''
+
+[[snippet]]
+id = "ans-heap-extract-sift-down"
+title = "Answer: heap extract-min with sift-down"
+topic = "answer"
+aliases = ["svar heap fjern minimum", "answer heap extract", "forklaring heap percolate down", "txt heap extract", "docx heap extract", "delete min", "sift down", "remove root"]
+tags = ["heap", "extract", "sift down"]
+notes = "Procedure, why the smaller child is chosen, and cost. Tailor min or max heap."
+answer = '''
+Extract the minimum from a ${1:min-heap} with n elements stored in an array.
+
+Procedure
+- Save the root (index 0) as the result.
+- Move the last element (index n - 1) to the root and decrease the size by one. This keeps the tree complete.
+- Sift down (percolate down): compare the key with its children, and while it is larger than the smaller child, swap it with that smaller child. Stop when it is less than or equal to both children or has no children.
+
+Why the smaller child: after the swap, the smaller child becomes the parent of the other child, so it must be less than or equal to it. Swapping with the larger child would break the heap order.
+
+Complexity: each step is O(1) and the key moves down at most the height of the tree, \lfloor \log_2 n \rfloor levels. The worst case is O(log n). Reading the minimum without removing it is O(1). Space: O(1) extra.
+'''
+
+[[snippet]]
+id = "ans-heap-build-heap-on"
+title = "Answer: build-heap is O(n) (the sum argument)"
+topic = "answer"
+aliases = ["svar byg heap lineaer", "answer build heap linear", "forklaring heapify o n", "txt build heap", "docx build heap", "heapify", "bottom up heap construction"]
+tags = ["heap", "build heap", "proof", "sum"]
+notes = "Proof that bottom-up heap construction is linear, versus n inserts in O(n log n). Tailor n."
+answer = '''
+Claim: building a heap from an unsorted array of n elements takes O(n) time with bottom-up construction.
+
+Algorithm: for i from \lfloor n/2 \rfloor - 1 down to 0, sift element i down. The leaves (the second half of the array) are already heaps and are skipped.
+
+Proof. Sifting down a node of height k costs at most k swaps, each O(1). In a heap with n nodes there are at most \lceil n / 2^{k+1} \rceil \le n / 2^k nodes of height k. Summing over all heights (k up to \lfloor \log_2 n \rfloor):
+\[ T(n) \le \sum_{k=0}^{\lfloor \log_2 n \rfloor} \frac{n}{2^k} \cdot k = n \sum_{k=0}^{\lfloor \log_2 n \rfloor} \frac{k}{2^k} \le n \sum_{k=0}^{\infty} \frac{k}{2^k} = 2n \]
+The infinite sum equals 2, so T(n) = O(n). Intuitively most nodes are near the leaves and move down only a few levels; only the single root can move down log n levels.
+
+Comparison: inserting n elements one at a time with sift-up costs O(n log n) in the worst case. The O(n) bound is tight, since every element must be examined, so the cost is Theta(n). Space: O(1) extra (in place).
+'''
+
+[[snippet]]
+id = "ans-heapsort"
+title = "Answer: heapsort, correctness and complexity"
+topic = "answer"
+aliases = ["svar heapsort", "answer heap sort", "forklaring heapsortering", "txt heapsort", "docx heapsort"]
+tags = ["heap", "sorting", "heapsort", "complexity"]
+notes = "Algorithm in words, time, space and stability. Tailor to min or max heap."
+answer = '''
+Heapsort sorts n elements in O(n log n) time in the worst case, using O(1) extra space, and is not stable.
+
+Algorithm
+- Build a max-heap from the array in place: O(n).
+- Repeat n - 1 times: swap the root (the largest element in the heap part) with the last element of the heap part, shrink the heap by one, and sift the new root down: O(log n) each time. The largest elements accumulate in order at the end of the array.
+
+Complexity:
+\[ T(n) = O(n) + (n - 1) \cdot O(\log n) = O(n \log n) \]
+This holds for the best, average and worst cases (up to constant factors). The sorting is in place, so the extra space is O(1).
+
+Not stable: the swaps between the root and the last element move equal keys past each other, so their original order is not preserved. Compared with quicksort, heapsort has a guaranteed O(n log n) but usually a worse cache behaviour; compared with merge sort, it needs no extra array.
+'''
+
+[[snippet]]
+id = "ans-priority-queue-implementations"
+title = "Answer: priority queue, ADT and choice of implementation"
+topic = "answer"
+aliases = ["svar prioritetskoe", "answer priority queue", "forklaring prioritetskoe implementering", "txt priority queue", "docx priority queue", "pq"]
+tags = ["priority queue", "heap", "comparison"]
+notes = "ADT definition and a cost comparison to justify choosing a heap. Tailor to Dijkstra/Prim use."
+answer = '''
+A priority queue is an abstract data type that stores elements with priorities and supports insert(x, priority), find-min (or find-max) and remove-min (or remove-max), where the element with the highest priority leaves first, independently of the insertion order. Some versions also support decrease-key.
+
+Implementation options (n elements)
+- Unsorted array or list: insert O(1), find-min and remove-min O(n).
+- Sorted array: find-min O(1) (remove-min O(1) at the right end), insert O(n) because of shifting.
+- Balanced BST such as AVL: insert, find-min and remove-min all O(log n).
+- Binary heap: insert O(log n), find-min O(1), remove-min O(log n), build from n elements O(n), with a simple array and O(n) space.
+
+Choice: the binary heap is the standard implementation because it gives O(log n) for the two operations that change the queue, and is simple and fast in practice. It is used in ${1:Dijkstra's and Prim's algorithms} and in heapsort. A heap cannot search for an arbitrary key efficiently (O(n)).
+'''
+
+[[snippet]]
+id = "ans-choose-hash-bst-sorted-array-heap"
+title = "Answer: choosing between hash table, BST, sorted array and heap"
+topic = "answer"
+aliases = ["svar vaelg datastruktur", "answer choose data structure", "forklaring hash eller bst", "txt choose structure", "docx choose structure", "hash vs bst", "compare structures"]
+tags = ["comparison", "hashing", "bst", "heap", "sorted array"]
+notes = "Decision paragraph by required operations. Tailor with the concrete requirement of the task."
+answer = '''
+The choice depends on which operations are needed most. For this scenario the main operation is ${1:lookup by key}, so I choose ${2:a hash table}.
+
+Hash table: search, insert and delete in O(1) expected (O(n) worst case). No order, so minimum, successor and range queries cost O(n). Choose it for pure lookups by key.
+
+Balanced BST (AVL): search, insert and delete in O(log n) worst case, and the keys are kept ordered: minimum, maximum, successor and range queries are efficient, and an in-order traversal gives the keys sorted in O(n). Choose it when order or guaranteed worst-case time is needed.
+
+Sorted array: binary search in O(log n) and compact, cache friendly memory, but insert and delete are O(n) because of shifting. Choose it when the data is mostly static.
+
+Binary heap: find-min in O(1), insert and remove-min in O(log n), but arbitrary search is O(n) and the data is not sorted. Choose it when only the smallest (or largest) element is needed repeatedly, as in a priority queue.
+
+Space is O(n) for all four.
+'''
+
+[[snippet]]
+id = "ans-explain-why-o-log-n"
+title = "Answer: explain why an operation is O(log n)"
+topic = "answer"
+aliases = ["svar hvorfor log n", "answer why logarithmic", "forklaring logaritmisk tid", "txt why log n", "docx why log n", "halving argument"]
+tags = ["complexity", "logarithm", "template", "general"]
+notes = "General template for logarithmic claims: choose the halving version or the path-length version."
+answer = '''
+The operation ${1:search in a balanced BST} takes O(log n) time in the worst case.
+
+Reason (path version): the operation follows one path from the root to a leaf and spends O(1) time at each node. The tree has n nodes and is balanced, so its height h satisfies n \ge 2^{\lfloor h/2 \rfloor} (and for a complete tree h = \lfloor \log_2 n \rfloor). Hence the path has O(log n) nodes and the total cost is
+\[ O(h) \cdot O(1) = O(\log n) \]
+
+Reason (halving version): in every step the remaining problem size is at most halved, from n to n/2 to n/4 and so on. After k steps the size is n / 2^k, which is 1 when
+\[ k = \log_2 n \]
+so there are at most \lceil \log_2 n \rceil steps with O(1) work each.
+
+Assumption: the structure is balanced (an AVL tree, a heap, a sorted array for binary search). In an unbalanced BST the same operation is O(n) in the worst case. The base of the logarithm does not matter in Big-O, as logarithms of different bases differ by a constant factor.
+'''
+
+[[snippet]]
+id = "ans-structure-invariants"
+title = "Answer: invariants that show each structure is correct"
+topic = "answer"
+aliases = ["svar invarianter datastruktur", "answer data structure invariants", "forklaring korrekthed invariant", "txt invariants", "docx invariants", "correctness invariant"]
+tags = ["invariants", "correctness", "structures", "template"]
+notes = "One sentence invariant per structure for correctness arguments. Tailor to the structure in the task and add how each operation preserves it."
+answer = '''
+Correctness of a data structure is argued with an invariant: a property that holds before and after every operation. To show an operation correct, show that it preserves the invariant, and that the invariant implies the required behaviour.
+
+- Dynamic array: 0 \le size \le capacity, and the elements are stored in positions 0, ..., size-1 without gaps.
+- Singly linked list: following next from head visits exactly size nodes and ends with null; the last node has next = null. With a tail pointer, tail is the node whose next is null.
+- Doubly linked list: for every node x, x.next.prev = x and x.prev.next = x.
+- Stack and queue: stack elements leave in reverse insertion order (LIFO); queue elements leave in insertion order (FIFO).
+- Circular buffer: 0 \le size \le capacity and the elements are at (head + i) mod capacity for i = 0, ..., size-1.
+- Hash table: each key is stored on its own probe sequence, with no EMPTY cell before it (so search finds it); the load factor stays below the threshold.
+- BST: keys in the left subtree are smaller and keys in the right subtree larger than the node, for every node.
+- AVL tree: BST property plus balance factor in {-1, 0, 1} for every node.
+- Heap: the tree is complete and every parent is at most (min-heap) its children.
+
+For this task the invariant is ${1:the heap order}, and the operation ${2:sift up} preserves it because ${3:each swap moves the smaller key above the larger one}.
+'''
+
+[[snippet]]
+id = "ans-structure-operation-complexity-summary"
+title = "Answer: summary of operation costs for the core structures"
+topic = "answer"
+aliases = ["svar kompleksitet datastrukturer oversigt", "answer complexity summary structures", "forklaring operationer tider", "txt complexity summary", "docx complexity summary", "cost overview"]
+tags = ["complexity", "summary", "structures"]
+notes = "Prose overview (no table) to paste when asked to compare complexities. Keep only the structures asked for."
+answer = '''
+Worst-case time for n elements, unless stated otherwise.
+
+Array: access by index O(1); search O(n) (O(log n) if sorted); insert or delete at the front or middle O(n); append O(1) if capacity is left.
+Dynamic array: as the array, but append is O(1) amortized (O(n) for one resizing call).
+Singly linked list (head only): access by index O(n); insert or delete at the front O(1); append O(n), or O(1) with a tail pointer; search O(n).
+Doubly linked list with head and tail: insert or delete at either end O(1); remove a given node O(1); access by index O(n).
+Stack, queue and deque (list or circular buffer): every operation at its ends O(1).
+Hash table: search, insert and delete O(1) expected, O(n) worst case.
+Binary search tree: search, insert and delete O(h), that is O(log n) at best and O(n) at worst.
+AVL tree: search, insert and delete O(log n) worst case.
+Binary heap: find-min O(1); insert and remove-min O(log n); build-heap O(n); search O(n).
+
+Space is O(n) for all of them.
+'''
